@@ -1,0 +1,98 @@
+{
+  "ref_r31": 5.5938,
+  "ref_r24": 5.6469,
+  "arms": [
+    {
+      "arm": "r38b_1_weyl_n4_h5376",
+      "ffn_kind": "weyl_n4",
+      "use_mla": false,
+      "params_m": 51.25,
+      "deployed_mb": 76.47,
+      "ffn_mb": 2.44,
+      "ffn_bpw": 0.1981,
+      "det65k_ce": 5.6065,
+      "det65k_ppl": 272.19,
+      "r_sweep": {
+        "R1": 5.711,
+        "R2": 5.6065
+      },
+      "lcsp_diag": {},
+      "tok_s": 3198.2,
+      "peak_vram_mb": 830.1,
+      "elapsed_s": 1024.6,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r38b_2_weyl_n4_dft_lcsp3",
+      "ffn_kind": "weyl_n4_dft_lcsp3",
+      "use_mla": false,
+      "params_m": 51.26,
+      "deployed_mb": 76.48,
+      "ffn_mb": 2.44,
+      "ffn_bpw": 0.1981,
+      "det65k_ce": 5.6207,
+      "det65k_ppl": 276.08,
+      "r_sweep": {
+        "R1": 5.7285,
+        "R2": 5.6207
+      },
+      "lcsp_diag": {
+        "cross_rel": 0.772,
+        "g_norm": 0.9582,
+        "alpha": 0.3329,
+        "beta": 0.0248,
+        "gamma": -0.0233
+      },
+      "tok_s": 1353.6,
+      "peak_vram_mb": 855.3,
+      "elapsed_s": 2420.8,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r38b_3_weyl_n8_h5376",
+      "ffn_kind": "weyl_n8",
+      "use_mla": false,
+      "params_m": 45.03,
+      "deployed_mb": 75.25,
+      "ffn_mb": 1.22,
+      "ffn_bpw": 0.0991,
+      "det65k_ce": 5.6105,
+      "det65k_ppl": 273.28,
+      "r_sweep": {
+        "R1": 5.7047,
+        "R2": 5.6105
+      },
+      "lcsp_diag": {},
+      "tok_s": 3142.5,
+      "peak_vram_mb": 770.8,
+      "elapsed_s": 1042.7,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r38b_4_weyl_n4_dft_lcsp3_mla",
+      "ffn_kind": "weyl_n4_dft_lcsp3",
+      "use_mla": true,
+      "params_m": 50.87,
+      "deployed_mb": 75.73,
+      "ffn_mb": 2.44,
+      "ffn_bpw": 0.1981,
+      "det65k_ce": 5.6018,
+      "det65k_ppl": 270.91,
+      "r_sweep": {
+        "R1": 5.7132,
+        "R2": 5.6018
+      },
+      "lcsp_diag": {
+        "cross_rel": 0.7741,
+        "g_norm": 0.9658,
+        "alpha": 0.3368,
+        "beta": 0.0218,
+        "gamma": -0.0221
+      },
+      "tok_s": 1376.1,
+      "peak_vram_mb": 883.0,
+      "elapsed_s": 2381.2,
+      "cuda_graph": true
+    }
+  ]
+}

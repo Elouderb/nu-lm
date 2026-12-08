@@ -442,6 +442,11 @@ class OperatorMoLAv2FFN(nn.Module):
             self.wh_core = DeepHadamardTriadicLogicFFN(
                 d_model, n_stages=3, group_size=4, ticks_per_stage=2, init_q=0.75, layer_seed=layer_seed
             )
+        elif core_type == "external":
+            self.w_gate = None
+            self.w_up = None
+            self.w_down = None
+            self.wh_core = None
         else:
             raise ValueError(f"Unknown core_type: {core_type}")
 
@@ -582,27 +587,46 @@ class OperatorMoLAv2FFN(nn.Module):
         shift_precision: str = "bf16",
         router_max_visits: Optional[int] = None,
     ) -> "OperatorMoLAv2FFN":
-        """Wrap a pretrained BitNet RONFeedForward (static or looped) with zero-init Operator-MoLA adapters.
+        """Wrap a pretrained FFN (BitNet, Quaternion 0.396, Weyl, etc.) with zero-init Operator-MoLA adapters.
 
         Guarantees 0.00e+00 output change at step 0 of post-training adaptation!
         """
-        assert isinstance(ffn.w_gate, TernaryBitNetLinear), "from_pretrained_ffn expects a TernaryBitNetLinear FFN"
-        core_mv = ffn.w_gate.max_visits
-        mola = cls(
-            d_model=ffn.w_gate.in_features,
-            ffn_hidden=ffn.w_gate.out_features,
-            core_type="bitnet",
-            n_experts=n_experts,
-            expert_rank=expert_rank,
-            multiplicative=multiplicative,
-            router_type=router_type,
-            layer_seed=layer_seed,
-            max_visits=core_mv,
-            shift_precision=shift_precision,
-        )
-        mola.w_gate.load_state_dict(ffn.w_gate.state_dict())
-        mola.w_up.load_state_dict(ffn.w_up.state_dict())
-        mola.w_down.load_state_dict(ffn.w_down.state_dict())
+        if hasattr(ffn, "w_gate") and isinstance(ffn.w_gate, TernaryBitNetLinear):
+            core_mv = ffn.w_gate.max_visits
+            mola = cls(
+                d_model=ffn.w_gate.in_features,
+                ffn_hidden=ffn.w_gate.out_features,
+                core_type="bitnet",
+                n_experts=n_experts,
+                expert_rank=expert_rank,
+                multiplicative=multiplicative,
+                router_type=router_type,
+                layer_seed=layer_seed,
+                max_visits=core_mv,
+                shift_precision=shift_precision,
+            )
+            mola.w_gate.load_state_dict(ffn.w_gate.state_dict())
+            mola.w_up.load_state_dict(ffn.w_up.state_dict())
+            mola.w_down.load_state_dict(ffn.w_down.state_dict())
+            core_subs = (mola.w_gate, mola.w_up, mola.w_down)
+        else:
+            assert hasattr(ffn, "d_model"), f"from_pretrained_ffn requires an FFN with d_model, got {type(ffn).__name__}"
+            core_mv = getattr(getattr(ffn, "w_gate", None), "max_visits", getattr(ffn, "max_visits", 1))
+            ffn_hid = getattr(ffn, "hidden_dim", getattr(getattr(ffn, "w_gate", None), "out_features", ffn.d_model))
+            mola = cls(
+                d_model=ffn.d_model,
+                ffn_hidden=ffn_hid,
+                core_type="external",
+                n_experts=n_experts,
+                expert_rank=expert_rank,
+                multiplicative=multiplicative,
+                router_type=router_type,
+                layer_seed=layer_seed,
+                max_visits=core_mv,
+                shift_precision=shift_precision,
+            )
+            mola.wh_core = ffn
+            core_subs = (mola.wh_core,)
         if router_max_visits is not None and router_max_visits > core_mv and isinstance(mola.router, SharpTriadicLogicRouter):
             dev = mola.router.out_bias.device
             dt = mola.router.out_bias.dtype
@@ -618,7 +642,7 @@ class OperatorMoLAv2FFN(nn.Module):
             else:
                 mola.shift_rank_scale.zero_()
         if freeze_core:
-            for sub in (mola.w_gate, mola.w_up, mola.w_down):
+            for sub in core_subs:
                 for p in sub.parameters():
                     p.requires_grad_(False)
         return mola

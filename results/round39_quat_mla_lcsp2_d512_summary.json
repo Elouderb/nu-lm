@@ -1,0 +1,46 @@
+{
+  "ref_r31": 5.5938,
+  "ref_r24": 5.6469,
+  "arms": [
+    {
+      "arm": "r39_1_quat_weyl_mla",
+      "use_lcsp2": false,
+      "params_m": 50.87,
+      "deployed_mb": 75.73,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.5973,
+      "det65k_ppl": 269.7,
+      "r_sweep": {
+        "R1": 5.6949,
+        "R2": 5.5973
+      },
+      "lcsp_diag": {},
+      "tok_s": 4009.4,
+      "peak_vram_mb": 812.7,
+      "elapsed_s": 817.3,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r39_2_quat_weyl_mla_lcsp2",
+      "use_lcsp2": true,
+      "params_m": 50.87,
+      "deployed_mb": 75.74,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.6428,
+      "det65k_ppl": 282.25,
+      "r_sweep": {
+        "R1": 5.751,
+        "R2": 5.6428
+      },
+      "lcsp_diag": {
+        "cross_rel": 0.8001,
+        "g_norm": 1.1767,
+        "alpha": 0.3367
+      },
+      "tok_s": 2044.5,
+      "peak_vram_mb": 841.6,
+      "elapsed_s": 1602.8,
+      "cuda_graph": true
+    }
+  ]
+}

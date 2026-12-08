@@ -1,0 +1,163 @@
+{
+  "ref_quat": 6.4606,
+  "ref_sj_qnsp": 6.4504,
+  "ref_weyl_n4": 6.4442,
+  "arms": [
+    {
+      "arm": "R36C_C_joint_exp",
+      "params_m": 19.54,
+      "val_ce": 6.4659,
+      "val_ppl": 642.82,
+      "tok_s": 7176.0,
+      "peak_vram_mb": 3308.1,
+      "elapsed_s": 114.2,
+      "diag": {
+        "cross_rel": 0.8053,
+        "g_norm": 1.0084
+      },
+      "interv": {}
+    },
+    {
+      "arm": "R36C_D_lcsp2",
+      "params_m": 19.54,
+      "val_ce": 6.45,
+      "val_ppl": 632.68,
+      "tok_s": 7001.0,
+      "peak_vram_mb": 3673.3,
+      "elapsed_s": 117.0,
+      "diag": {
+        "cross_rel": 0.7974,
+        "g_norm": 1.0135,
+        "alpha": 0.3485
+      },
+      "interv": {
+        "zero_brackets_ce": 6.4535
+      }
+    },
+    {
+      "arm": "R36C_E_lcsp3",
+      "params_m": 19.54,
+      "val_ce": 6.4631,
+      "val_ppl": 641.02,
+      "tok_s": 6832.0,
+      "peak_vram_mb": 3768.2,
+      "elapsed_s": 119.9,
+      "diag": {
+        "cross_rel": 0.794,
+        "g_norm": 1.0202,
+        "alpha": 0.3463,
+        "beta": 0.0265,
+        "gamma": -0.0236
+      },
+      "interv": {
+        "zero_brackets_ce": 6.4649
+      }
+    },
+    {
+      "arm": "R36C_F_lcsp3_dyn",
+      "params_m": 19.62,
+      "val_ce": 6.46,
+      "val_ppl": 639.08,
+      "tok_s": 6730.0,
+      "peak_vram_mb": 4041.1,
+      "elapsed_s": 121.7,
+      "diag": {
+        "cross_rel": 0.7929,
+        "g_norm": 1.0706
+      },
+      "interv": {}
+    },
+    {
+      "arm": "R36C_G_ic_lcsp",
+      "params_m": 19.54,
+      "val_ce": 6.4534,
+      "val_ppl": 634.86,
+      "tok_s": 5390.8,
+      "peak_vram_mb": 4286.1,
+      "elapsed_s": 152.0,
+      "diag": {
+        "cross_rel": 0.7907,
+        "g_norm": 0.9154
+      },
+      "interv": {}
+    },
+    {
+      "arm": "R36C_H_cross_noexp",
+      "params_m": 19.54,
+      "val_ce": 6.4517,
+      "val_ppl": 633.76,
+      "tok_s": 7315.8,
+      "peak_vram_mb": 3573.6,
+      "elapsed_s": 112.0,
+      "diag": {
+        "cross_rel": 0.7982,
+        "g_norm": 1.1589,
+        "alpha": 0.3725
+      },
+      "interv": {}
+    },
+    {
+      "arm": "R36C_W1_weyl_dft_iso",
+      "params_m": 19.54,
+      "val_ce": 6.457,
+      "val_ppl": 637.14,
+      "tok_s": 9360.6,
+      "peak_vram_mb": 4721.7,
+      "elapsed_s": 87.5,
+      "diag": {},
+      "interv": {}
+    },
+    {
+      "arm": "R36C_W2_weyl_lcsp3_iso",
+      "params_m": 19.54,
+      "val_ce": 6.4282,
+      "val_ppl": 619.03,
+      "tok_s": 4650.3,
+      "peak_vram_mb": 6612.2,
+      "elapsed_s": 176.2,
+      "diag": {
+        "cross_rel": 0.7761,
+        "g_norm": 0.8389,
+        "alpha": 0.3442,
+        "beta": 0.0213,
+        "gamma": -0.0217
+      },
+      "interv": {
+        "zero_brackets_ce": 6.4287
+      }
+    },
+    {
+      "arm": "R36C_W3_weyl_iclcs_iso",
+      "params_m": 19.54,
+      "val_ce": 6.4389,
+      "val_ppl": 625.69,
+      "tok_s": 1838.0,
+      "peak_vram_mb": 7626.1,
+      "elapsed_s": 445.7,
+      "diag": {
+        "cross_rel": 0.7693,
+        "g_norm": 0.8093
+      },
+      "interv": {}
+    },
+    {
+      "arm": "R36C_W4_weyl_dft_lcsp3",
+      "params_m": 19.54,
+      "val_ce": 6.4246,
+      "val_ppl": 616.86,
+      "tok_s": 4564.7,
+      "peak_vram_mb": 6608.2,
+      "elapsed_s": 179.5,
+      "diag": {
+        "cross_rel": 0.783,
+        "g_norm": 0.8423,
+        "alpha": 0.341,
+        "beta": 0.023,
+        "gamma": -0.0198
+      },
+      "interv": {
+        "zero_brackets_ce": 6.4262
+      }
+    }
+  ]
+}

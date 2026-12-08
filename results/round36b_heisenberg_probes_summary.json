@@ -1,0 +1,13 @@
+{
+  "transformed_recall": {
+    "kda": 26.4,
+    "haa_token": 27.9,
+    "haa_memory": 28.1,
+    "haa_magnitude": 26.1
+  },
+  "holonomy": {
+    "phase_aware_acc": 100.0,
+    "magnitude_separation": 0.0
+  },
+  "elapsed_s": 27.0
+}

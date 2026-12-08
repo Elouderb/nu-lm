@@ -1,0 +1,44 @@
+{
+  "ref_weyl_n4": 6.4442,
+  "arms": [
+    {
+      "arm": "R38A_1_weyl_proj_gqa",
+      "params_m": 19.2,
+      "val_ce": 6.8397,
+      "val_ppl": 934.18,
+      "tok_s": 8541.2,
+      "peak_vram_mb": 4693.3,
+      "elapsed_s": 95.9
+    },
+    {
+      "arm": "R38A_2_weyl_mla_gqa",
+      "params_m": 19.45,
+      "val_ce": 6.4597,
+      "val_ppl": 638.84,
+      "tok_s": 8855.2,
+      "peak_vram_mb": 4622.6,
+      "elapsed_s": 92.5
+    },
+    {
+      "arm": "R38A_3_proto_traj_csa",
+      "params_m": 19.55,
+      "val_ce": 6.4477,
+      "val_ppl": 631.25,
+      "tok_s": 8018.1,
+      "peak_vram_mb": 4649.9,
+      "elapsed_s": 102.2,
+      "k_recon_r2": 0.0795,
+      "v_recon_r2": 0.0365,
+      "res_gate": 0.6182
+    },
+    {
+      "arm": "R38A_4_weyl_proj_both",
+      "params_m": 18.85,
+      "val_ce": 6.8257,
+      "val_ppl": 921.2,
+      "tok_s": 8158.2,
+      "peak_vram_mb": 4774.8,
+      "elapsed_s": 100.4
+    }
+  ]
+}

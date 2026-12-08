@@ -1,0 +1,93 @@
+{
+  "ref_weyl_n4": 6.4442,
+  "arms": [
+    {
+      "arm": "R37_1_gqa_weyl_div",
+      "gqa_kind": "weyl_div",
+      "csa_kind": "vanilla",
+      "params_m": 19.54,
+      "val_ce": 6.4487,
+      "val_ppl": 631.91,
+      "tok_s": 9506.7,
+      "peak_vram_mb": 4625.8,
+      "elapsed_s": 86.2
+    },
+    {
+      "arm": "R37_2_gqa_weyl_gated",
+      "gqa_kind": "weyl_gated",
+      "csa_kind": "vanilla",
+      "params_m": 19.56,
+      "val_ce": 6.4539,
+      "val_ppl": 635.2,
+      "tok_s": 9506.1,
+      "peak_vram_mb": 4630.5,
+      "elapsed_s": 86.2
+    },
+    {
+      "arm": "R37_3_gqa_randperm_gtd",
+      "gqa_kind": "randperm_gated",
+      "csa_kind": "vanilla",
+      "params_m": 19.56,
+      "val_ce": 6.4509,
+      "val_ppl": 633.28,
+      "tok_s": 9492.2,
+      "peak_vram_mb": 4634.5,
+      "elapsed_s": 86.3
+    },
+    {
+      "arm": "R37_4_gqa_phiq_weyl",
+      "gqa_kind": "phiq_weyl",
+      "csa_kind": "vanilla",
+      "params_m": 19.58,
+      "val_ce": 6.4508,
+      "val_ppl": 633.18,
+      "tok_s": 9312.9,
+      "peak_vram_mb": 4647.0,
+      "elapsed_s": 88.0
+    },
+    {
+      "arm": "R37_5_csa_explicit_haa",
+      "gqa_kind": "vanilla",
+      "csa_kind": "explicit_haa",
+      "params_m": 19.54,
+      "val_ce": 6.4471,
+      "val_ppl": 630.89,
+      "tok_s": 9235.4,
+      "peak_vram_mb": 4805.2,
+      "elapsed_s": 88.7
+    },
+    {
+      "arm": "R37_6_csa_weyl_gated",
+      "gqa_kind": "vanilla",
+      "csa_kind": "weyl_gated",
+      "params_m": 19.56,
+      "val_ce": 6.452,
+      "val_ppl": 633.95,
+      "tok_s": 9411.7,
+      "peak_vram_mb": 4666.4,
+      "elapsed_s": 87.0
+    },
+    {
+      "arm": "R37_7_both_weyl_stack",
+      "gqa_kind": "weyl_gated",
+      "csa_kind": "explicit_haa",
+      "params_m": 19.56,
+      "val_ce": 6.4418,
+      "val_ppl": 627.53,
+      "tok_s": 8821.4,
+      "peak_vram_mb": 4788.0,
+      "elapsed_s": 92.9
+    },
+    {
+      "arm": "R37_8_weyl_n4_lcsp2",
+      "gqa_kind": "vanilla",
+      "csa_kind": "vanilla_lcsp2",
+      "params_m": 19.54,
+      "val_ce": 6.4356,
+      "val_ppl": 623.66,
+      "tok_s": 5938.0,
+      "peak_vram_mb": 6403.0,
+      "elapsed_s": 138.0
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "base_val_ce": 6.5576,
+  "layers": {
+    "layer_1": {
+      "energy_concentration": {
+        "weyl_64x64": {
+          "top_1pct": 0.094,
+          "top_5pct": 0.2959,
+          "top_10pct": 0.4435,
+          "top_25pct": 0.6982
+        },
+        "weyl_cx32": {
+          "top_1pct": 0.0782,
+          "top_5pct": 0.2744,
+          "top_10pct": 0.429,
+          "top_25pct": 0.6935
+        },
+        "svd_matched_bytes": {
+          "top_1pct": 0.5896,
+          "top_5pct": 0.8095,
+          "top_10pct": 0.9076,
+          "top_25pct": 0.9897
+        },
+        "fft2_64x64": {
+          "top_1pct": 0.1337,
+          "top_5pct": 0.2921,
+          "top_10pct": 0.4161,
+          "top_25pct": 0.6534
+        },
+        "rand_orth_64x64": {
+          "top_1pct": 0.1332,
+          "top_5pct": 0.3769,
+          "top_10pct": 0.5448,
+          "top_25pct": 0.7956
+        },
+        "elementwise_raw": {
+          "top_1pct": 0.6637,
+          "top_5pct": 0.9,
+          "top_10pct": 0.9549,
+          "top_25pct": 0.9902
+        }
+      },
+      "temporal_persistence": {
+        "weyl_64x64": {
+          "jaccard_t_t1": 0.7325,
+          "jaccard_shuffled": 0.4584,
+          "autocorr_t_t1": 0.966,
+          "static_rel_resid": 0.0713,
+          "best_shift_rel_resid": 0.0713
+        },
+        "fft2_64x64": {
+          "jaccard_t_t1": 0.7074,
+          "jaccard_shuffled": 0.4404,
+          "autocorr_t_t1": 0.966,
+          "static_rel_resid": 0.0713,
+          "best_shift_rel_resid": 0.0713
+        },
+        "rand_orth_64x64": {
+          "jaccard_t_t1": 0.7323,
+          "jaccard_shuffled": 0.4462,
+          "autocorr_t_t1": 0.966,
+          "static_rel_resid": 0.0713,
+          "best_shift_rel_resid": 0.0713
+        }
+      },
+      "truncation_readout_rel_err": {
+        "keep_10pct": {
+          "weyl_rel_err": 0.7275,
+          "svd_rel_err": 0.3433,
+          "rand_orth_rel_err": 0.6962
+        },
+        "keep_25pct": {
+          "weyl_rel_err": 0.5495,
+          "svd_rel_err": 0.1,
+          "rand_orth_rel_err": 0.4521
+        }
+      }
+    },
+    "layer_3": {
+      "energy_concentration": {
+        "weyl_64x64": {
+          "top_1pct": 0.0971,
+          "top_5pct": 0.3014,
+          "top_10pct": 0.444,
+          "top_25pct": 0.6911
+        },
+        "weyl_cx32": {
+          "top_1pct": 0.0632,
+          "top_5pct": 0.2409,
+          "top_10pct": 0.3906,
+          "top_25pct": 0.663
+        },
+        "svd_matched_bytes": {
+          "top_1pct": 0.6511,
+          "top_5pct": 0.8472,
+          "top_10pct": 0.9195,
+          "top_25pct": 0.9922
+        },
+        "fft2_64x64": {
+          "top_1pct": 0.1443,
+          "top_5pct": 0.3161,
+          "top_10pct": 0.447,
+          "top_25pct": 0.6846
+        },
+        "rand_orth_64x64": {
+          "top_1pct": 0.1415,
+          "top_5pct": 0.3888,
+          "top_10pct": 0.5607,
+          "top_25pct": 0.8124
+        },
+        "elementwise_raw": {
+          "top_1pct": 0.6238,
+          "top_5pct": 0.8919,
+          "top_10pct": 0.9541,
+          "top_25pct": 0.9911
+        }
+      },
+      "temporal_persistence": {
+        "weyl_64x64": {
+          "jaccard_t_t1": 0.7708,
+          "jaccard_shuffled": 0.5135,
+          "autocorr_t_t1": 0.9744,
+          "static_rel_resid": 0.0536,
+          "best_shift_rel_resid": 0.0536
+        },
+        "fft2_64x64": {
+          "jaccard_t_t1": 0.744,
+          "jaccard_shuffled": 0.5084,
+          "autocorr_t_t1": 0.9744,
+          "static_rel_resid": 0.0536,
+          "best_shift_rel_resid": 0.0536
+        },
+        "rand_orth_64x64": {
+          "jaccard_t_t1": 0.7694,
+          "jaccard_shuffled": 0.5026,
+          "autocorr_t_t1": 0.9744,
+          "static_rel_resid": 0.0536,
+          "best_shift_rel_resid": 0.0536
+        }
+      },
+      "truncation_readout_rel_err": {
+        "keep_10pct": {
+          "weyl_rel_err": 0.7495,
+          "svd_rel_err": 0.232,
+          "rand_orth_rel_err": 0.6304
+        },
+        "keep_25pct": {
+          "weyl_rel_err": 0.5384,
+          "svd_rel_err": 0.0799,
+          "rand_orth_rel_err": 0.4009
+        }
+      }
+    }
+  }
+}

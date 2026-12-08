@@ -35,9 +35,14 @@ from .algebraic_ffn import (
     DeepHadamardSplineFFN,
     DeepHadamardTriadicLogicFFN,
 )
+from .complex_ffn import QuaternionTernaryFFN
+from .compressed_attn import WeylMLAGQAMixer
 from .engram import EngramInjector, EngramTableStore
+from .gda import GDAMixer
+from .heisenberg import HeisenbergDualDomainFFN
 from .logic_gates import ReversiblePhiQLogicFFN
 from .operator_mola import OperatorMoLAFFN, OperatorMoLAv2FFN
+from .rog_primitives import MultiResSlidingConvCSA
 from .mixers import (
     BlockState,
     CausalSDPALocalConvMixer,
@@ -98,8 +103,13 @@ class RONConfig:
     moe_lb_weight: float = 0.01      # Switch-Transformer load-balancing aux loss weight
 
     # Axis 2: Sequence Mixer + Local 8-16 Horizon Combiner
-    mixer_type: str = "sdpa"         # sdpa | sdpa_local | kda | csa | hybrid | hybrid_slim
+    mixer_type: str = "sdpa"         # sdpa | sdpa_local | kda | csa | hybrid | hybrid_slim | ron_v4_quad | ron_v4_quad_mla
     kda_chunk_size: int = 32
+    gda_chunk_size: int = 16
+    gda_shared_rot_plane: bool = True
+    mla_kv_latent_dim: Optional[int] = None  # None -> kv_dim // 2 (exact 4x smaller GQA KV cache!)
+    mres_local_w: int = 16
+    mres_strides: Tuple[int, ...] = (8, 16)
     csa_block_size: int = 16
     csa_top_k: int = 4
     local_window: int = 12           # 8-16 token local horizon combiner
@@ -583,9 +593,56 @@ class RONBlock(nn.Module):
                     local_window=cfg.local_window,
                     combiner_phiq=cfg.combiner_phiq,
                 )
+        elif cfg.mixer_type in ("ron_v4_quad", "ron_v4_quad_mla"):
+            # RON-v4 Full-Width Quad-Triad Hybrid (Rounds 31-39 locked champion):
+            # 4 independent looped triads of [GQA (or Weyl-MLA) -> KDA/GDA -> MultiResSlidingConvCSA]:
+            #   - pos 0 (0, 3, 6, 9): Exact GQA or 4x KV-compressed Weyl-MLA
+            #   - pos 1 (1, 7 -> KDA; 4, 10 -> GDA): Explicit alternating associative + non-commutative ODE
+            #   - pos 2 (2, 5, 8, 11): Full-width MultiResSlidingConvCSA (W=16 + s=(8,16))
+            pos = layer_idx % 3
+            triad = layer_idx // 3
+            if pos == 0:
+                if cfg.mixer_type == "ron_v4_quad_mla":
+                    self.mixer = WeylMLAGQAMixer(
+                        cfg.d_model,
+                        cfg.n_heads,
+                        n_kv_heads=cfg.n_kv_heads,
+                        kv_latent_dim=cfg.mla_kv_latent_dim,
+                        N=4,
+                        K=8,
+                        dropout=cfg.dropout,
+                    )
+                else:
+                    self.mixer = CausalSDPAMixer(
+                        cfg.d_model,
+                        cfg.n_heads,
+                        n_kv_heads=cfg.n_kv_heads,
+                        dropout=cfg.dropout,
+                    )
+            elif pos == 1:
+                if triad % 2 == 0:
+                    self.mixer = KDAMixer(cfg.d_model, cfg.n_heads, chunk_size=cfg.kda_chunk_size)
+                else:
+                    self.mixer = GDAMixer(
+                        cfg.d_model,
+                        cfg.n_heads,
+                        chunk_size=cfg.gda_chunk_size,
+                        mode="joint",
+                        shared_rot_plane=cfg.gda_shared_rot_plane,
+                        dropout=cfg.dropout,
+                    )
+            else:
+                self.mixer = MultiResSlidingConvCSA(
+                    cfg.d_model,
+                    cfg.n_heads,
+                    n_kv_heads=cfg.n_kv_heads,
+                    local_w=cfg.mres_local_w,
+                    strides=cfg.mres_strides,
+                )
         else:
             raise ValueError(f"Unknown mixer_type: {cfg.mixer_type}")
 
+        mv_ffn = max(cfg.max_visits, cfg.loop_repeats) if cfg.routing_mode == "loop" else cfg.max_visits
         self.engram_inj = (
             EngramInjector(cfg.d_model, cfg.engram_dim, lean=cfg.engram_lean_gate)
             if has_engram
@@ -593,6 +650,32 @@ class RONBlock(nn.Module):
         )
         if cfg.ffn_op == "none":
             self.ffn = ZeroFFN()
+        elif cfg.ffn_op == "quat_0396":
+            self.ffn = QuaternionTernaryFFN(
+                cfg.d_model, hidden_dim=cfg.ffn_hidden_dim(), act="coord_silu", max_visits=mv_ffn
+            )
+        elif cfg.ffn_op == "weyl_n4_0198":
+            self.ffn = HeisenbergDualDomainFFN(
+                cfg.d_model,
+                hidden_dim=cfg.ffn_hidden_dim(),
+                op_kind="weyl",
+                N=4,
+                K=8,
+                basis_mode="none",
+                seed=42 + layer_idx * 17,
+                max_visits=mv_ffn,
+            )
+        elif cfg.ffn_op == "weyl_n8_0099":
+            self.ffn = HeisenbergDualDomainFFN(
+                cfg.d_model,
+                hidden_dim=cfg.ffn_hidden_dim(),
+                op_kind="weyl",
+                N=8,
+                K=16,
+                basis_mode="none",
+                seed=42 + layer_idx * 17,
+                max_visits=mv_ffn,
+            )
         elif cfg.ffn_op == "hadamard_spline":
             self.ffn = ReversiblePhiQLogicFFN(
                 cfg.d_model, width=2048, depth=0, encoder_mode="hadamard", layer_seed=layer_idx,

@@ -23,6 +23,8 @@ from typing import Dict, List, Optional, Tuple
 import torch
 import torch.nn.functional as F
 
+from .compressed_attn import WeylMLAGQAMixer
+from .gda import GDAMixer, compute_gda_step_operators, gda_recurrent_reference
 from .mixers import (
     CausalSDPAMixer,
     CausalSWASDPAMixer,
@@ -37,6 +39,7 @@ from .mixers import (
 )
 from .model import RONBlock, RONModel
 from .phi_q import deformed_fold_window
+from .rog_primitives import MultiResSlidingConvCSA
 
 
 @dataclass
@@ -440,6 +443,169 @@ def _local_combiner_step(
         return (cat_ext + 0.25 * local_ext)[:, pad_n:, :]
 
 
+def _gda_step(mixer: GDAMixer, x: torch.Tensor, slot: Dict[str, torch.Tensor]) -> torch.Tensor:
+    """Exact O(1)-state Geometric Delta Attention recurrence (prefill or incremental decode)."""
+    B, T, D = x.shape
+    q, k, v, a, b, eta, gamma, delta = mixer._project(x)
+    alpha, Q, W, k_tilde = compute_gda_step_operators(k, a, b, eta, gamma, delta, mode=mixer.mode)
+    S0 = slot.get("gda_S")
+    y, S_last = gda_recurrent_reference(q, v, alpha, Q, W, k_tilde, S0=S0)
+    slot["gda_S"] = S_last.detach()
+    o = y.transpose(1, 2).contiguous().view(B, T, D)
+    o = F.rms_norm(o, (D,)) * F.silu(mixer.o_gate(x))
+    return mixer.out_proj(o)
+
+
+def _weyl_mla_step(
+    mixer: WeylMLAGQAMixer,
+    x: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    cos_full: torch.Tensor,
+    sin_full: torch.Tensor,
+    slot: Dict[str, torch.Tensor],
+) -> torch.Tensor:
+    """4x KV-compressed Weyl-MLA cached attention: caches ONLY shared latent c_kv [B, T_kv, d_c]!"""
+    B, T, D = x.shape
+    H, Hkv, hd = mixer.n_heads, mixer.n_kv_heads, mixer.head_dim
+    q = mixer.q_proj(x).view(B, T, H, hd).transpose(1, 2)
+    c_kv = F.rms_norm(mixer.kv_down(x), (mixer.kv_latent_dim,))
+
+    if "mla_c" in slot:
+        c_full = torch.cat([slot["mla_c"], c_kv], dim=1)
+    else:
+        c_full = c_kv
+    slot["mla_c"] = c_full.detach()
+
+    T_kv = c_full.shape[1]
+    k_full = mixer.k_up(c_full).view(B, T_kv, Hkv, hd).transpose(1, 2)
+    v_full = mixer.v_up(c_full).view(B, T_kv, Hkv, hd).transpose(1, 2)
+    q, _ = apply_rope(q, q, cos, sin)
+    _, k_full = apply_rope(k_full, k_full, cos_full[:, :, :T_kv, :], sin_full[:, :, :T_kv, :])
+
+    rep = H // Hkv
+    k_g = k_full.repeat_interleave(rep, dim=1) if rep > 1 else k_full
+    v_g = v_full.repeat_interleave(rep, dim=1) if rep > 1 else v_full
+
+    if T == 1:
+        out = F.scaled_dot_product_attention(q, k_g, v_g, is_causal=False)
+    elif T == T_kv:
+        out = F.scaled_dot_product_attention(q, k_g, v_g, is_causal=True)
+    else:
+        pos_q = torch.arange(T_kv - T, T_kv, device=x.device)
+        pos_k = torch.arange(T_kv, device=x.device)
+        mask = pos_k.unsqueeze(0) <= pos_q.unsqueeze(1)
+        out = F.scaled_dot_product_attention(q, k_g, v_g, attn_mask=mask)
+    return mixer.o_proj(out.transpose(1, 2).contiguous().view(B, T, D))
+
+
+def _mres_csa_step(
+    mixer: MultiResSlidingConvCSA,
+    x: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    pos_start: int,
+    slot: Dict[str, torch.Tensor],
+) -> torch.Tensor:
+    """Exact incremental MultiResSlidingConvCSA: O(1) W=16 local window + strided coarse pyramid cache."""
+    B, T, D = x.shape
+    H, Hkv, hd = mixer.n_heads, mixer.n_kv_heads, mixer.head_dim
+    rep = H // Hkv
+    inv_s = 1.0 / math.sqrt(hd)
+
+    q = mixer.q_proj(x).view(B, T, H, hd).transpose(1, 2)
+    k_raw = mixer.k_proj(x)
+    v_raw = mixer.v_proj(x)
+    kt = k_raw.transpose(1, 2)  # [B, kv_dim, T]
+    vt = v_raw.transpose(1, 2)
+
+    # 1. Exact causal 3-token ring buffer for k_fine2 (k=2) and k_fine4 (k=4)
+    prev_k3 = slot.get("mres_k_raw3")
+    prev_v3 = slot.get("mres_v_raw3")
+    k_ext3 = F.pad(kt, (3, 0)) if prev_k3 is None else torch.cat([prev_k3, kt], dim=2)
+    v_ext3 = F.pad(vt, (3, 0)) if prev_v3 is None else torch.cat([prev_v3, vt], dim=2)
+    slot["mres_k_raw3"] = k_ext3[:, :, -3:].detach()
+    slot["mres_v_raw3"] = v_ext3[:, :, -3:].detach()
+
+    k_fine = k_raw + mixer.k_fine2(k_ext3[:, :, 2:]).transpose(1, 2) + mixer.k_fine4(k_ext3).transpose(1, 2)
+    v_fine = v_raw + mixer.v_fine2(v_ext3[:, :, 2:]).transpose(1, 2) + mixer.v_fine4(v_ext3).transpose(1, 2)
+
+    k_f = k_fine.view(B, T, Hkv, hd).transpose(1, 2)
+    v_f = v_fine.view(B, T, Hkv, hd).transpose(1, 2)
+    q, k_f = apply_rope(q, k_f, cos, sin)
+    k_f_g = k_f.repeat_interleave(rep, dim=1) if rep > 1 else k_f
+    v_f_g = v_f.repeat_interleave(rep, dim=1) if rep > 1 else v_f
+
+    # 2. O(1) local sliding window cache (keeps only last local_w - 1 tokens!)
+    prev_lk = slot.get("mres_loc_k")
+    prev_lv = slot.get("mres_loc_v")
+    if prev_lk is not None:
+        k_loc = torch.cat([prev_lk, k_f_g], dim=2)
+        v_loc = torch.cat([prev_lv, v_f_g], dim=2)
+        n_prev = prev_lk.shape[2]
+    else:
+        k_loc, v_loc = k_f_g, v_f_g
+        n_prev = 0
+    keep_w = max(mixer.local_w - 1, 0)
+    if keep_w > 0:
+        slot["mres_loc_k"] = k_loc[:, :, -keep_w:].detach()
+        slot["mres_loc_v"] = v_loc[:, :, -keep_w:].detach()
+
+    pos_q = torch.arange(pos_start, pos_start + T, device=x.device)
+    pos_k = torch.arange(pos_start - n_prev, pos_start + T, device=x.device)
+    diff = pos_q.unsqueeze(1) - pos_k.unsqueeze(0)
+    loc_mask = (diff >= 0) & (diff < mixer.local_w)
+    loc_logits = (torch.matmul(q, k_loc.transpose(-1, -2)) * inv_s).masked_fill(~loc_mask, float("-inf"))
+
+    all_logits = [loc_logits]
+    all_vs = [v_loc]
+
+    # 3. Multi-resolution coarse strided-conv pyramid (strictly causal block emission!)
+    for idx, (kc, vc, s) in enumerate(zip(mixer.k_coarse, mixer.v_coarse, mixer.strides)):
+        ktail_key, vtail_key = f"mres_ktail_{idx}", f"mres_vtail_{idx}"
+        kc_key, vc_key = f"mres_kc_{idx}", f"mres_vc_{idx}"
+        k_cat = torch.cat([slot[ktail_key], kt], dim=2) if ktail_key in slot else kt
+        v_cat = torch.cat([slot[vtail_key], vt], dim=2) if vtail_key in slot else vt
+        n_new = k_cat.shape[2] // s
+        if n_new > 0:
+            kc_new = kc(k_cat[:, :, : n_new * s]).transpose(1, 2).view(B, n_new, Hkv, hd).transpose(1, 2)
+            vc_new = vc(v_cat[:, :, : n_new * s]).transpose(1, 2).view(B, n_new, Hkv, hd).transpose(1, 2)
+            if rep > 1:
+                kc_new = kc_new.repeat_interleave(rep, dim=1)
+                vc_new = vc_new.repeat_interleave(rep, dim=1)
+            slot[kc_key] = torch.cat([slot[kc_key], kc_new], dim=2).detach() if kc_key in slot else kc_new.detach()
+            slot[vc_key] = torch.cat([slot[vc_key], vc_new], dim=2).detach() if vc_key in slot else vc_new.detach()
+        rem_k = k_cat[:, :, n_new * s :]
+        rem_v = v_cat[:, :, n_new * s :]
+        if rem_k.shape[2] > 0:
+            slot[ktail_key] = rem_k.detach()
+            slot[vtail_key] = rem_v.detach()
+        else:
+            slot.pop(ktail_key, None)
+            slot.pop(vtail_key, None)
+
+        if kc_key in slot:
+            k_c = slot[kc_key]
+            v_c = slot[vc_key]
+            n_blk = k_c.shape[2]
+            blk_ends = (torch.arange(n_blk, device=x.device) + 1) * s - 1
+            c_mask = pos_q.unsqueeze(1) >= blk_ends.unsqueeze(0)
+            c_logits = torch.matmul(q, k_c.transpose(-1, -2)) * inv_s + mixer.scale_bias[idx].to(q.dtype)
+            c_logits = c_logits.masked_fill(~c_mask, float("-inf"))
+            all_logits.append(c_logits)
+            all_vs.append(v_c)
+
+    cat_logits = torch.cat(all_logits, dim=-1)
+    attn = F.softmax(cat_logits.float(), dim=-1).to(q.dtype)
+    out = torch.zeros_like(q)
+    offset = 0
+    for lg, vv in zip(all_logits, all_vs):
+        w = lg.shape[-1]
+        out = out + torch.matmul(attn[..., offset : offset + w], vv)
+        offset += w
+    return mixer.out_proj(out.transpose(1, 2).contiguous().view(B, T, D))
+
+
 def _block_step(
     blk: RONBlock,
     h: torch.Tensor,
@@ -448,14 +614,26 @@ def _block_step(
     engram_raw: Optional[torch.Tensor],
     visit_idx: int,
     slot: Dict[str, torch.Tensor],
+    cos_full: Optional[torch.Tensor] = None,
+    sin_full: Optional[torch.Tensor] = None,
+    pos_start: int = 0,
 ) -> torch.Tensor:
     if blk.engram_inj is not None and engram_raw is not None:
-        h = h + blk.engram_inj(h, engram_raw)
+        if blk.engram_visit_limit is None or visit_idx < blk.engram_visit_limit:
+            h = h + blk.engram_inj(h, engram_raw)
 
     norm1 = F.rms_norm(h, (blk.d_model,))
     m = blk.mixer
     if isinstance(m, (CausalSDPAMixer, CausalSWASDPAMixer)):
         mix_out = _sdpa_step(m, norm1, cos, sin, slot)
+    elif isinstance(m, WeylMLAGQAMixer):
+        mix_out = _weyl_mla_step(m, norm1, cos, sin, cos_full if cos_full is not None else cos, sin_full if sin_full is not None else sin, slot)
+    elif isinstance(m, KDAMixer):
+        mix_out = _kda_step(m, norm1, slot)
+    elif isinstance(m, GDAMixer):
+        mix_out = _gda_step(m, norm1, slot)
+    elif isinstance(m, MultiResSlidingConvCSA):
+        mix_out = _mres_csa_step(m, norm1, cos, sin, pos_start, slot)
     elif isinstance(m, CoupledKDADSAMixer):
         x_lin, x_sp = m.branch_in(norm1).chunk(2, dim=-1)
         out_lin = _kda_step(m.kda, x_lin, slot)
@@ -522,9 +700,17 @@ def forward_cached(
 
     cfg = model.cfg
     L = cfg.n_layers
+    pos_start = cache.pos
+
+    def _run(blk: RONBlock, h_in: torch.Tensor, idx: int, rep: int) -> torch.Tensor:
+        return _block_step(
+            blk, h_in, cos, sin, engram_raw, rep, cache.get_slot(idx, rep),
+            cos_full=cos_full, sin_full=sin_full, pos_start=pos_start,
+        )
+
     if cfg.routing_mode == "static":
         for i, blk in enumerate(model.blocks):
-            h = _block_step(blk, h, cos, sin, engram_raw, 0, cache.get_slot(i, 0))
+            h = _run(blk, h, i, 0)
     elif cfg.routing_mode == "loop":
         R = cfg.loop_repeats
         lm = cfg.loop_mode
@@ -532,41 +718,49 @@ def forward_cached(
             half = L // 2
             for rep in range(R):
                 for i in range(0, half):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
+                    h = _run(model.blocks[i], h, i, rep)
             for rep in range(R):
                 for i in range(half, L):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
+                    h = _run(model.blocks[i], h, i, rep)
+        elif lm == "quad_triad":
+            g_sz = L // 4
+            for g in range(4):
+                lo = g * g_sz
+                hi = lo + g_sz
+                for rep in range(R):
+                    for i in range(lo, hi):
+                        h = _run(model.blocks[i], h, i, rep)
         elif lm == "twin":
             mid_lo, mid_hi = L // 2 - 1, L // 2
-            h = _block_step(model.blocks[0], h, cos, sin, engram_raw, 0, cache.get_slot(0, 0))
+            h = _run(model.blocks[0], h, 0, 0)
             for rep in range(R):
                 for i in range(1, mid_lo):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
-            h = _block_step(model.blocks[mid_lo], h, cos, sin, engram_raw, 0, cache.get_slot(mid_lo, 0))
-            h = _block_step(model.blocks[mid_hi], h, cos, sin, engram_raw, 0, cache.get_slot(mid_hi, 0))
+                    h = _run(model.blocks[i], h, i, rep)
+            h = _run(model.blocks[mid_lo], h, mid_lo, 0)
+            h = _run(model.blocks[mid_hi], h, mid_hi, 0)
             for rep in range(R):
                 for i in range(mid_hi + 1, L - 1):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
-            h = _block_step(model.blocks[L - 1], h, cos, sin, engram_raw, 0, cache.get_slot(L - 1, 0))
+                    h = _run(model.blocks[i], h, i, rep)
+            h = _run(model.blocks[L - 1], h, L - 1, 0)
         elif lm == "upper":
             mid_lo = L // 2 - 1
             for i in range(0, mid_lo):
-                h = _block_step(model.blocks[i], h, cos, sin, engram_raw, 0, cache.get_slot(i, 0))
+                h = _run(model.blocks[i], h, i, 0)
             for rep in range(R):
                 for i in range(mid_lo, L - 1):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
-            h = _block_step(model.blocks[L - 1], h, cos, sin, engram_raw, 0, cache.get_slot(L - 1, 0))
+                    h = _run(model.blocks[i], h, i, rep)
+            h = _run(model.blocks[L - 1], h, L - 1, 0)
         elif lm == "micro":
             for i in range(L):
                 for rep in range(R):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
+                    h = _run(model.blocks[i], h, i, rep)
         else:
             # middle
-            h = _block_step(model.blocks[0], h, cos, sin, engram_raw, 0, cache.get_slot(0, 0))
+            h = _run(model.blocks[0], h, 0, 0)
             for rep in range(R):
                 for i in range(1, L - 1):
-                    h = _block_step(model.blocks[i], h, cos, sin, engram_raw, rep, cache.get_slot(i, rep))
-            h = _block_step(model.blocks[L - 1], h, cos, sin, engram_raw, 0, cache.get_slot(L - 1, 0))
+                    h = _run(model.blocks[i], h, i, rep)
+            h = _run(model.blocks[L - 1], h, L - 1, 0)
     else:
         raise NotImplementedError("Stateful cache supports routing_mode='static' and 'loop'")
 
