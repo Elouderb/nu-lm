@@ -1,0 +1,15 @@
+{
+  "arm": "r34_quad3_kda_gda_bitnet",
+  "params_m": 63.72,
+  "deployed_mb": 78.97,
+  "ffn_mb": 4.94,
+  "det65k_ce": 5.6239,
+  "det65k_ppl": 276.97,
+  "r_sweep": {
+    "R1": 5.7344,
+    "R2": 5.6239
+  },
+  "tok_s": 5324.5,
+  "peak_vram_mb": 1011.9,
+  "elapsed_s": 615.4
+}

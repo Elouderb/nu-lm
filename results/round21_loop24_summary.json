@@ -1,0 +1,101 @@
+[
+  {
+    "preset": "loop24_static",
+    "phys_layers": 24,
+    "eff_layers": 24,
+    "params_m": 64.9,
+    "deployed_mb": 75.13,
+    "tok_s": 8235.9,
+    "det65k_ce": 6.2183,
+    "det65k_ppl": 501.84,
+    "r1_ce": 6.2183
+  },
+  {
+    "preset": "loop24_micro12",
+    "phys_layers": 12,
+    "eff_layers": 24,
+    "params_m": 42.42,
+    "deployed_mb": 56.58,
+    "tok_s": 8607.0,
+    "det65k_ce": 6.3247,
+    "det65k_ppl": 558.19,
+    "r1_ce": 6.3899
+  },
+  {
+    "preset": "loop24_full14",
+    "phys_layers": 14,
+    "eff_layers": 26,
+    "params_m": 46.19,
+    "deployed_mb": 59.72,
+    "tok_s": 7598.8,
+    "det65k_ce": 6.2503,
+    "det65k_ppl": 518.19,
+    "r1_ce": 6.3516
+  },
+  {
+    "preset": "loop24_twin14",
+    "phys_layers": 14,
+    "eff_layers": 24,
+    "params_m": 46.19,
+    "deployed_mb": 59.72,
+    "tok_s": 7898.8,
+    "det65k_ce": 6.2875,
+    "det65k_ppl": 537.82,
+    "r1_ce": 6.3895
+  },
+  {
+    "preset": "loop24_twinfull12",
+    "phys_layers": 12,
+    "eff_layers": 24,
+    "params_m": 42.42,
+    "deployed_mb": 56.58,
+    "tok_s": 8551.2,
+    "det65k_ce": 6.0445,
+    "det65k_ppl": 421.77,
+    "r1_ce": 6.0509
+  },
+  {
+    "preset": "loop24_upper24",
+    "phys_layers": 24,
+    "eff_layers": 36,
+    "params_m": 65.06,
+    "deployed_mb": 75.44,
+    "tok_s": 5465.6,
+    "det65k_ce": 6.3547,
+    "det65k_ppl": 575.16,
+    "r1_ce": 6.4246
+  },
+  {
+    "preset": "loop24_twin24",
+    "phys_layers": 24,
+    "eff_layers": 44,
+    "params_m": 65.06,
+    "deployed_mb": 75.44,
+    "tok_s": 3984.9,
+    "det65k_ce": 6.525,
+    "det65k_ppl": 681.96,
+    "r1_ce": 6.6348
+  },
+  {
+    "preset": "loop24_twin24_damped",
+    "phys_layers": 24,
+    "eff_layers": 44,
+    "params_m": 65.06,
+    "deployed_mb": 75.44,
+    "tok_s": 3217.9,
+    "det65k_ce": 6.2317,
+    "det65k_ppl": 508.64,
+    "r1_ce": 6.2332
+  },
+  {
+    "preset": "loop24_twinfull24",
+    "phys_layers": 24,
+    "eff_layers": 48,
+    "params_m": 65.06,
+    "deployed_mb": 75.44,
+    "tok_s": 3110.8,
+    "det65k_ce": 6.2439,
+    "det65k_ppl": 514.89,
+    "r1_ce": 6.2476
+  }
+]

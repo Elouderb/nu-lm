@@ -1,0 +1,38 @@
+[
+  {
+    "arm": "R30_0_flagship_ctrl",
+    "topo": "flagship_ctrl",
+    "params_m": 17.61,
+    "val_ce": 6.5389,
+    "val_ppl": 691.52,
+    "tok_s": 3762.3,
+    "elapsed_s": 217.7
+  },
+  {
+    "arm": "R30_1_kda_gdamres",
+    "topo": "kda_gdamres",
+    "params_m": 17.64,
+    "val_ce": 6.5031,
+    "val_ppl": 667.21,
+    "tok_s": 3264.5,
+    "elapsed_s": 250.9
+  },
+  {
+    "arm": "R30_2_all_gdamres",
+    "topo": "all_gdamres",
+    "params_m": 17.62,
+    "val_ce": 6.5481,
+    "val_ppl": 697.9,
+    "tok_s": 2684.6,
+    "elapsed_s": 305.1
+  },
+  {
+    "arm": "R30_3_kdadsa_gdamres",
+    "topo": "kdadsa_gdamres",
+    "params_m": 17.59,
+    "val_ce": 6.5407,
+    "val_ppl": 692.75,
+    "tok_s": 3032.8,
+    "elapsed_s": 270.1
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "preset": "loop24_static",
+    "n_layers": 24,
+    "params_m": 64.9,
+    "deployed_mb": 75.13,
+    "tok_s": 8235.9,
+    "det65k_ce": 6.2183,
+    "det65k_ppl": 501.84,
+    "diagnostics": "plain (1.0)"
+  },
+  {
+    "preset": "res22_static12",
+    "n_layers": 12,
+    "params_m": 42.34,
+    "deployed_mb": 56.43,
+    "tok_s": 16271.3,
+    "det65k_ce": 6.0714,
+    "det65k_ppl": 433.27,
+    "diagnostics": "plain (1.0)"
+  },
+  {
+    "preset": "res22_24l_scaled",
+    "n_layers": 24,
+    "params_m": 64.9,
+    "deployed_mb": 75.13,
+    "tok_s": 8155.0,
+    "det65k_ce": 5.7426,
+    "det65k_ppl": 311.89,
+    "diagnostics": "gam=0.108"
+  },
+  {
+    "preset": "res22_24l_phiqfold",
+    "n_layers": 24,
+    "params_m": 64.9,
+    "deployed_mb": 75.14,
+    "tok_s": 7817.5,
+    "det65k_ce": 5.7503,
+    "det65k_ppl": 314.29,
+    "diagnostics": "gam=0.109, df_a=0.02/0.02 df_q=0.50/0.50"
+  },
+  {
+    "preset": "res22_24l_siggate",
+    "n_layers": 24,
+    "params_m": 66.1,
+    "deployed_mb": 77.42,
+    "tok_s": 7621.9,
+    "det65k_ce": 6.0476,
+    "det65k_ppl": 423.08,
+    "diagnostics": "gam=0.110, g=0.950"
+  },
+  {
+    "preset": "res22_24l_phiqres",
+    "n_layers": 24,
+    "params_m": 66.1,
+    "deployed_mb": 77.42,
+    "tok_s": 3211.3,
+    "det65k_ce": 5.7293,
+    "det65k_ppl": 307.75,
+    "diagnostics": "gam=0.107, q=0.237\u00b10.045"
+  }
+]

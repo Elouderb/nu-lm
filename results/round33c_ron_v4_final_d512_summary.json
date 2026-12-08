@@ -1,0 +1,60 @@
+{
+  "ref_r24": 5.6469,
+  "ref_r31": 5.5938,
+  "arms": [
+    {
+      "arm": "r33c_quad3_sjgda_unified",
+      "engram_csa": false,
+      "params_m": 52.43,
+      "deployed_mb": 78.71,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.6112,
+      "det65k_ppl": 273.47,
+      "r_sweep": {
+        "R1": 5.7056,
+        "R2": 5.6112
+      },
+      "diag": {
+        "d_mean": 0.885,
+        "d_std": 0.1714,
+        "rho_mean": 0.4984,
+        "lam_mean": 0.5,
+        "q_mean": 0.5,
+        "kappa_mean": 1.0,
+        "state_norm": 126.1946,
+        "comm_norm": 0.1694
+      },
+      "tok_s": 2407.7,
+      "peak_vram_mb": 838.6,
+      "elapsed_s": 1361.0,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r33c_quad3_sjgda_engram_csa",
+      "engram_csa": true,
+      "params_m": 52.97,
+      "deployed_mb": 79.75,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.6122,
+      "det65k_ppl": 273.75,
+      "r_sweep": {
+        "R1": 5.7049,
+        "R2": 5.6122
+      },
+      "diag": {
+        "d_mean": 0.8738,
+        "d_std": 0.1827,
+        "rho_mean": 0.4971,
+        "lam_mean": 0.5,
+        "q_mean": 0.5,
+        "kappa_mean": 1.0,
+        "state_norm": 127.9626,
+        "comm_norm": 0.1768
+      },
+      "tok_s": 2738.5,
+      "peak_vram_mb": 875.3,
+      "elapsed_s": 1196.6,
+      "cuda_graph": true
+    }
+  ]
+}

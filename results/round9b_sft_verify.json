@@ -1,0 +1,21 @@
+[
+  {
+    "name": "ron_assist_1.5bpw_sft",
+    "seed": 42,
+    "val_ce": 4.688684269785881,
+    "val_ppl": 108.71005256890437,
+    "val_ticks": 10.0,
+    "tok_s": 9031.20349213121,
+    "peak_vram_mb": 2457.2509765625,
+    "wall_s": 181.4154670999851,
+    "trainable_params": 97738125.0,
+    "non_ffn_params": 41191365.0,
+    "ffn_nominal_weights": 31457280.0,
+    "ffn_bpw_raw": 1.7941360473632812,
+    "ffn_bpw_total": 1.8491287231445312,
+    "ffn_deployed_mb": 6.934232711791992,
+    "engram_table_mb": 8.0,
+    "engram_gate_mb": 0.07227516174316406,
+    "deployed_mb": 85.50052642822266
+  }
+]

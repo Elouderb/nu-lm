@@ -1,0 +1,50 @@
+{
+  "lm": [
+    {
+      "arm": "R29_1_pyramid_quat",
+      "params_m": 17.8,
+      "val_ce": 6.504,
+      "val_ppl": 667.83,
+      "tok_s": 4697.0,
+      "elapsed_s": 174.4
+    },
+    {
+      "arm": "R29_2_mres_csa_quat",
+      "params_m": 17.41,
+      "val_ce": 6.4907,
+      "val_ppl": 658.97,
+      "tok_s": 5133.0,
+      "elapsed_s": 159.6
+    },
+    {
+      "arm": "R29_3_rog_prot_gda",
+      "params_m": 17.8,
+      "val_ce": 6.5102,
+      "val_ppl": 671.93,
+      "tok_s": 2047.5,
+      "elapsed_s": 400.1
+    },
+    {
+      "arm": "R29_4_rog_clock_gda",
+      "params_m": 17.79,
+      "val_ce": 6.5067,
+      "val_ppl": 669.61,
+      "tok_s": 537.0,
+      "elapsed_s": 1525.6
+    },
+    {
+      "arm": "R29_5_strip2_quat",
+      "params_m": 17.75,
+      "val_ce": 6.5398,
+      "val_ppl": 692.13,
+      "tok_s": 4335.1,
+      "elapsed_s": 189.0
+    }
+  ],
+  "protected_recall": {
+    "kda": 5.9,
+    "gda_plain": 6.1,
+    "gda_prot": 7.3,
+    "gda_clock": 6.1
+  }
+}

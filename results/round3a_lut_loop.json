@@ -1,0 +1,38 @@
+[
+  {
+    "name": "stage2_phiq_lut",
+    "seed": 42,
+    "val_ce": 4.758003294467926,
+    "val_ppl": 116.51305123133825,
+    "val_ticks": 6.0,
+    "tok_s": 22656.290793479715,
+    "peak_vram_mb": 3333.3505859375,
+    "wall_s": 144.63091200008057,
+    "trainable_params": 15218208.0,
+    "non_ffn_params": 14450688.0,
+    "ffn_nominal_weights": 3244032.0,
+    "ffn_bpw_raw": 0.23082386363636365,
+    "ffn_bpw_total": 0.3231534090909091,
+    "engram_table_mb": 0.0,
+    "engram_gate_mb": 0.0,
+    "deployed_mb": 27.687469482421875
+  },
+  {
+    "name": "stage5_loop_sdpa",
+    "seed": 42,
+    "val_ce": 4.748723119497299,
+    "val_ppl": 115.43679139344934,
+    "val_ticks": 10.0,
+    "tok_s": 14246.809612354044,
+    "peak_vram_mb": 3820.896484375,
+    "wall_s": 230.00237170001492,
+    "trainable_params": 15221088.0,
+    "non_ffn_params": 14450688.0,
+    "ffn_nominal_weights": 3244032.0,
+    "ffn_bpw_raw": 0.23082386363636365,
+    "ffn_bpw_total": 0.33735795454545453,
+    "engram_table_mb": 0.0,
+    "engram_gate_mb": 0.0,
+    "deployed_mb": 27.692962646484375
+  }
+]

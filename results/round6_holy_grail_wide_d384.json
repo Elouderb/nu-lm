@@ -1,0 +1,40 @@
+[
+  {
+    "name": "ron_wide_ffn",
+    "seed": 42,
+    "val_ce": 2.475669175386429,
+    "val_ppl": 11.889660719930404,
+    "val_ticks": 6.0,
+    "tok_s": 5843.04219736936,
+    "peak_vram_mb": 3794.0927734375,
+    "wall_s": 701.004692699993,
+    "trainable_params": 40586246.0,
+    "non_ffn_params": 25243982.0,
+    "ffn_nominal_weights": 21233664.0,
+    "ffn_bpw_raw": 0.7192450629340278,
+    "ffn_bpw_total": 0.77203369140625,
+    "ffn_deployed_mb": 1.9542102813720703,
+    "engram_table_mb": 4.0,
+    "engram_gate_mb": 0.05127525329589844,
+    "deployed_mb": 50.10328483581543
+  },
+  {
+    "name": "ron_wide_deep",
+    "seed": 42,
+    "val_ce": 2.4572512358427048,
+    "val_ppl": 11.672681952111757,
+    "val_ticks": 8.0,
+    "tok_s": 4403.230096550901,
+    "peak_vram_mb": 4019.46484375,
+    "wall_s": 930.226199900033,
+    "trainable_params": 40719720.0,
+    "non_ffn_params": 26512488.0,
+    "ffn_nominal_weights": 18874368.0,
+    "ffn_bpw_raw": 0.7491073608398438,
+    "ffn_bpw_total": 0.8070093790690104,
+    "ffn_deployed_mb": 1.8157711029052734,
+    "engram_table_mb": 4.0,
+    "engram_gate_mb": 0.05274200439453125,
+    "deployed_mb": 52.384328842163086
+  }
+]

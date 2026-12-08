@@ -1,0 +1,131 @@
+{
+  "kda": {
+    "var_reassign": {
+      "acc": 100.0
+    },
+    "prot_recall32": {
+      "acc": 3.2
+    },
+    "s4_L12": {
+      "acc": 32.2,
+      "final_acc": 5.5
+    }
+  },
+  "gda_orig": {
+    "var_reassign": {
+      "acc": 13.8
+    },
+    "prot_recall32": {
+      "acc": 100.0
+    },
+    "s4_L12": {
+      "acc": 20.9,
+      "final_acc": 4.1
+    }
+  },
+  "fc_gda": {
+    "var_reassign": {
+      "acc": 98.2,
+      "q": 1.0,
+      "rho": 0.501,
+      "kap": 1.0
+    },
+    "prot_recall32": {
+      "acc": 3.1,
+      "q": 1.0,
+      "rho": 0.497,
+      "kap": 1.0
+    },
+    "s4_L12": {
+      "acc": 39.7,
+      "final_acc": 4.2,
+      "q": 1.0,
+      "rho": 0.587,
+      "kap": 1.0
+    }
+  },
+  "sj_q0": {
+    "var_reassign": {
+      "acc": 96.7,
+      "q": 0.0,
+      "rho": 0.498,
+      "kap": 1.0
+    },
+    "prot_recall32": {
+      "acc": 3.1,
+      "q": 0.0,
+      "rho": 0.493,
+      "kap": 1.0
+    },
+    "s4_L12": {
+      "acc": 39.6,
+      "final_acc": 3.6,
+      "q": 0.0,
+      "rho": 0.548,
+      "kap": 1.0
+    }
+  },
+  "sj_q05": {
+    "var_reassign": {
+      "acc": 97.3,
+      "q": 0.5,
+      "rho": 0.505,
+      "kap": 1.0
+    },
+    "prot_recall32": {
+      "acc": 3.1,
+      "q": 0.5,
+      "rho": 0.497,
+      "kap": 1.0
+    },
+    "s4_L12": {
+      "acc": 37.7,
+      "final_acc": 4.3,
+      "q": 0.5,
+      "rho": 0.612,
+      "kap": 1.0
+    }
+  },
+  "sj_learn_q": {
+    "var_reassign": {
+      "acc": 90.4,
+      "q": 0.496,
+      "rho": 0.496,
+      "kap": 1.0
+    },
+    "prot_recall32": {
+      "acc": 3.2,
+      "q": 0.504,
+      "rho": 0.493,
+      "kap": 1.0
+    },
+    "s4_L12": {
+      "acc": 38.3,
+      "final_acc": 4.2,
+      "q": 0.573,
+      "rho": 0.591,
+      "kap": 1.0
+    }
+  },
+  "hda_a": {
+    "var_reassign": {
+      "acc": 99.7,
+      "q": 1.0,
+      "rho": 0.5,
+      "kap": 0.773
+    },
+    "prot_recall32": {
+      "acc": 3.2,
+      "q": 1.0,
+      "rho": 0.492,
+      "kap": 0.722
+    },
+    "s4_L12": {
+      "acc": 39.9,
+      "final_acc": 4.0,
+      "q": 1.0,
+      "rho": 0.568,
+      "kap": 0.725
+    }
+  }
+}

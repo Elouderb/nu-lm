@@ -1,0 +1,81 @@
+{
+  "lm": [
+    {
+      "arm": "R27_0_gda_cx_coord",
+      "params_m": 17.79,
+      "ffn_mb": 0.64,
+      "val_ce": 6.5249,
+      "val_ppl": 681.91,
+      "tok_s": 3424.6,
+      "elapsed_s": 239.2
+    },
+    {
+      "arm": "R27_1_mod_silu_tau",
+      "params_m": 17.74,
+      "ffn_mb": 0.64,
+      "val_ce": 6.5656,
+      "val_ppl": 710.24,
+      "tok_s": 4888.1,
+      "elapsed_s": 167.6
+    },
+    {
+      "arm": "R27_2_half_angle",
+      "params_m": 17.74,
+      "ffn_mb": 0.64,
+      "val_ce": 6.5734,
+      "val_ppl": 715.81,
+      "tok_s": 4741.7,
+      "elapsed_s": 172.8
+    },
+    {
+      "arm": "R27_3_strip2_mq",
+      "params_m": 17.74,
+      "ffn_mb": 0.64,
+      "val_ce": 8.2949,
+      "val_ppl": 4003.52,
+      "tok_s": 4535.7,
+      "elapsed_s": 180.6
+    },
+    {
+      "arm": "R27_4_quat_halfmb",
+      "params_m": 16.11,
+      "ffn_mb": 0.32,
+      "val_ce": 6.5262,
+      "val_ppl": 682.76,
+      "tok_s": 4670.2,
+      "elapsed_s": 175.4
+    },
+    {
+      "arm": "R27_5_quat_isomb_crd",
+      "params_m": 17.73,
+      "ffn_mb": 0.64,
+      "val_ce": 6.4935,
+      "val_ppl": 660.84,
+      "tok_s": 4632.3,
+      "elapsed_s": 176.8
+    },
+    {
+      "arm": "R27_6_quat_isomb_su2",
+      "params_m": 17.74,
+      "ffn_mb": 0.64,
+      "val_ce": 6.5801,
+      "val_ppl": 720.64,
+      "tok_s": 4445.1,
+      "elapsed_s": 184.3
+    }
+  ],
+  "synthetic": {
+    "s4_perm": {
+      "kda": 10.5,
+      "mamba3": 10.29,
+      "gda_split": 8.64,
+      "gda_joint": 7.39
+    },
+    "var_reassign": {
+      "kda": 100.0,
+      "mamba3": 5.88,
+      "gda_split": 99.98,
+      "gda_joint": 100.0
+    }
+  }
+}

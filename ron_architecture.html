@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RON-v3 (ron_v2_twin12_1792) — Architecture Blueprint</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --bg-card: #111827;
+    --bg-card-2: #161f33;
+    --border: #24304a;
+    --text: #e6edf7;
+    --muted: #94a3b8;
+    --dim: #64748b;
+
+    /* 4 Novelty Tiers */
+    --novel: #c084fc;
+    --novel-bg: rgba(192, 132, 252, 0.13);
+    --novel-bd: rgba(192, 132, 252, 0.48);
+
+    --combo: #22d3ee;
+    --combo-bg: rgba(34, 211, 238, 0.12);
+    --combo-bd: rgba(34, 211, 238, 0.45);
+
+    --recent: #fbbf24;
+    --recent-bg: rgba(251, 191, 36, 0.12);
+    --recent-bd: rgba(251, 191, 36, 0.45);
+
+    --common: #94a3b8;
+    --common-bg: rgba(148, 163, 184, 0.11);
+    --common-bd: rgba(148, 163, 184, 0.38);
+
+    --green: #34d399;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #171d36 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    line-height: 1.55;
+    padding: 32px 20px 80px;
+  }
+  .container { max-width: 1240px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--novel);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: clamp(26px, 3.6vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  h1 span { color: var(--combo); }
+  .subtitle {
+    color: var(--muted);
+    margin-top: 8px;
+    max-width: 720px;
+    font-size: 15px;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .stat-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .stat-pill .val { font-size: 20px; font-weight: 800; color: #fff; }
+  .stat-pill .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Interactive Novelty Legend & Filter Bar */
+  .legend-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 40;
+    background: rgba(11, 15, 25, 0.90);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .legend-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .filter-btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+  }
+  .filter-btn:hover { transform: translateY(-1px); border-color: #475569; }
+  .filter-btn.active { box-shadow: 0 0 0 2px rgba(255,255,255,0.16); }
+  .filter-btn[data-tier="novel"] { border-color: var(--novel-bd); color: var(--novel); background: var(--novel-bg); }
+  .filter-btn[data-tier="combo"] { border-color: var(--combo-bd); color: var(--combo); background: var(--combo-bg); }
+  .filter-btn[data-tier="recent"] { border-color: var(--recent-bd); color: var(--recent); background: var(--recent-bg); }
+  .filter-btn[data-tier="common"] { border-color: var(--common-bd); color: var(--common); background: var(--common-bg); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-novel { background: var(--novel); box-shadow: 0 0 8px var(--novel); }
+  .dot-combo { background: var(--combo); box-shadow: 0 0 8px var(--combo); }
+  .dot-recent { background: var(--recent); }
+  .dot-common { background: var(--common); }
+
+  /* Tier Badges & Highlighting */
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .b-novel { color: var(--novel); background: var(--novel-bg); border: 1px solid var(--novel-bd); }
+  .b-combo { color: var(--combo); background: var(--combo-bg); border: 1px solid var(--combo-bd); }
+  .b-recent { color: var(--recent); background: var(--recent-bg); border: 1px solid var(--recent-bd); }
+  .b-common { color: var(--common); background: var(--common-bg); border: 1px solid var(--common-bd); }
+
+  .tier-item { transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease; }
+  body.filter-active .tier-item.dimmed { opacity: 0.18; filter: grayscale(0.6); }
+  body.filter-active .tier-item.highlighted { transform: translateY(-1px); }
+
+  /* Sections */
+  section { margin-bottom: 36px; }
+  h2 {
+    font-size: 20px;
+    font-weight: 750;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--combo);
+    background: var(--combo-bg);
+    border: 1px solid var(--combo-bd);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  /* Macro Flow Diagram */
+  .macro-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .io-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .node-box {
+    border-radius: 12px;
+    padding: 13px 15px;
+    border: 1px solid var(--border);
+    background: var(--bg-card-2);
+  }
+  .node-box.t-novel { border-color: var(--novel-bd); background: linear-gradient(135deg, rgba(192,132,252,0.12), var(--bg-card-2)); }
+  .node-box.t-combo { border-color: var(--combo-bd); background: linear-gradient(135deg, rgba(34,211,238,0.11), var(--bg-card-2)); }
+  .node-box.t-recent { border-color: var(--recent-bd); background: linear-gradient(135deg, rgba(251,191,36,0.10), var(--bg-card-2)); }
+  .node-box.t-common { border-color: var(--common-bd); }
+  .node-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+  }
+  .node-title { font-weight: 700; font-size: 14px; }
+  .node-desc { font-size: 12.5px; color: var(--muted); }
+
+  .twin-box {
+    border: 1.5px dashed var(--novel-bd);
+    border-radius: 14px;
+    padding: 16px;
+    background: rgba(192, 132, 252, 0.04);
+  }
+  .twin-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .twin-title { font-size: 14.5px; font-weight: 750; color: #f3e8ff; }
+  .layer-strip {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .layer-tile {
+    border-radius: 10px;
+    padding: 10px 9px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    text-align: center;
+    position: relative;
+  }
+  .layer-tile.gqa { border-color: var(--common-bd); background: rgba(148,163,184,0.08); }
+  .layer-tile.kda { border-color: var(--combo-bd); background: rgba(34,211,238,0.08); }
+  .layer-tile.m3  { border-color: var(--combo-bd); background: rgba(6,182,212,0.11); }
+  .layer-idx { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .layer-name { font-size: 12.5px; font-weight: 750; margin: 3px 0; }
+  .layer-sub { font-size: 10.5px; color: var(--muted); }
+  .eng-tag {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--recent);
+    background: var(--recent-bg);
+    border: 1px solid var(--recent-bd);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .loop-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--novel);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .seam-banner {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--combo);
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--combo-bg);
+    border: 1px solid var(--combo-bd);
+  }
+
+  /* Block Anatomy Diagram */
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+  }
+  .step-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .flow-arrow {
+    text-align: center;
+    color: var(--dim);
+    font-size: 13px;
+    line-height: 1;
+  }
+  .formula {
+    margin-top: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: #dbeafe;
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: 7px 10px;
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+
+  /* Memory Bar */
+  .mem-compare { display: flex; flex-direction: column; gap: 14px; }
+  .bar-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 650;
+    margin-bottom: 6px;
+  }
+  .stacked-bar {
+    height: 30px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    background: #0f172a;
+    border: 1px solid var(--border);
+  }
+  .seg {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b0f19;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .seg-emb { background: #94a3b8; }
+  .seg-mix { background: #22d3ee; }
+  .seg-ffn { background: #fbbf24; }
+  .seg-eng { background: #34d399; }
+  .seg-mola { background: #c084fc; }
+  .seg-dense { background: #475569; color: #e2e8f0; }
+  .mem-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .mem-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* Component Cards Grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+  }
+  .comp-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .comp-card.t-novel { border-top: 3px solid var(--novel); }
+  .comp-card.t-combo { border-top: 3px solid var(--combo); }
+  .comp-card.t-recent { border-top: 3px solid var(--recent); }
+  .comp-card.t-common { border-top: 3px solid var(--common); }
+  .comp-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .comp-title { font-size: 15px; font-weight: 750; }
+  .comp-body { font-size: 13px; color: var(--muted); }
+  .comp-meta {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .proof { color: var(--green); font-weight: 700; }
+  .code-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #93c5fd;
+    font-size: 11px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: rgba(15, 23, 42, 0.7);
+  }
+  tr.win td { background: rgba(52, 211, 153, 0.07); font-weight: 650; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Roadmap */
+  .phase-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  .phase-card {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .phase-num { font-size: 11px; font-weight: 800; color: var(--combo); text-transform: uppercase; letter-spacing: 0.08em; }
+  .phase-name { font-size: 14px; font-weight: 750; }
+  .phase-tok { font-size: 12px; color: var(--green); font-weight: 700; }
+  .phase-desc { font-size: 12px; color: var(--muted); }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    color: var(--dim);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 960px) {
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .layer-strip { grid-template-columns: repeat(3, 1fr); }
+    .anatomy-grid { grid-template-columns: 1fr; }
+    .io-row { grid-template-columns: 1fr; }
+    .phase-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .layer-strip { grid-template-columns: repeat(2, 1fr); }
+    .phase-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="eyebrow">Recursive Operator Network · RON-v3 Flagship Blueprint</div>
+      <h1><code>ron_v2_twin12_1792</code> <span>Architecture</span></h1>
+      <p class="subtitle">
+        A 12-physical → 24-effective-layer Twin-Full hybrid language model combining Construction A (&Phi;<sub>q</sub>) hyperoperation residual gating, latent-guided linear+sparse attention, BitNet b1.58 ternary FFNs, deterministic Direct Engram memory, and Phase-3 BF16 Operator-MoLA v2.
+      </p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill"><div class="val">567.3M</div><div class="lbl">Base Params</div></div>
+      <div class="stat-pill"><div class="val">549.8 MB</div><div class="lbl">Base Deployed</div></div>
+      <div class="stat-pill"><div class="val">12 &rarr; 24</div><div class="lbl">Phys / Eff Layers</div></div>
+      <div class="stat-pill"><div class="val">3.63&times;</div><div class="lbl">Smaller vs 24L Dense</div></div>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE NOVELTY FILTER BAR -->
+  <div class="legend-bar">
+    <div class="legend-title">Novelty Taxonomy Filter (click to isolate):</div>
+    <div class="filter-group">
+      <button class="filter-btn active" data-tier="all">All Components</button>
+      <button class="filter-btn" data-tier="novel"><span class="dot dot-novel"></span>Entirely Novel (RON Original)</button>
+      <button class="filter-btn" data-tier="combo"><span class="dot dot-combo"></span>Unique Combination</button>
+      <button class="filter-btn" data-tier="recent"><span class="dot dot-recent"></span>Known · Recent (2024–26)</button>
+      <button class="filter-btn" data-tier="common"><span class="dot dot-common"></span>Common Foundation</button>
+    </div>
+  </div>
+
+  <!-- SECTION 1: MACRO EXECUTION TOPOLOGY -->
+  <section>
+    <h2><span class="num">01</span> Macro Execution Flow — Twin-Full Bookend GQA (12 Physical &rarr; 24 Effective Layers)</h2>
+    <div class="panel">
+      <div class="macro-grid">
+
+        <!-- Inputs -->
+        <div class="io-row">
+          <div class="node-box t-common tier-item" data-tier="common">
+            <div class="node-head">
+              <span class="node-title">SmolLM2 BPE Tokenizer &amp; Tied Embeddings</span>
+              <span class="badge b-common">Common</span>
+            </div>
+            <div class="node-desc">
+              <code>vocab = 49,152</code> (exact multiple of 64, uint16-safe, single-digit math, +43% denser Python) &rarr; <code>d_model = 1792</code> (BF16, 168.0 MB, tied with LM Head).
+            </div>
+          </div>
+
+          <div class="node-box t-combo tier-item" data-tier="combo">
+            <div class="node-head">
+              <span class="node-title">Direct Multi-Hash Engram Store + Lean Shared Gate</span>
+              <span class="badge b-combo">Unique Combo</span>
+            </div>
+            <div class="node-desc">
+              Deterministic O(1) 2-gram + 3-gram hash table (<code>262,144 &times; 64</code>, 4 heads/order, 32.0 MB) &rarr; shared <code>64 &rarr; 1792</code> projection &rarr; O(d) context gates on all 6 even blocks <code>[0, 2, 4, 6, 8, 10]</code>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Twin Half 1 -->
+        <div class="twin-box tier-item" data-tier="novel">
+          <div class="twin-head">
+            <span class="twin-title">TWIN HALF 1 — Physical Blocks 0..5 Executed &times;2 (Passes v=0, v=1 &rarr; 12 Effective Layers)</span>
+            <span class="badge b-novel">Entirely Novel Schedule</span>
+          </div>
+          <div class="layer-strip">
+            <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-idx">Block 0</div>
+              <div class="layer-name">Full GQA</div>
+              <div class="layer-sub">28Q / 4KV (7:1)</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile kda tier-item" data-tier="combo">
+              <div class="layer-idx">Block 1</div>
+              <div class="layer-name">KDA &rarr; DSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+            </div>
+            <div class="layer-tile m3 tier-item" data-tier="combo">
+              <div class="layer-idx">Block 2</div>
+              <div class="layer-name">Mamba3 &rarr; CSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile kda tier-item" data-tier="combo">
+              <div class="layer-idx">Block 3</div>
+              <div class="layer-name">KDA &rarr; DSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+            </div>
+            <div class="layer-tile m3 tier-item" data-tier="combo">
+              <div class="layer-idx">Block 4</div>
+              <div class="layer-name">Mamba3 &rarr; CSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-idx">Block 5</div>
+              <div class="layer-name">Full GQA</div>
+              <div class="layer-sub">28Q / 4KV (7:1)</div>
+            </div>
+          </div>
+          <div class="loop-note">
+            <span>&#x21BA; Loops <code>[0 &rarr; 1 &rarr; 2 &rarr; 3 &rarr; 4 &rarr; 5]</code> at <code>v=0</code>, then again at <code>v=1</code> (seam <code>5 &rarr; 0</code> = back-to-back Full GQA sync!)</span>
+            <span>Exact <code>0.00e+00</code> causal (fresh state each pass) &middot; Per-visit BitNet &amp; &Phi;<sub>q</sub> scales</span>
+          </div>
+        </div>
+
+        <div class="seam-banner tier-item" data-tier="novel">
+          &#x25BC; Mid-Network Global Sync Seam: Block 5 (Full GQA, v=1) &rarr; Block 6 (Full GQA, v=0) &#x25BC;
+        </div>
+
+        <!-- Twin Half 2 -->
+        <div class="twin-box tier-item" data-tier="novel">
+          <div class="twin-head">
+            <span class="twin-title">TWIN HALF 2 — Physical Blocks 6..11 Executed &times;2 (Passes v=0, v=1 &rarr; 12 Effective Layers)</span>
+            <span class="badge b-novel">Entirely Novel Schedule</span>
+          </div>
+          <div class="layer-strip">
+            <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-idx">Block 6</div>
+              <div class="layer-name">Full GQA</div>
+              <div class="layer-sub">28Q / 4KV (7:1)</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile kda tier-item" data-tier="combo">
+              <div class="layer-idx">Block 7</div>
+              <div class="layer-name">KDA &rarr; DSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+            </div>
+            <div class="layer-tile m3 tier-item" data-tier="combo">
+              <div class="layer-idx">Block 8</div>
+              <div class="layer-name">Mamba3 &rarr; CSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile kda tier-item" data-tier="combo">
+              <div class="layer-idx">Block 9</div>
+              <div class="layer-name">KDA &rarr; DSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+            </div>
+            <div class="layer-tile m3 tier-item" data-tier="combo">
+              <div class="layer-idx">Block 10</div>
+              <div class="layer-name">Mamba3 &rarr; CSA</div>
+              <div class="layer-sub">Coupled + &Phi;<sub>q</sub>-12</div>
+              <span class="eng-tag">+ Engram</span>
+            </div>
+            <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-idx">Block 11</div>
+              <div class="layer-name">Full GQA</div>
+              <div class="layer-sub">28Q / 4KV (7:1)</div>
+            </div>
+          </div>
+          <div class="loop-note">
+            <span>&#x21BA; Loops <code>[6 &rarr; 7 &rarr; 8 &rarr; 9 &rarr; 10 &rarr; 11]</code> at <code>v=0</code>, then again at <code>v=1</code> (seam <code>11 &rarr; 6</code> = back-to-back Full GQA sync!)</span>
+            <span>Total effective mix: <strong>8 Full GQA + 8 KDA&rarr;DSA + 8 Mamba3&rarr;CSA</strong></span>
+          </div>
+        </div>
+
+        <!-- Output -->
+        <div class="node-box t-common tier-item" data-tier="common" style="text-align:center;">
+          <span class="node-title">Final RMSNorm &rarr; Tied LM Head &rarr; Logits <code>[B, T, 49152]</code></span>
+          <span class="badge b-common" style="margin-left:10px;">Common</span>
+          <span class="node-desc" style="display:block; margin-top:4px;">Built-in test-time compute knob: <code>R=1</code> runs fast 12-layer mode; <code>R=2</code> runs full 24-layer reasoning mode.</span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: INSIDE A SINGLE BLOCK + MEMORY BUDGET -->
+  <section>
+    <h2><span class="num">02</span> Inside a Single <code>RONBlock</code> &amp; Deployed Memory Footprint</h2>
+    <div class="anatomy-grid">
+
+      <!-- Block Pipeline -->
+      <div class="panel">
+        <div class="step-flow">
+          <div class="node-box t-combo tier-item" data-tier="combo">
+            <div class="node-head">
+              <span class="node-title">1. Context-Gated Engram Injection (Even Blocks Only)</span>
+              <span class="badge b-combo">Unique Combo</span>
+            </div>
+            <div class="node-desc"><code>h = h + EngramGate(h, engram_raw)</code> — O(d) diagonal context gate injects static 2-gram + 3-gram lexical memory conditioned on current hidden state (re-queried cleanly on Pass 2!).</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="node-box t-combo tier-item" data-tier="combo">
+            <div class="node-head">
+              <span class="node-title">2. Sequence Mixer (Pre-Norm RMSNorm)</span>
+              <span class="badge b-combo">Unique Combo</span>
+            </div>
+            <div class="node-desc">
+              <strong>Bookend/Mid Blocks (0, 5, 6, 11):</strong> Full Causal GQA (<code>28Q / 4KV</code>, RoPE / ABF-RoPE).<br/>
+              <strong>Odd Blocks (1, 3, 7, 9):</strong> &frac12; KDA builds working-memory state <code>out_lin</code> &rarr; &frac12; DSA lightning indexer peeks into <code>out_lin</code> &rarr; Local-12 &Phi;<sub>q</sub> Deformed-Fold Combiner.<br/>
+              <strong>Even Blocks (2, 4, 8, 10):</strong> &frac12; Mamba-3 builds rotary SSD state <code>out_ssm</code> &rarr; &frac12; CSA block selector peeks into <code>out_ssm</code> &rarr; Local-12 &Phi;<sub>q</sub> Deformed-Fold Combiner.
+            </div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="node-box t-novel tier-item" data-tier="novel">
+            <div class="node-head">
+              <span class="node-title">3. Fused Triton Construction A (&Phi;<sub>q</sub>) Hyperoperation Residual</span>
+              <span class="badge b-novel">Entirely Novel</span>
+            </div>
+            <div class="node-desc">
+              Exact log-deformed signed residual with <code>1/&radic;(2&middot;L_eff) = 0.1443</code> depth init and per-visit + rank-64 token-dynamic <code>q(h) &isin; (0.03, 0.97)</code>. Runs all 4 Halley inverse solves in ONE register-resident Triton pass (<code>13.78&times;</code> faster, <code>26.6&times;</code> less VRAM).
+            </div>
+            <div class="formula">h' = h + [ ln(u &oplus;_q p+) - ln(u &oplus;_q 1) ] - [ ln(v &oplus;_q p-) - ln(v &oplus;_q 1) ],  u-v = h, p+-p- = &gamma;[v]&Delta;</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="node-box t-recent tier-item" data-tier="recent">
+            <div class="node-head">
+              <span class="node-title">4. Visit-Conditioned BitNet b1.58 SwiGLU FFN (+ Phase 3 MoLA v2)</span>
+              <span class="badge b-recent">Recent + Novel Wrap</span>
+            </div>
+            <div class="node-desc">
+              Full-rank ternary <code>{-1, 0, +1}</code> AbsMean weights (<code>1792 &rarr; 4800 &rarr; 1792</code>, <code>1.585 BPW</code>) with SubLN RMSNorm + per-visit <code>[2, D]</code> <code>in_scale/out_scale</code>.<br/>
+              <strong style="color:var(--novel);">Phase 3 Upgrade:</strong> Wrapped at <code>0.00e+00</code> step-0 disruption by frozen-base <strong>BF16 Operator-MoLA v2</strong> (8&times; rank-64 Lie-Shift &Phi;<sub>q</sub> experts + block-<code>H_256</code> Sharp Fredkin-Reversible Triadic Logic Router).
+            </div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <div class="node-box t-novel tier-item" data-tier="novel">
+            <div class="node-head">
+              <span class="node-title">5. Fused Triton Construction A (&Phi;<sub>q</sub>) Hyperoperation Residual</span>
+              <span class="badge b-novel">Entirely Novel</span>
+            </div>
+            <div class="node-desc">Second fused &Phi;<sub>q</sub> residual gate closes the block — exact <code>0.00e+00</code> identity at &Delta;=0, adaptive self-normalizing damping at q&rarr;0, log-compressed gating at q&rarr;1.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory Footprint & Key Ablations -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="panel">
+          <h3 style="font-size:15px; margin-bottom:14px;">Deployed Size Comparison (Same <code>d=1792</code>, 24 Effective Layers)</h3>
+          <div class="mem-compare">
+            <div>
+              <div class="bar-label-row">
+                <span>RON-v3 Base (<code>ron_v2_twin12_1792</code>)</span>
+                <span style="color:var(--green);">549.8 MB (3.63&times; smaller)</span>
+              </div>
+              <div class="stacked-bar">
+                <div class="seg seg-emb" style="width:8.4%;" title="Embeddings 168 MB">168</div>
+                <div class="seg seg-mix" style="width:14.5%;" title="Mixers + PhiQ Res 290.2 MB">290</div>
+                <div class="seg seg-ffn" style="width:3.0%;" title="BitNet FFNs 59.4 MB">59</div>
+                <div class="seg seg-eng" style="width:1.6%;" title="Engram 32.2 MB"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="bar-label-row">
+                <span>RON-v3 + Phase-3 BF16 Operator-MoLA v2</span>
+                <span style="color:var(--novel);">~592 MB (3.37&times; smaller)</span>
+              </div>
+              <div class="stacked-bar">
+                <div class="seg seg-emb" style="width:8.4%;">168</div>
+                <div class="seg seg-mix" style="width:14.5%;">290</div>
+                <div class="seg seg-ffn" style="width:3.0%;">59</div>
+                <div class="seg seg-eng" style="width:1.6%;"></div>
+                <div class="seg seg-mola" style="width:2.1%;" title="BF16 MoLA v2 +42 MB"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="bar-label-row">
+                <span>Equivalent 24L Dense BF16 Transformer (<code>d=1792</code>)</span>
+                <span style="color:var(--muted);">1,996.3 MB (2.00 GB)</span>
+              </div>
+              <div class="stacked-bar">
+                <div class="seg seg-dense" style="width:100%;">1,996.3 MB (Embeddings + 24 Dense Mixers + 24 Dense FFNs)</div>
+              </div>
+            </div>
+
+            <div class="mem-legend">
+              <span><i class="swatch seg-emb"></i>Tied Emb (168 MB)</span>
+              <span><i class="swatch seg-mix"></i>12 Mixers + &Phi;<sub>q</sub> Res (290 MB)</span>
+              <span><i class="swatch seg-ffn"></i>12 BitNet FFNs (59.4 MB)</span>
+              <span><i class="swatch seg-eng"></i>Engram (32.2 MB)</span>
+              <span><i class="swatch seg-mola"></i>BF16 MoLA (+42 MB)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="font-size:15px; margin-bottom:12px;">Controlled Ablation Proof (Rounds 20–24, <code>SmolLM2</code>)</h3>
+          <table>
+            <thead>
+              <tr><th>Comparison</th><th>Det65k CE</th><th>Key Takeaway</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BitNet b1.58 vs Dense FFN (30M tok)</td>
+                <td class="mono">4.569 vs 4.559</td>
+                <td>Only <strong>+0.010 nats</strong> for 10&times; FFN compression</td>
+              </tr>
+              <tr>
+                <td>Unscaled 24L &rarr; <code>1/&radic;(2L)</code> Scaled 24L</td>
+                <td class="mono">6.218 &rarr; 5.743</td>
+                <td><strong>-0.476 nats</strong> (-190 PPL) free depth fix</td>
+              </tr>
+              <tr>
+                <td>Sigmoid Gate vs <strong>&Phi;<sub>q</sub> Hyperop Res</strong> (iso-param)</td>
+                <td class="mono">6.048 &rarr; 5.729</td>
+                <td><strong>-0.318 nats</strong> (-115 PPL); 13.78&times; Triton fused</td>
+              </tr>
+              <tr>
+                <td>24L Static vs <strong>Twin-Full 12&rarr;24</strong> (same <code>d</code>)</td>
+                <td class="mono">5.729 &rarr; 5.720</td>
+                <td><strong>-0.010 nats</strong> at 35% fewer params</td>
+              </tr>
+              <tr class="win">
+                <td>24L Static vs <strong>Wide Twin-Full <code>d+33%</code></strong> (iso-param)</td>
+                <td class="mono">5.729 &rarr; 5.647</td>
+                <td><strong>-0.082 nats (-24.3 PPL)</strong> w/ fewer params!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECTION 3: COMPLETE COMPONENT TAXONOMY -->
+  <section>
+    <h2><span class="num">03</span> Complete Component Breakdown by Novelty Tier</h2>
+    <div class="cards-grid">
+
+      <!-- ENTIRELY NOVEL -->
+      <div class="comp-card t-novel tier-item" data-tier="novel">
+        <div class="comp-top">
+          <div class="comp-title">Construction A (&Phi;<sub>q</sub>) Hyperoperation Residual</div>
+          <span class="badge b-novel">Entirely Novel</span>
+        </div>
+        <div class="comp-body">
+          Replaces fixed rank-0 additive residuals with a continuous Construction A generator <code>&Phi;_q(x) = (1-q)x + q ln(x)</code> over an exact signed decomposition (<code>u - v = h</code>). Exact <code>0.00e+00</code> identity at <code>&Delta;=0</code>, adaptive self-normalizing damping at <code>q&rarr;0</code>, and log-compressed gating at <code>q&rarr;1</code>, with per-visit &amp; rank-64 token-dynamic <code>q(h)</code>.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">-0.318 nats vs Sigmoid · 13.78&times; Triton</span>
+          <span class="code-ref">ron/triton_res_kernel.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-novel tier-item" data-tier="novel">
+        <div class="comp-top">
+          <div class="comp-title">Local-12 &Phi;<sub>q</sub> Deformed-Fold Combiner</div>
+          <span class="badge b-novel">Entirely Novel</span>
+        </div>
+        <div class="comp-body">
+          Fuses the paired linear/SSM branch and sparse-attention branch across a strictly causal 12-token local horizon using <code>deformed_fold_window</code>, allowing each channel to interpolate continuously between additive local smoothing (<code>q&rarr;0</code>) and multiplicative gating (<code>q&rarr;1</code>).
+        </div>
+        <div class="comp-meta">
+          <span class="proof">Beats plain 12-tok conv cleanly</span>
+          <span class="code-ref">ron/phi_q.py · ron/mixers.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-novel tier-item" data-tier="novel">
+        <div class="comp-top">
+          <div class="comp-title">Twin-Full Bookend GQA Looping (12 &rarr; 24)</div>
+          <span class="badge b-novel">Entirely Novel</span>
+        </div>
+        <div class="comp-body">
+          Splits the network into two Full-GQA-bookended halves (<code>[0..5]&times;2 &rarr; [6..11]&times;2</code>), creating 8 effective Full-GQA passes with back-to-back global sync seams (<code>5&rarr;0</code>, <code>5&rarr;6</code>, <code>11&rarr;6</code>), exact <code>1/&radic;(2&middot;L_eff)</code> depth variance scaling, and per-visit BitNet &amp; &Phi;<sub>q</sub> specialization — unlocking +40% wider hidden states (<code>d=1792</code>) at equal params.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">-0.082 nats vs iso-param 24L static</span>
+          <span class="code-ref">ron/model.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-novel tier-item" data-tier="novel">
+        <div class="comp-top">
+          <div class="comp-title">Phase-3 BF16 Operator-MoLA v2 + Reversible Triadic &Phi;<sub>q</sub> Logic Router</div>
+          <span class="badge b-novel">Entirely Novel</span>
+        </div>
+        <div class="comp-body">
+          Zero-disruption (<code>0.00e+00</code>) post-training wrapper over frozen BitNet FFNs: 8 rank-64 continuous BF16 Lie-Shift experts composed via 2nd-order Construction A &Phi;<sub>q</sub> (<code>A x + &alpha; A &Phi;<sub>q</sub>(A x)</code>), routed by a Fredkin-reversible 3-input Boolean logic circuit with block-<code>H_256</code> Hadamard mixing over <code>(h, mix_out, engram_raw)</code> and per-visit routing biases.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">+42 MB · Fredkin saves -0.119 nats</span>
+          <span class="code-ref">ron/operator_mola.py</span>
+        </div>
+      </div>
+
+      <!-- UNIQUE COMBINATION -->
+      <div class="comp-card t-combo tier-item" data-tier="combo">
+        <div class="comp-top">
+          <div class="comp-title">Latent-Guided Coupled Mixers (KDA&rarr;DSA &amp; Mamba-3&rarr;CSA)</div>
+          <span class="badge b-combo">Unique Combination</span>
+        </div>
+        <div class="comp-body">
+          Instead of running linear and sparse attention independently, KDA/Mamba-3 runs <em>first</em> to build the recurrent working-memory state and hands a direct differentiable sneak-peek into DSA's lightning indexer / CSA's block selector — alternating odd/even between Full-GQA bookends.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">0.00e+00 causal · beats vanilla SDPA</span>
+          <span class="code-ref">ron/mixers.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-combo tier-item" data-tier="combo">
+        <div class="comp-top">
+          <div class="comp-title">Direct Engram Offloading + BitNet b1.58 Synergy</div>
+          <span class="badge b-combo">Unique Combination</span>
+        </div>
+        <div class="comp-body">
+          Offloads high-entropy static lexical/n-gram memorization into a 32 MB O(1) direct hash store with a lean shared <code>64&rarr;1792</code> projection + O(d) gates on even layers <code>[0,2,4,6,8,10]</code>, freeing ternary BitNet FFNs to focus on compositional transformations (cutting BitNet's quantization tax to +0.010 nats).
+        </div>
+        <div class="comp-meta">
+          <span class="proof">+0.010 nats for 10&times; FFN shrink</span>
+          <span class="code-ref">ron/engram.py · ron/operators.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-combo tier-item" data-tier="combo">
+        <div class="comp-top">
+          <div class="comp-title">Per-(Layer, Visit) Unified Hybrid Inference Cache</div>
+          <span class="badge b-combo">Unique Combination</span>
+        </div>
+        <div class="comp-body">
+          Single stateful cache coordinating O(1) KDA delta states, O(1) Mamba-3 complex-rotary trapezoidal states, MLA/DSA KV + indexer caches, incremental CSA block summaries, 7:1 GQA KV slots, 11-token combiner ring buffers, and 2-token Engram history across looped passes (<code>v=0, v=1</code>) for both chat and batched GRPO rollouts.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">2.03e-05 exact parity vs prefill</span>
+          <span class="code-ref">ron/cache.py · generate.py</span>
+        </div>
+      </div>
+
+      <!-- KNOWN, RECENT (2024-2026) -->
+      <div class="comp-card t-recent tier-item" data-tier="recent">
+        <div class="comp-top">
+          <div class="comp-title">Kimi Delta Attention (KDA) &amp; Mamba-3 Complex SSD</div>
+          <span class="badge b-recent">Recent · 2024–26</span>
+        </div>
+        <div class="comp-body">
+          Vectorized chunked unit-triangular WY Gated Delta Rule (<code>KDAMixer</code>) paired with trapezoidal complex-rotary State-Space Duality (<code>Mamba3Mixer</code>). Both run in parallel chunk GEMMs during training and O(1) state per token during generation.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">2.38e-07 exact recurrence match</span>
+          <span class="code-ref">ron/mixers.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-recent tier-item" data-tier="recent">
+        <div class="comp-top">
+          <div class="comp-title">DeepSeek Sparse Attn (DSA / MLA) &amp; Compressed Sparse Attn (CSA)</div>
+          <span class="badge b-recent">Recent · 2024–26</span>
+        </div>
+        <div class="comp-body">
+          Low-rank KV compression (MLA, <code>kv_lora_rank=448</code>) with KL-distilled top-64 lightning indexing (<code>DSAMixer</code>), paired with NSA-style 16-token block compression + needle-preserving max-key pooling + top-k block selection + 64-tok local window (<code>CompressedSparseAttnMixer</code>).
+        </div>
+        <div class="comp-meta">
+          <span class="proof">Long-range needle retrieval</span>
+          <span class="code-ref">ron/mixers.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-recent tier-item" data-tier="recent">
+        <div class="comp-top">
+          <div class="comp-title">BitNet b1.58 Ternary Linear Layers</div>
+          <span class="badge b-recent">Recent · 2024–25</span>
+        </div>
+        <div class="comp-body">
+          AbsMean full-rank ternary quantization <code>W_q &isin; {-1, 0, +1}</code> with Straight-Through Estimator and SubLN input RMSNorm (<code>1.585 BPW</code>), extended in RON with per-visit <code>[2, D]</code> input/output diagonal scales for looped specialization.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">59.4 MB vs 594 MB dense FFNs</span>
+          <span class="code-ref">ron/operators.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-recent tier-item" data-tier="recent">
+        <div class="comp-top">
+          <div class="comp-title">Direct Multi-Hash Engram Tables + WSD + Verifiable GRPO</div>
+          <span class="badge b-recent">Recent · 2024–26</span>
+        </div>
+        <div class="comp-body">
+          DeepSeek-style deterministic n-gram lookup tables, Warmup-Stable-Decay (WSD) open-ended pretraining (enabling our $75 15B canary gate &rarr; seamless 100B resume), and DeepSeek-R1 style critic-free GRPO with Schulman k3 KL and programmatic math / Python / tool-call verifiers.
+        </div>
+        <div class="comp-meta">
+          <span class="proof">Zero reward-model hacking</span>
+          <span class="code-ref">ron/engram.py · rl_grpo.py</span>
+        </div>
+      </div>
+
+      <!-- COMMON FOUNDATIONS -->
+      <div class="comp-card t-common tier-item" data-tier="common">
+        <div class="comp-top">
+          <div class="comp-title">Grouped-Query Attention (7:1 GQA) &amp; ABF-RoPE</div>
+          <span class="badge b-common">Common</span>
+        </div>
+        <div class="comp-body">
+          Standard causal Flash/Memory-Efficient SDPA with <code>28</code> query heads sharing <code>4</code> KV heads (<code>head_dim=64</code>, 7&times; KV reduction) and Rotary Positional Embeddings (<code>base=10,000</code> at 2K pretrain, extended to <code>500,000</code> for 8K context).
+        </div>
+        <div class="comp-meta">
+          <span class="proof">8 logical GQA KV slots total</span>
+          <span class="code-ref">ron/mixers.py</span>
+        </div>
+      </div>
+
+      <div class="comp-card t-common tier-item" data-tier="common">
+        <div class="comp-top">
+          <div class="comp-title">Pre-Norm RMSNorm, SwiGLU, SmolLM2 BPE &amp; PyTorch DDP</div>
+          <span class="badge b-common">Common</span>
+        </div>
+        <div class="comp-body">
+          Standard Pre-LN <code>RMSNorm</code>, <code>SwiGLU</code> FFN gating, tied <code>SmolLM2</code> Rust BPE embeddings (<code>49,152</code> vocab), fused AdamW, BF16 autocast, multi-shard uint16 memmaps, CUDA Graph capture (single GPU), and <code>torchrun</code> DDP (8&times; H100).
+        </div>
+        <div class="comp-meta">
+          <span class="proof">Battle-tested training backbone</span>
+          <span class="code-ref">train.py · ron/tokenizer.py</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECTION 4: 5-PHASE TRAINING PIPELINE -->
+  <section>
+    <h2><span class="num">04</span> 5-Phase 100B Training &amp; Post-Training Pipeline (8&times; H100 SXM5)</h2>
+    <div class="panel">
+      <div class="phase-grid">
+        <div class="phase-card tier-item" data-tier="recent">
+          <div class="phase-num">Phase 1 · WSD Flat</div>
+          <div class="phase-name">Curated Pretrain</div>
+          <div class="phase-tok">80B tok @ 2K ctx</div>
+          <div class="phase-desc">30% Pre-1931 Books (Common Pile), 10% Wikipedia, 25% Docs+Code, 20% arXiv+FineMath, 15% StackExchange/Modern. Starts with <strong>$75 15B Canary</strong>.</div>
+        </div>
+        <div class="phase-card tier-item" data-tier="common">
+          <div class="phase-num">Phase 2 · WSD Decay</div>
+          <div class="phase-name">Cooldown + 8K Ext</div>
+          <div class="phase-tok">20B tok (2K &rarr; 8K)</div>
+          <div class="phase-desc">Taper Pre-1931 to 5%, upsample Code/Math/Wiki/Q&amp;A to 95%, raise ABF-RoPE <code>10k &rarr; 500k</code> over final 10B tokens.</div>
+        </div>
+        <div class="phase-card tier-item" data-tier="novel">
+          <div class="phase-num">Phase 3 · Frozen Base</div>
+          <div class="phase-name">BF16 Operator-MoLA</div>
+          <div class="phase-tok">10B tok @ 4K ctx</div>
+          <div class="phase-desc">Freeze 567M base (<code>0.00e+00</code> wrap), train ~22M continuous BF16 rank-64 Lie-Shift experts + <code>H_256</code> Triadic Logic Router on Code/Math/Docs.</div>
+        </div>
+        <div class="phase-card tier-item" data-tier="common">
+          <div class="phase-num">Phase 4 · Masked CE</div>
+          <div class="phase-name">Chat &amp; Agent SFT</div>
+          <div class="phase-tok">1.5B tok @ 4K ctx</div>
+          <div class="phase-desc">65% SmolTalk + 35% UltraData-SFT-Agent-2609 with assistant-only loss masking over replies &amp; <code>&lt;tool_call&gt;</code> JSON blocks.</div>
+        </div>
+        <div class="phase-card tier-item" data-tier="recent">
+          <div class="phase-num">Phase 5 · Verifiable RL</div>
+          <div class="phase-name">Tool &amp; Math GRPO</div>
+          <div class="phase-tok">~80K prompts &times; G=8</div>
+          <div class="phase-desc">Stateful cached rollouts scored by exact symbolic math, isolated Python unit-test execution, and strict <code>&lt;tool_call&gt;</code> schema verifiers.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Repository: <code>D:\another_llm</code> · Preset: <code>ron_v2_twin12_1792</code> · Verified <code>0.00e+00</code> causal &amp; end-to-end GPU tested</span>
+    <span>Click any tier pill in the top bar to highlight Novel vs. Unique Combo vs. Recent vs. Common components</span>
+  </footer>
+
+</div>
+
+<script>
+  const buttons = document.querySelectorAll('.filter-btn');
+  const items = document.querySelectorAll('.tier-item');
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tier = btn.dataset.tier;
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (tier === 'all') {
+        document.body.classList.remove('filter-active');
+        items.forEach(el => {
+          el.classList.remove('dimmed', 'highlighted');
+        });
+      } else {
+        document.body.classList.add('filter-active');
+        items.forEach(el => {
+          if (el.dataset.tier === tier) {
+            el.classList.remove('dimmed');
+            el.classList.add('highlighted');
+          } else {
+            el.classList.add('dimmed');
+            el.classList.remove('highlighted');
+          }
+        });
+      }
+    });
+  });
+</script>
+</body>
+</html>

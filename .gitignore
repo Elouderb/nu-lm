@@ -1,0 +1,27 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Large training data, checkpoints, and tokenizer caches
+data/
+checkpoints/
+tokenizer_cache/
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.parquet
+*.npy
+*.npz
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db

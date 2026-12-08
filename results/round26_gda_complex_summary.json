@@ -1,0 +1,192 @@
+[
+  {
+    "arm": "A_ctrl_bitnet",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "bitnet",
+      "h": 704
+    },
+    "params_m": 17.73,
+    "ffn_mb": 0.63,
+    "val_ce": 6.5318,
+    "val_ppl": 686.61,
+    "tok_s": 6279.8,
+    "elapsed_s": 130.5,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "B_cx_coord",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": -1.0,
+      "act": "coord_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.5193,
+    "val_ppl": 678.08,
+    "tok_s": 5106.8,
+    "elapsed_s": 160.4,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "C_cx_radial",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": -1.0,
+      "act": "mod_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.6015,
+    "val_ppl": 736.19,
+    "tok_s": 4949.5,
+    "elapsed_s": 165.5,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "C2_roots8_rad",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "roots8",
+      "kappa": -1.0,
+      "act": "mod_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.6063,
+    "val_ppl": 739.73,
+    "tok_s": 4905.1,
+    "elapsed_s": 167.0,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "C3_cx_phiq",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": -1.0,
+      "act": "mod_phiq"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.7108,
+    "val_ppl": 821.2,
+    "tok_s": 4627.4,
+    "elapsed_s": 177.0,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "D1_dual_rad",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": 0.0,
+      "act": "mod_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.5859,
+    "val_ppl": 724.82,
+    "tok_s": 4986.7,
+    "elapsed_s": 164.3,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "D2_hyp_rad",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": 1.0,
+      "act": "mod_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.64,
+    "val_ce": 6.5945,
+    "val_ppl": 731.04,
+    "tok_s": 5017.0,
+    "elapsed_s": 163.3,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "E_learn_kappa",
+    "mixer": "kda_m3",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": -0.5,
+      "learn_kappa": true,
+      "act": "mod_silu"
+    },
+    "params_m": 17.74,
+    "ffn_mb": 0.66,
+    "val_ce": 6.5994,
+    "val_ppl": 734.65,
+    "tok_s": 4953.4,
+    "elapsed_s": 165.4,
+    "kappa_summary": "kappa mean=-0.497 std=0.009 [-0.54,-0.46]"
+  },
+  {
+    "arm": "G_gda_bitnet",
+    "mixer": "gda_joint",
+    "ffn": {
+      "kind": "bitnet",
+      "h": 704
+    },
+    "params_m": 17.78,
+    "ffn_mb": 0.63,
+    "val_ce": 6.5205,
+    "val_ppl": 678.89,
+    "tok_s": 4085.3,
+    "elapsed_s": 200.5,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "J_split_bitnet",
+    "mixer": "gda_split",
+    "ffn": {
+      "kind": "bitnet",
+      "h": 704
+    },
+    "params_m": 17.78,
+    "ffn_mb": 0.63,
+    "val_ce": 6.5295,
+    "val_ppl": 685.07,
+    "tok_s": 4441.7,
+    "elapsed_s": 184.4,
+    "kappa_summary": ""
+  },
+  {
+    "arm": "H_gda_cx_rad",
+    "mixer": "gda_joint",
+    "ffn": {
+      "kind": "geom",
+      "h": 1408,
+      "alphabet": "gaussian",
+      "kappa": -1.0,
+      "act": "mod_silu"
+    },
+    "params_m": 17.79,
+    "ffn_mb": 0.64,
+    "val_ce": 6.6027,
+    "val_ppl": 737.1,
+    "tok_s": 3478.0,
+    "elapsed_s": 235.5,
+    "kappa_summary": ""
+  }
+]

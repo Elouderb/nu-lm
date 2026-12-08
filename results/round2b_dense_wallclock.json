@@ -1,0 +1,20 @@
+[
+  {
+    "name": "stage1_dense",
+    "seed": 42,
+    "val_ce": 4.039878681302071,
+    "val_ppl": 56.81944912572636,
+    "val_ticks": 6.0,
+    "tok_s": 92098.24337269165,
+    "peak_vram_mb": 2912.580078125,
+    "wall_s": 204.58153500012122,
+    "trainable_params": 17694720.0,
+    "non_ffn_params": 14450688.0,
+    "ffn_nominal_weights": 3244032.0,
+    "ffn_bpw_raw": 0.0,
+    "ffn_bpw_total": 16.0,
+    "engram_table_mb": 0.0,
+    "engram_gate_mb": 0.0,
+    "deployed_mb": 33.75
+  }
+]

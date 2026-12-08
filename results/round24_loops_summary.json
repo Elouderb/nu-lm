@@ -1,0 +1,111 @@
+[
+  {
+    "preset": "res22_24l_scaled",
+    "d_model": 384,
+    "phys_layers": 24,
+    "eff_layers": 24,
+    "params_m": 64.9,
+    "deployed_mb": 75.13,
+    "tok_s": 8155.0,
+    "det65k_ce": 5.7426,
+    "det65k_ppl": 311.89,
+    "r_sweep": {},
+    "visit_profile": "static"
+  },
+  {
+    "preset": "res22_24l_phiqres",
+    "d_model": 384,
+    "phys_layers": 24,
+    "eff_layers": 24,
+    "params_m": 66.1,
+    "deployed_mb": 77.42,
+    "tok_s": 3211.3,
+    "det65k_ce": 5.7293,
+    "det65k_ppl": 307.74,
+    "r_sweep": {},
+    "visit_profile": "static"
+  },
+  {
+    "preset": "res23_twinfull12_scaled",
+    "d_model": 384,
+    "phys_layers": 12,
+    "eff_layers": 24,
+    "params_m": 42.42,
+    "deployed_mb": 56.58,
+    "tok_s": 8612.5,
+    "det65k_ce": 5.7438,
+    "det65k_ppl": 312.23,
+    "r_sweep": {
+      "R1": 5.8489,
+      "R2": 5.7438
+    },
+    "visit_profile": "gam=[0.143,0.155]"
+  },
+  {
+    "preset": "res23_twinfull12_phiq",
+    "d_model": 384,
+    "phys_layers": 12,
+    "eff_layers": 24,
+    "params_m": 43.03,
+    "deployed_mb": 57.74,
+    "tok_s": 7923.7,
+    "det65k_ce": 5.7196,
+    "det65k_ppl": 304.78,
+    "r_sweep": {
+      "R1": 5.8569,
+      "R2": 5.7196
+    },
+    "visit_profile": "gam=[0.137,0.155] q=[0.25,0.25]"
+  },
+  {
+    "preset": "res24_twin12_d512_r2",
+    "d_model": 512,
+    "phys_layers": 12,
+    "eff_layers": 24,
+    "params_m": 65.46,
+    "deployed_mb": 82.28,
+    "tok_s": 6291.0,
+    "det65k_ce": 5.6469,
+    "det65k_ppl": 283.41,
+    "r_sweep": {
+      "R1": 5.7733,
+      "R2": 5.6469
+    },
+    "visit_profile": "gam=[0.132,0.143] q=[0.24,0.25]"
+  },
+  {
+    "preset": "res24_twin12_r4_phiq",
+    "d_model": 384,
+    "phys_layers": 12,
+    "eff_layers": 48,
+    "params_m": 43.15,
+    "deployed_mb": 57.97,
+    "tok_s": 3193.7,
+    "det65k_ce": 5.7844,
+    "det65k_ppl": 325.19,
+    "r_sweep": {
+      "R1": 6.1538,
+      "R2": 5.9137,
+      "R4": 5.7844
+    },
+    "visit_profile": "gam=[0.092,0.100,0.101,0.099] q=[0.25,0.25,0.25,0.25]"
+  },
+  {
+    "preset": "res24_twin12_r8_phiq",
+    "d_model": 384,
+    "phys_layers": 12,
+    "eff_layers": 96,
+    "params_m": 43.39,
+    "deployed_mb": 58.43,
+    "tok_s": 1637.4,
+    "det65k_ce": 5.8808,
+    "det65k_ppl": 358.11,
+    "r_sweep": {
+      "R1": 6.6903,
+      "R2": 6.3819,
+      "R4": 6.0507,
+      "R8": 5.8808
+    },
+    "visit_profile": "gam=[0.055,0.054,0.058,0.062,0.063,0.064,0.066,0.066] q=[0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24]"
+  }
+]

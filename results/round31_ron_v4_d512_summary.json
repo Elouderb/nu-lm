@@ -1,0 +1,57 @@
+{
+  "ref_r24": 5.6469,
+  "ref_28b": 5.6585,
+  "arms": [
+    {
+      "arm": "r31_twin6_kda_gda_mres",
+      "topo": "twin6_kda_gda_mres",
+      "params_m": 51.26,
+      "deployed_mb": 76.48,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.5995,
+      "det65k_ppl": 270.29,
+      "r_sweep": {
+        "R1": 5.7176,
+        "R2": 5.5995
+      },
+      "tok_s": 3862.3,
+      "peak_vram_mb": 819.1,
+      "elapsed_s": 848.4,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r31_quad3_gda_mres",
+      "topo": "quad3_gda_mres",
+      "params_m": 51.38,
+      "deployed_mb": 76.72,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.6083,
+      "det65k_ppl": 272.68,
+      "r_sweep": {
+        "R1": 5.7064,
+        "R2": 5.6083
+      },
+      "tok_s": 3291.6,
+      "peak_vram_mb": 848.0,
+      "elapsed_s": 995.5,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r31_quad3_kda_gda_mres",
+      "topo": "quad3_kda_gda_mres",
+      "params_m": 51.26,
+      "deployed_mb": 76.48,
+      "ffn_mb": 2.45,
+      "det65k_ce": 5.5938,
+      "det65k_ppl": 268.75,
+      "r_sweep": {
+        "R1": 5.6847,
+        "R2": 5.5938
+      },
+      "tok_s": 3855.7,
+      "peak_vram_mb": 864.7,
+      "elapsed_s": 849.9,
+      "cuda_graph": true
+    }
+  ]
+}

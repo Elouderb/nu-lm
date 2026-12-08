@@ -1,0 +1,82 @@
+{
+  "ref_r29_2": 6.4907,
+  "arms": [
+    {
+      "arm": "R32A_1_signed_geom",
+      "params_m": 17.41,
+      "val_ce": 6.5372,
+      "val_ppl": 690.34,
+      "tok_s": 8332.4,
+      "elapsed_s": 98.3
+    },
+    {
+      "arm": "R32A_2_hamilton_swiglu",
+      "params_m": 17.41,
+      "val_ce": 6.5869,
+      "val_ppl": 725.55,
+      "tok_s": 7635.2,
+      "elapsed_s": 107.3
+    },
+    {
+      "arm": "R32A_3_sym_break",
+      "params_m": 17.41,
+      "val_ce": 6.5245,
+      "val_ppl": 681.67,
+      "tok_s": 7631.7,
+      "elapsed_s": 107.3,
+      "sym_break_lam": {
+        "mean": 0.5057,
+        "min": 0.4894,
+        "max": 0.5221
+      }
+    },
+    {
+      "arm": "R32B_0_engram_ctrl",
+      "params_m": 19.54,
+      "val_ce": 6.4606,
+      "val_ppl": 639.44,
+      "tok_s": 8179.8,
+      "elapsed_s": 100.1
+    },
+    {
+      "arm": "R32B_1_engram_quat_signed",
+      "params_m": 19.54,
+      "val_ce": 6.4626,
+      "val_ppl": 640.73,
+      "tok_s": 8120.5,
+      "elapsed_s": 100.9
+    },
+    {
+      "arm": "R32B_2_engram_quat_ham",
+      "params_m": 19.54,
+      "val_ce": 6.4682,
+      "val_ppl": 644.33,
+      "tok_s": 7333.8,
+      "elapsed_s": 111.7
+    },
+    {
+      "arm": "R32B_3_engram_mres_csa",
+      "params_m": 19.68,
+      "val_ce": 6.4591,
+      "val_ppl": 638.5,
+      "tok_s": 7952.5,
+      "elapsed_s": 103.0
+    },
+    {
+      "arm": "R32B_4_engram_gda_ctrl",
+      "params_m": 19.6,
+      "val_ce": 6.4748,
+      "val_ppl": 648.59,
+      "tok_s": 7530.1,
+      "elapsed_s": 108.8
+    },
+    {
+      "arm": "R32B_5_engram_gda_clock",
+      "params_m": 19.6,
+      "val_ce": 6.4819,
+      "val_ppl": 653.21,
+      "tok_s": 7424.2,
+      "elapsed_s": 110.3
+    }
+  ]
+}
