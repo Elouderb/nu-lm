@@ -572,7 +572,7 @@ class ResLatentPReLULinear(OperatorBase):
 
 
 class ResLatentLeakyLinear(OperatorBase):
-    """Claude Control 1a: fixed two-slope LeakyReLU matching PhiQ init slopes
+    """Baseline control 1a: fixed two-slope LeakyReLU matching PhiQ init slopes
     (neg = 0.35/0.65 = 0.5385, pos = 0.65/0.35 = 1.8571) with zero learned
     activation parameters. Tests whether PhiQ's win comes purely from init slopes.
     """
@@ -621,7 +621,7 @@ class ResLatentLeakyLinear(OperatorBase):
 
 
 class ResLatentSmoothPReLULinear(OperatorBase):
-    """Claude Control 1c (fair centered per-channel version): smooth two-slope
+    """Baseline control 1c (fair centered per-channel version): smooth two-slope
     softplus activation matching PhiQ's C^inf bend, asymptotic slopes, AND s=0
     offset, with per-channel learnable (neg_slope, pos_slope, log_k, bias):
         f(s) = b * s + (a - b) * (-softplus(-k * s) / k)
@@ -697,8 +697,8 @@ class PhiQBinaryLinear(OperatorBase):
 
     `transition_mode`:
       - "learned": per-channel learnable (q_in, q_out) via Halley solver
-      - "frozen":  frozen q_in=0.65, q_out=0.35 via Halley solver (Claude Control 2a)
-      - "lut":     frozen 1025-pt L1-cached GPU lookup table for h_{0.65->0.35} (Claude Control 2b)
+      - "frozen":  frozen q_in=0.65, q_out=0.35 via Halley solver (Baseline control 2a)
+      - "lut":     frozen 1025-pt L1-cached GPU lookup table for h_{0.65->0.35} (Baseline control 2b)
     """
 
     def __init__(

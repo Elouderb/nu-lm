@@ -1,6 +1,6 @@
 """Classical Quaternionic Signal Processing FFNs (QSP, Multivariate QnSP, Split-Joint QnSP, Chebyshev Control).
 
-Implements the prioritized mechanisms from `qsp_quaternionic_ffn_handoff.md` on top of
+Implements the prioritized mechanisms from `docs/design/qsp_quaternionic_ffn_handoff.md` on top of
 `QuaternionTernaryLinear` (0.3962 raw BPW):
   - `chebyshev`     (Arm B): Learned degree-L Chebyshev polynomial scalar activation (essential control)
   - `scalar_qsp`    (Arm C): Per-coordinate degree-L QSP scalar activation g = alpha * Re(q_L(s)) + b

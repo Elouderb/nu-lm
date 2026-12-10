@@ -1,0 +1,162 @@
+{
+  "ref_r44_3": 6.4087,
+  "ref_quat": 6.4606,
+  "arms": [
+    {
+      "arm": "R48B_1_post_transformer_120u_clean",
+      "mixer_mode": "clean_kda",
+      "params_m": 19.74,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4095,
+      "ppl": 607.59,
+      "tok_s": 3862.2,
+      "peak_vram_mb": 4744.6,
+      "elapsed_s": 212.1,
+      "diag": {
+        "L0_block": {
+          "stage_p": {
+            "weyl_dft": 0.2144,
+            "gauge_mixer": 0.1765,
+            "herm_coupled": 0.1963,
+            "quat_coupled": 0.2113,
+            "split_readout": 0.2014
+          },
+          "norm_entropy": 0.9279,
+          "edge_mf": {
+            "b": {
+              "I": 0.289,
+              "J_cartan": 0.2286,
+              "F_dft": 0.188,
+              "F_inv": 0.1419,
+              "W_wick": 0.1526
+            },
+            "sln": 0.5267
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.1869,
+              "J_cartan": 0.1799,
+              "F_dft": 0.1669,
+              "F_inv": 0.1788,
+              "W_wick": 0.2874
+            },
+            "sln": 0.4642
+          }
+        },
+        "L3_block": {
+          "stage_p": {
+            "weyl_dft": 0.0479,
+            "gauge_mixer": 0.6509,
+            "herm_coupled": 0.0582,
+            "quat_coupled": 0.1272,
+            "split_readout": 0.1158
+          },
+          "norm_entropy": 0.5287,
+          "edge_mf": {
+            "b": {
+              "I": 0.1864,
+              "J_cartan": 0.5035,
+              "F_dft": 0.0637,
+              "F_inv": 0.1025,
+              "W_wick": 0.1439
+            },
+            "sln": 0.6383
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.0944,
+              "J_cartan": 0.1891,
+              "F_dft": 0.1528,
+              "F_inv": 0.2213,
+              "W_wick": 0.3424
+            },
+            "sln": 0.3136
+          }
+        }
+      }
+    },
+    {
+      "arm": "R48B_2_post_transformer_120u_gdav2",
+      "mixer_mode": "clean_gda_v2",
+      "params_m": 20.01,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4265,
+      "ppl": 618.01,
+      "tok_s": 2819.7,
+      "peak_vram_mb": 4957.4,
+      "elapsed_s": 290.5,
+      "diag": {
+        "L0_block": {
+          "stage_p": {
+            "weyl_dft": 0.2272,
+            "gauge_mixer": 0.1876,
+            "herm_coupled": 0.1866,
+            "quat_coupled": 0.1961,
+            "split_readout": 0.2025
+          },
+          "norm_entropy": 0.9347,
+          "edge_mf": {
+            "b": {
+              "I": 0.3383,
+              "J_cartan": 0.1837,
+              "F_dft": 0.1648,
+              "F_inv": 0.1439,
+              "W_wick": 0.1693
+            },
+            "sln": 0.5108
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.2133,
+              "J_cartan": 0.1864,
+              "F_dft": 0.2205,
+              "F_inv": 0.1434,
+              "W_wick": 0.2364
+            },
+            "sln": 0.4727
+          }
+        },
+        "L3_block": {
+          "stage_p": {
+            "weyl_dft": 0.0602,
+            "gauge_mixer": 0.5472,
+            "herm_coupled": 0.0772,
+            "quat_coupled": 0.1272,
+            "split_readout": 0.1882
+          },
+          "norm_entropy": 0.6651,
+          "edge_mf": {
+            "b": {
+              "I": 0.2282,
+              "J_cartan": 0.1522,
+              "F_dft": 0.3933,
+              "F_inv": 0.1173,
+              "W_wick": 0.109
+            },
+            "sln": 0.5022
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.0547,
+              "J_cartan": 0.2411,
+              "F_dft": 0.1372,
+              "F_inv": 0.1444,
+              "W_wick": 0.4225
+            },
+            "sln": 0.3505
+          }
+        },
+        "L1_gda_v2": {
+          "sln": 0.7741,
+          "mu_abs": 0.4735,
+          "a2_abs": 0.2761
+        },
+        "L3_gda_v2": {
+          "sln": 0.6569,
+          "mu_abs": 0.5131,
+          "a2_abs": 0.2958
+        }
+      }
+    }
+  ]
+}

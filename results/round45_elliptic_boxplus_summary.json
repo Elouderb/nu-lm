@@ -1,0 +1,164 @@
+{
+  "ref_r44_3": 6.4087,
+  "ref_quat": 6.4606,
+  "arms": [
+    {
+      "arm": "R45_1_120U_plus_temporal",
+      "comp_kind": "phiq",
+      "entry_kind": "weyl_dft",
+      "params_m": 19.76,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4283,
+      "ppl": 619.12,
+      "tok_s": 3730.3,
+      "peak_vram_mb": 5228.3,
+      "elapsed_s": 219.6,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.2149,
+          "herm_120U": 0.2759,
+          "quat_120U": 0.2404,
+          "split_quat": 0.2688
+        },
+        "norm_entropy": 0.7667,
+        "b_qh": {
+          "I": 0.0648,
+          "J_cartan": 0.3729,
+          "F_dft": 0.1096,
+          "F_inv": 0.1361,
+          "W_wick": 0.0846,
+          "D_tau": 0.1364,
+          "I_lam": 0.0956
+        },
+        "b_out": {
+          "I": 0.0827,
+          "J_cartan": 0.3584,
+          "F_dft": 0.1133,
+          "F_inv": 0.1336,
+          "W_wick": 0.0697,
+          "D_tau": 0.1182,
+          "I_lam": 0.1241
+        }
+      }
+    },
+    {
+      "arm": "R45_2_boxplus_comp",
+      "comp_kind": "boxplus",
+      "entry_kind": "weyl_dft",
+      "params_m": 19.63,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4321,
+      "ppl": 621.48,
+      "tok_s": 3652.6,
+      "peak_vram_mb": 5482.1,
+      "elapsed_s": 224.3,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.1496,
+          "herm_120U": 0.2255,
+          "quat_120U": 0.3163,
+          "split_quat": 0.3085
+        },
+        "norm_entropy": 0.8362,
+        "b_qh": {
+          "I": 0.0762,
+          "J_cartan": 0.2697,
+          "F_dft": 0.0903,
+          "F_inv": 0.1746,
+          "W_wick": 0.21,
+          "D_tau": 0.088,
+          "I_lam": 0.0912
+        },
+        "b_out": {
+          "I": 0.0638,
+          "J_cartan": 0.1781,
+          "F_dft": 0.2497,
+          "F_inv": 0.1225,
+          "W_wick": 0.1993,
+          "D_tau": 0.0707,
+          "I_lam": 0.1159
+        }
+      }
+    },
+    {
+      "arm": "R45_3_elliptic_3regime",
+      "comp_kind": "elliptic3",
+      "entry_kind": "weyl_dft",
+      "params_m": 19.84,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4263,
+      "ppl": 617.88,
+      "tok_s": 2388.7,
+      "peak_vram_mb": 6691.8,
+      "elapsed_s": 343.0,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.1528,
+          "herm_120U": 0.2114,
+          "quat_120U": 0.4045,
+          "split_quat": 0.2313
+        },
+        "norm_entropy": 0.8267,
+        "b_qh": {
+          "I": 0.1079,
+          "J_cartan": 0.1214,
+          "F_dft": 0.0622,
+          "F_inv": 0.0685,
+          "W_wick": 0.328,
+          "D_tau": 0.1168,
+          "I_lam": 0.1952
+        },
+        "b_out": {
+          "I": 0.0385,
+          "J_cartan": 0.2437,
+          "F_dft": 0.3639,
+          "F_inv": 0.0795,
+          "W_wick": 0.0879,
+          "D_tau": 0.0612,
+          "I_lam": 0.1254
+        }
+      }
+    },
+    {
+      "arm": "R45_4_120U_subbit_logic",
+      "comp_kind": "phiq",
+      "entry_kind": "subbit_triadic_logic",
+      "params_m": 19.19,
+      "ffn_mb": 0.524,
+      "val_ce": 6.4469,
+      "ppl": 630.74,
+      "tok_s": 3319.6,
+      "peak_vram_mb": 5347.6,
+      "elapsed_s": 246.8,
+      "diag_l3": {
+        "stage_p": {
+          "subbit_triadic_logic": 0.0718,
+          "herm_120U": 0.4519,
+          "quat_120U": 0.1447,
+          "split_quat": 0.3316
+        },
+        "norm_entropy": 0.73,
+        "b_qh": {
+          "I": 0.04,
+          "J_cartan": 0.0573,
+          "F_dft": 0.0707,
+          "F_inv": 0.0774,
+          "W_wick": 0.1356,
+          "H_wht": 0.0699,
+          "D_tau": 0.4805,
+          "I_lam": 0.0686
+        },
+        "b_out": {
+          "I": 0.0711,
+          "J_cartan": 0.2468,
+          "F_dft": 0.0582,
+          "F_inv": 0.039,
+          "W_wick": 0.2597,
+          "H_wht": 0.1001,
+          "D_tau": 0.0599,
+          "I_lam": 0.1654
+        }
+      }
+    }
+  ]
+}

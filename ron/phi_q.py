@@ -323,7 +323,7 @@ class PhiQLUTTransition(nn.Module):
 
     Matches exact float64 Construction A `rank_transition` to < 1e-5 across
     [-12, 24] with exact analytic tails outside and zero Halley iterations at
-    runtime (Claude Control 2b + runtime speedup!).
+    runtime (Baseline control 2b + runtime speedup!).
     """
 
     def __init__(

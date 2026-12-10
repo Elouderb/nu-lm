@@ -270,7 +270,7 @@ Keep diagnostic storage bounded by sampling heads and windows; do not dump every
 
 ## 14. Literature leads (not an exhaustive novelty review)
 
-Relevant established areas: Mallat and Zhang's matching pursuit with time-frequency dictionaries; Gabor frames and ambiguity functions; finite Heisenberg representations and Weyl operator bases; Wigner–Weyl phase-space representations and twisted convolution; dynamic mode decomposition and Koopman operator methods; vector symbolic architectures/holographic reduced representations; low-rank recurrent fast-weight memory. Search these areas before claiming novelty of HKA or PS-GDA. The proposed integration with the user's specific SJ-GDA, LCSP, Weyl ternary and ROG-inspired architecture is the research hypothesis, not an established literature result.
+Relevant established areas: Mallat and Zhang's matching pursuit with time-frequency dictionaries; Gabor frames and ambiguity functions; finite Heisenberg representations and Weyl operator bases; Wigner–Weyl phase-space representations and twisted convolution; dynamic mode decomposition and Koopman operator methods; vector symbolic architectures/holographic reduced representations; low-rank recurrent fast-weight memory. Search these areas before claiming novelty of HKA or PS-GDA. The proposed integration with this project's SJ-GDA, LCSP, Weyl ternary and ROG-inspired architecture is the research hypothesis, not an established literature result.
 
 ## 15. Decision criteria and next action
 

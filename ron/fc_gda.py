@@ -1,6 +1,6 @@
 """Hyperoperation-Integrated KDA/GDA: FC-GDA, SJ-GDA, and HDA (HDA-A & HDA-B).
 
-Implements the three candidate memory mechanisms from `hyperoperation_kda_gda_handoff.md`:
+Implements the three candidate memory mechanisms from `docs/design/hyperoperation_kda_gda_handoff.md`:
   1. Mechanism 1 — Factorized Channel-Wise GDA (FC-GDA):
        T_{rho, lam} = D^lam * exp(-gamma*dt) * exp(dt*rho*Omega - dt*eta*P) * D^{1-lam}
        U_{rho, lam} = dt*eta * v * k^T * phi_1(dt*(rho*Omega - gamma*I - eta*P)) * D^{1-lam}
@@ -526,7 +526,7 @@ def fc_gda_chunk_parallel(
 class HyperGDAMixer(nn.Module):
     """Unified Hyperoperation-Integrated KDA/GDA Sequence Mixer.
 
-    Cleanly parameterizes ALL arms of `hyperoperation_kda_gda_handoff.md`:
+    Cleanly parameterizes ALL arms of `docs/design/hyperoperation_kda_gda_handoff.md`:
       - `variant="fc_gda"` : Mechanism 1 (FC-GDA: per-channel decay D, rotation rho, placement lam)
       - `variant="sj_gda"` : Mechanism 2 (Rank-3 SJ-GDA: FC-GDA + split-joint q in [0, 1])
       - `variant="hda_a"`  : Mechanism 3A (FC-GDA with diagonal retention D_ii = r_kappa(s_i))

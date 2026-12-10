@@ -1,4 +1,4 @@
-"""Stage A Phase-Space Kernel Memory Diagnostic (`phase_space_kernel_memory_handoff.md` §12 & §15).
+"""Stage A Phase-Space Kernel Memory Diagnostic (`docs/design/phase_space_kernel_memory_handoff.md` §12 & §15).
 
 MEASURES BEFORE REDESIGNING — runs zero-guesswork diagnostics on trained SJ-GDA / KDA checkpoints:
   1. Exact FP64 verification gate (§13):

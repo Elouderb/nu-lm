@@ -85,7 +85,7 @@ $$M_\kappa(a,b)=aI+bJ_\kappa=\begin{pmatrix}a&\kappa b\\b&a\end{pmatrix},\qquad 
 | 0 | Dual | Parabolic shear |
 | +1 | Split-complex (hyperbolic) | Hyperbolic boost |
 
-The user's reference to Einsteinian numbers is interpreted provisionally as split-complex/relativistic algebra; confirm if a different formalism was intended.
+The reference to Einsteinian numbers is interpreted provisionally as split-complex/relativistic algebra; confirm if a different formalism was intended.
 
 The generalized exponential is
 

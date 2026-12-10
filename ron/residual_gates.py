@@ -22,7 +22,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .phi_q import phi_q, phi_q_inv_log
-from .triton_res_kernel import fused_phiq_hyperop_res
+from .triton_res_kernel import fused_phiq_hyperop_res, fused_phiq_hyperop_res_logits
 
 _LN2 = math.log(2.0)
 
@@ -142,10 +142,9 @@ class PhiQHyperopResidual(nn.Module):
         v = min(visit_idx, self.max_visits - 1)
         if self.q_down is not None:
             h_n = F.rms_norm(h, (self.d_model,))
-            q_raw = self.q_logits[v] + self.q_up(F.silu(self.q_down(h_n))).float()
-        else:
-            q_raw = self.q_logits[v].float()
-        q = torch.sigmoid(q_raw) * 0.94 + 0.03  # strictly in (0.03, 0.97)
+            q_dyn = self.q_up(F.silu(self.q_down(h_n)))
+            return fused_phiq_hyperop_res_logits(h, delta, self.q_logits[v], q_dyn, self.gamma[v], log_carrier=True)
+        q = torch.sigmoid(self.q_logits[v].float()) * 0.94 + 0.03  # strictly in (0.03, 0.97)
         return fused_phiq_hyperop_res(h, delta, q, self.gamma[v], log_carrier=True)
 
 

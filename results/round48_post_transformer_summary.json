@@ -1,0 +1,235 @@
+{
+  "ref_r44_3": 6.4087,
+  "ref_quat": 6.4606,
+  "arms": [
+    {
+      "arm": "R48_1_gauge_lorentz_attn",
+      "mode": "gauge_lorentz",
+      "params_m": 19.75,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4352,
+      "ppl": 623.41,
+      "tok_s": 3557.3,
+      "peak_vram_mb": 5022.4,
+      "elapsed_s": 230.3,
+      "diag": {
+        "L0_gauge_q": {
+          "I": 0.2186,
+          "J_cartan": 0.1432,
+          "F_dft": 0.1588,
+          "F_inv": 0.1468,
+          "W_wick": 0.3325
+        },
+        "L0_gauge_k": {
+          "I": 0.3779,
+          "J_cartan": 0.1306,
+          "F_dft": 0.0977,
+          "F_inv": 0.1066,
+          "W_wick": 0.2872
+        },
+        "L3_ffn": {
+          "stage_p": {
+            "weyl_dft": 0.1269,
+            "herm_120U": 0.1889,
+            "quat_120U": 0.5258,
+            "split_quat": 0.1583
+          },
+          "norm_entropy": 0.6588,
+          "b_qh": {
+            "I": 0.1379,
+            "J_cartan": 0.3185,
+            "F_dft": 0.15,
+            "F_inv": 0.1566,
+            "W_wick": 0.237
+          },
+          "b_hq": {
+            "I": 0.0742,
+            "J_cartan": 0.2097,
+            "F_dft": 0.3888,
+            "F_inv": 0.1103,
+            "W_wick": 0.2169
+          }
+        }
+      }
+    },
+    {
+      "arm": "R48_2_bridged_hetero_mom",
+      "mode": "hetero_mom",
+      "params_m": 20.15,
+      "ffn_mb": 0.648,
+      "val_ce": 6.4425,
+      "ppl": 627.97,
+      "tok_s": 2387.3,
+      "peak_vram_mb": 5269.5,
+      "elapsed_s": 343.2,
+      "diag": {
+        "L3_mom": {
+          "mom_p": {
+            "kda": 0.7039,
+            "gauge_mla": 0.2961
+          },
+          "b_mix": {
+            "I": 0.4615,
+            "J_cartan": 0.0838,
+            "F_dft": 0.0488,
+            "F_inv": 0.0401,
+            "W_wick": 0.1023,
+            "D_tau": 0.0441,
+            "I_lam": 0.2193
+          },
+          "gauge_q": {
+            "I": 0.2779,
+            "J_cartan": 0.1685,
+            "F_dft": 0.172,
+            "F_inv": 0.3047,
+            "W_wick": 0.0769
+          },
+          "gauge_k": {
+            "I": 0.264,
+            "J_cartan": 0.2713,
+            "F_dft": 0.1337,
+            "F_inv": 0.0996,
+            "W_wick": 0.2313
+          }
+        },
+        "L3_ffn": {
+          "stage_p": {
+            "weyl_dft": 0.1037,
+            "herm_120U": 0.4598,
+            "quat_120U": 0.2502,
+            "split_quat": 0.1862
+          },
+          "norm_entropy": 0.5835,
+          "b_qh": {
+            "I": 0.1219,
+            "J_cartan": 0.3563,
+            "F_dft": 0.1767,
+            "F_inv": 0.2055,
+            "W_wick": 0.1396
+          },
+          "b_hq": {
+            "I": 0.211,
+            "J_cartan": 0.2529,
+            "F_dft": 0.1717,
+            "F_inv": 0.1643,
+            "W_wick": 0.2001
+          }
+        }
+      }
+    },
+    {
+      "arm": "R48_3_post_transformer_120u",
+      "mode": "post_transformer_120u",
+      "params_m": 19.76,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4136,
+      "ppl": 610.09,
+      "tok_s": 3732.7,
+      "peak_vram_mb": 4753.4,
+      "elapsed_s": 219.5,
+      "diag": {
+        "L0_block": {
+          "stage_p": {
+            "weyl_dft": 0.2183,
+            "gauge_mixer": 0.1956,
+            "herm_coupled": 0.2005,
+            "quat_coupled": 0.1988,
+            "split_readout": 0.1868
+          },
+          "norm_entropy": 0.9081,
+          "edge_mf": {
+            "b": {
+              "I": 0.1117,
+              "J_cartan": 0.1865,
+              "F_dft": 0.1002,
+              "F_inv": 0.4181,
+              "W_wick": 0.1834
+            },
+            "sln": 0.5231
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.2333,
+              "J_cartan": 0.2029,
+              "F_dft": 0.1507,
+              "F_inv": 0.1571,
+              "W_wick": 0.256
+            },
+            "sln": 0.4697
+          }
+        },
+        "L3_block": {
+          "stage_p": {
+            "weyl_dft": 0.04,
+            "gauge_mixer": 0.6802,
+            "herm_coupled": 0.047,
+            "quat_coupled": 0.137,
+            "split_readout": 0.0958
+          },
+          "norm_entropy": 0.4464,
+          "edge_mf": {
+            "b": {
+              "I": 0.3494,
+              "J_cartan": 0.1177,
+              "F_dft": 0.1007,
+              "F_inv": 0.1778,
+              "W_wick": 0.2545
+            },
+            "sln": 0.5434
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.1683,
+              "J_cartan": 0.4248,
+              "F_dft": 0.1284,
+              "F_inv": 0.1227,
+              "W_wick": 0.1558
+            },
+            "sln": 0.4421
+          }
+        }
+      }
+    },
+    {
+      "arm": "R48_4_cartan_adjoint_gda_v2",
+      "mode": "cartan_gda_v2",
+      "params_m": 20.02,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4318,
+      "ppl": 621.29,
+      "tok_s": 2670.3,
+      "peak_vram_mb": 5226.8,
+      "elapsed_s": 306.8,
+      "diag": {
+        "L1_gda_v2": {
+          "gauge": {
+            "b": {
+              "I": 0.3191,
+              "J_cartan": 0.1503,
+              "F_dft": 0.1203,
+              "F_inv": 0.1877,
+              "W_wick": 0.2225
+            },
+            "sln": 0.6042
+          },
+          "mu_abs": 0.5155,
+          "a2_abs": 0.3056
+        },
+        "L3_gda_v2": {
+          "gauge": {
+            "b": {
+              "I": 0.2654,
+              "J_cartan": 0.1321,
+              "F_dft": 0.2818,
+              "F_inv": 0.1459,
+              "W_wick": 0.1748
+            },
+            "sln": 0.734
+          },
+          "mu_abs": 0.5367,
+          "a2_abs": 0.2709
+        }
+      }
+    }
+  ]
+}

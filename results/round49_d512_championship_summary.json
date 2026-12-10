@@ -1,0 +1,246 @@
+{
+  "ref_r42_2": 5.5705,
+  "ref_r31": 5.5938,
+  "ref_r24": 5.6469,
+  "arms": [
+    {
+      "arm": "r49_1_120U_spatial_mla",
+      "kind": "120u_spatial",
+      "params_m": 51.67,
+      "deployed_mb": 77.26,
+      "ffn_mb": 2.5,
+      "det65k_ce": 5.5758,
+      "det65k_ppl": 263.96,
+      "r_sweep": {
+        "R1": 5.6644,
+        "R2": 5.5758
+      },
+      "visit_diags_l6": {
+        "v0": {
+          "stage_p": {
+            "weyl_dft": 0.1079,
+            "herm_120U": 0.2436,
+            "quat_120U": 0.3682,
+            "split_quat": 0.2802
+          },
+          "norm_entropy": 0.5992,
+          "b_qh": {
+            "I": 0.08,
+            "J_cartan": 0.2122,
+            "F_dft": 0.1729,
+            "F_inv": 0.2451,
+            "W_wick": 0.2898
+          },
+          "b_hq": {
+            "I": 0.1589,
+            "J_cartan": 0.2883,
+            "F_dft": 0.1827,
+            "F_inv": 0.091,
+            "W_wick": 0.279
+          }
+        },
+        "v1": {
+          "stage_p": {
+            "weyl_dft": 0.111,
+            "herm_120U": 0.2231,
+            "quat_120U": 0.3335,
+            "split_quat": 0.3324
+          },
+          "norm_entropy": 0.6231,
+          "b_qh": {
+            "I": 0.0657,
+            "J_cartan": 0.2103,
+            "F_dft": 0.1737,
+            "F_inv": 0.2366,
+            "W_wick": 0.3137
+          },
+          "b_hq": {
+            "I": 0.1497,
+            "J_cartan": 0.3221,
+            "F_dft": 0.1796,
+            "F_inv": 0.0807,
+            "W_wick": 0.2678
+          }
+        }
+      },
+      "tok_s": 1495.5,
+      "peak_vram_mb": 836.5,
+      "elapsed_s": 2191.1,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r49_2_cascade_temporal_mla",
+      "kind": "cascade_temporal",
+      "params_m": 51.72,
+      "deployed_mb": 77.35,
+      "ffn_mb": 2.5,
+      "det65k_ce": 5.5748,
+      "det65k_ppl": 263.7,
+      "r_sweep": {
+        "R1": 5.6597,
+        "R2": 5.5748
+      },
+      "visit_diags_l6": {
+        "v0": {
+          "stage_p": {
+            "weyl_dft": 0.1785,
+            "hermitian_phiq": 0.0876,
+            "split_quat": 0.2345,
+            "quat": 0.4994
+          },
+          "norm_entropy": 0.6146,
+          "bridges": [
+            {
+              "I": 0.043,
+              "J_cartan": 0.2227,
+              "F_dft": 0.2761,
+              "F_inv": 0.1369,
+              "W_wick": 0.121,
+              "D_tau": 0.1329,
+              "I_lam": 0.0674
+            },
+            {
+              "I": 0.0464,
+              "J_cartan": 0.1855,
+              "F_dft": 0.0911,
+              "F_inv": 0.093,
+              "W_wick": 0.2704,
+              "D_tau": 0.2519,
+              "I_lam": 0.0616
+            },
+            {
+              "I": 0.0125,
+              "J_cartan": 0.3607,
+              "F_dft": 0.1311,
+              "F_inv": 0.0591,
+              "W_wick": 0.2155,
+              "D_tau": 0.1066,
+              "I_lam": 0.1145
+            }
+          ]
+        },
+        "v1": {
+          "stage_p": {
+            "weyl_dft": 0.1847,
+            "hermitian_phiq": 0.0775,
+            "split_quat": 0.1982,
+            "quat": 0.5396
+          },
+          "norm_entropy": 0.6058,
+          "bridges": [
+            {
+              "I": 0.0408,
+              "J_cartan": 0.2263,
+              "F_dft": 0.2867,
+              "F_inv": 0.131,
+              "W_wick": 0.1241,
+              "D_tau": 0.1356,
+              "I_lam": 0.0554
+            },
+            {
+              "I": 0.0503,
+              "J_cartan": 0.1553,
+              "F_dft": 0.0791,
+              "F_inv": 0.0877,
+              "W_wick": 0.3051,
+              "D_tau": 0.2712,
+              "I_lam": 0.0512
+            },
+            {
+              "I": 0.009,
+              "J_cartan": 0.3988,
+              "F_dft": 0.1182,
+              "F_inv": 0.0536,
+              "W_wick": 0.2138,
+              "D_tau": 0.1053,
+              "I_lam": 0.1014
+            }
+          ]
+        }
+      },
+      "tok_s": 2311.0,
+      "peak_vram_mb": 853.7,
+      "elapsed_s": 1417.9,
+      "cuda_graph": true
+    },
+    {
+      "arm": "r49_3_post_transformer_120u_mla",
+      "kind": "post_transformer_120u",
+      "params_m": 51.5,
+      "deployed_mb": 76.92,
+      "ffn_mb": 2.5,
+      "det65k_ce": 5.5642,
+      "det65k_ppl": 260.92,
+      "r_sweep": {
+        "R1": 5.6287,
+        "R2": 5.5642
+      },
+      "visit_diags_l6": {
+        "v0": {
+          "stage_p": {
+            "weyl_dft": 0.0573,
+            "quad_mixer": 0.3866,
+            "herm_coupled": 0.089,
+            "quat_coupled": 0.1685,
+            "split_readout": 0.2986
+          },
+          "norm_entropy": 0.6859,
+          "edge_mf": {
+            "b": {
+              "I": 0.1027,
+              "J_cartan": 0.4027,
+              "F_dft": 0.1556,
+              "F_inv": 0.2522,
+              "W_wick": 0.0868
+            },
+            "sln": 0.2946
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.0164,
+              "J_cartan": 0.2124,
+              "F_dft": 0.115,
+              "F_inv": 0.0678,
+              "W_wick": 0.5884
+            },
+            "sln": 0.3243
+          }
+        },
+        "v1": {
+          "stage_p": {
+            "weyl_dft": 0.0579,
+            "quad_mixer": 0.423,
+            "herm_coupled": 0.0791,
+            "quat_coupled": 0.1312,
+            "split_readout": 0.3088
+          },
+          "norm_entropy": 0.6928,
+          "edge_mf": {
+            "b": {
+              "I": 0.0902,
+              "J_cartan": 0.3982,
+              "F_dft": 0.172,
+              "F_inv": 0.2569,
+              "W_wick": 0.0827
+            },
+            "sln": 0.2364
+          },
+          "edge_hq": {
+            "b": {
+              "I": 0.0197,
+              "J_cartan": 0.2124,
+              "F_dft": 0.1148,
+              "F_inv": 0.0752,
+              "W_wick": 0.5779
+            },
+            "sln": 0.3309
+          }
+        }
+      },
+      "tok_s": 2043.2,
+      "peak_vram_mb": 867.4,
+      "elapsed_s": 1603.8,
+      "cuda_graph": true
+    }
+  ]
+}

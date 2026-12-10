@@ -101,13 +101,17 @@ class CausalSDPAMixer(nn.Module):
                 v = m * v + (1.0 - m) * state.v_buf
             state = BlockState(k_buf=k, v_buf=v, delta_state=state.delta_state)
 
+        k_att, v_att = k, v
+        if self.n_kv_heads != self.n_heads:
+            rep = self.n_heads // self.n_kv_heads
+            k_att = k.unsqueeze(2).expand(B, self.n_kv_heads, rep, T, self.head_dim).reshape(B, self.n_heads, T, self.head_dim)
+            v_att = v.unsqueeze(2).expand(B, self.n_kv_heads, rep, T, self.head_dim).reshape(B, self.n_heads, T, self.head_dim)
         out = F.scaled_dot_product_attention(
             q,
-            k,
-            v,
+            k_att,
+            v_att,
             is_causal=True,
             dropout_p=self.dropout if self.training else 0.0,
-            enable_gqa=(self.n_kv_heads != self.n_heads),
         )
         out = out.transpose(1, 2).reshape(B, T, D)
         return self.o_proj(out), state
@@ -194,7 +198,7 @@ class CausalSWASDPAMixer(nn.Module):
 
 
 class CausalSDPALocalConvMixer(nn.Module):
-    """Claude Control (#14): Standard CausalSDPAMixer + plain 12-token causal
+    """Baseline control (#14): Standard CausalSDPAMixer + plain 12-token causal
     depthwise conv residual to separate local-window gain from KDA/CSA/PhiQ.
     """
 
@@ -222,6 +226,60 @@ class CausalSDPALocalConvMixer(nn.Module):
         o_ct = F.pad(out.transpose(1, 2), (self.window - 1, 0))
         local = F.conv1d(o_ct, self.dw_weights, groups=self.d_model).transpose(1, 2)
         return out + self.local_scale * local, state
+
+
+_KDA_MASK_CACHE: dict = {}
+
+
+def _get_kda_masks(C: int, Dh: int, device: torch.device):
+    key = (C, Dh, device)
+    m = _KDA_MASK_CACHE.get(key)
+    if m is None:
+        eye_c = torch.eye(C, device=device, dtype=torch.float32)
+        tril_strict = torch.tril(torch.ones(C, C, device=device, dtype=torch.bool), diagonal=-1)
+        tril_incl = torch.tril(torch.ones(C, C, device=device, dtype=torch.bool), diagonal=0)
+        eye_d = torch.eye(Dh, device=device, dtype=torch.float32)
+        m = (eye_c, tril_strict, tril_incl, eye_d)
+        _KDA_MASK_CACHE[key] = m
+    return m
+
+
+class _HoistedLeftAffineScanFn(torch.autograd.Function):
+    """Exact inter-chunk scan S_{n+1} = A_n @ S_n + D_n with hoisted batched dA GEMM in backward!"""
+
+    @staticmethod
+    def forward(ctx, A: torch.Tensor, D: torch.Tensor, S0: torch.Tensor):
+        with torch.amp.autocast(A.device.type, enabled=False):
+            Af, Df, Sf = A.float(), D.float(), S0.float()
+            N = Af.shape[2]
+            S = Sf
+            S_starts = []
+            for n in range(N):
+                S_starts.append(S)
+                S = torch.matmul(Af[:, :, n], S) + Df[:, :, n]
+            S_all = torch.stack(S_starts, dim=2)
+        ctx.save_for_backward(Af, S_all)
+        return S_all, S
+
+    @staticmethod
+    def backward(ctx, dS_all: Optional[torch.Tensor], dS_last: Optional[torch.Tensor]):
+        A, S_all = ctx.saved_tensors
+        N = A.shape[2]
+        with torch.amp.autocast(A.device.type, enabled=False):
+            dS = torch.zeros_like(S_all[:, :, 0]) if dS_last is None else dS_last.float()
+            dS_next = [None] * N
+            if dS_all is not None:
+                dS_all_f = dS_all.float()
+                for n in range(N - 1, -1, -1):
+                    dS_next[n] = dS
+                    dS = torch.matmul(A[:, :, n].transpose(-1, -2), dS) + dS_all_f[:, :, n]
+            else:
+                for n in range(N - 1, -1, -1):
+                    dS_next[n] = dS
+                    dS = torch.matmul(A[:, :, n].transpose(-1, -2), dS)
+            dS_next_all = torch.stack(dS_next, dim=2)
+            dA = torch.matmul(dS_next_all, S_all.transpose(-1, -2))
+        return dA, dS_next_all, dS
 
 
 class KDAMixer(nn.Module):
@@ -324,9 +382,7 @@ class KDAMixer(nn.Module):
         la_c = log_alpha.reshape(B, H, n_chunks, C)
         bc_c = beta.reshape(B, H, n_chunks, C)
 
-        eye_c = torch.eye(C, device=x.device, dtype=torch.float32)
-        tril_strict = torch.tril(torch.ones(C, C, device=x.device, dtype=torch.bool), diagonal=-1)
-        tril_incl = torch.tril(torch.ones(C, C, device=x.device, dtype=torch.bool), diagonal=0)
+        eye_c, tril_strict, tril_incl, eye_d = _get_kda_masks(C, Dh, x.device)
 
         # Cumulative log-decay inside each chunk: g_t = sum_{m=0}^t ln(alpha_m) <= 0
         g = torch.cumsum(la_c, dim=-1)  # [B, H, N, C]
@@ -356,21 +412,16 @@ class KDAMixer(nn.Module):
 
         # Initialize state (or carry refined state from previous tick if provided)
         if state is not None and state.delta_state is not None:
-            S = state.delta_state.float()
+            S0_f = state.delta_state.float()
         else:
-            S = torch.zeros(B, H, Dh, Dh, device=x.device, dtype=torch.float32)
+            S0_f = torch.zeros(B, H, Dh, Dh, device=x.device, dtype=torch.float32)
 
-        # Lightweight inter-chunk state carry (only 2 small matmuls per chunk!)
-        S_starts = []
-        U_chunks = []
-        for idx in range(n_chunks):
-            S_starts.append(S)
-            uc = U_base[:, :, idx] - torch.matmul(W_wy[:, :, idx], S)  # [B, H, C, Dh]
-            U_chunks.append(uc)
-            S = exp_g_last[:, :, idx] * S + torch.matmul(k_scaled_t[:, :, idx], uc)
-
-        S_all = torch.stack(S_starts, dim=2)  # [B, H, N, Dh, Dh]
-        U_all = torch.stack(U_chunks, dim=2)  # [B, H, N, C, Dh]
+        # Hoisted inter-chunk state carry (1 matmul/chunk fwd AND 1 matmul/chunk bwd!):
+        #   S_{n+1} = (exp_g_last[n] * I - k_scaled_t[n] @ W_wy[n]) @ S_n + k_scaled_t[n] @ U_base[n]
+        A_kda = exp_g_last * eye_d - torch.matmul(k_scaled_t, W_wy)       # [B, H, N, Dh, Dh]
+        D_kda = torch.matmul(k_scaled_t, U_base)                          # [B, H, N, Dh, Dh]
+        S_all, S = _HoistedLeftAffineScanFn.apply(A_kda, D_kda, S0_f)
+        U_all = U_base - torch.matmul(W_wy, S_all)                        # [B, H, N, C, Dh]
 
         # Compute ALL chunk outputs in ONE batched GPU matmul!
         qk = torch.matmul(q_c, k_c.transpose(-1, -2))  # [B, H, N, C, C]

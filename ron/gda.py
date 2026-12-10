@@ -31,6 +31,32 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .mixers import BlockState
+from .triton_gda_kernels import HAS_TRITON as _HAS_TRITON_GDA, fused_gda_vanloan3x3
+
+_GDA_STATIC_CACHE: dict = {}
+
+
+def _get_gda_p1(device: torch.device) -> torch.Tensor:
+    key = ("p1", device)
+    t = _GDA_STATIC_CACHE.get(key)
+    if t is None:
+        t = torch.zeros(3, 3, device=device, dtype=torch.float32)
+        t[0, 0] = 1.0
+        _GDA_STATIC_CACHE[key] = t
+    return t
+
+
+def _get_gda_chunk_masks(C: int, Dk: int, device: torch.device):
+    key = ("masks", C, Dk, device)
+    m = _GDA_STATIC_CACHE.get(key)
+    if m is None:
+        strict_upper = torch.triu(torch.ones(C, C, device=device, dtype=torch.bool), diagonal=1)
+        lower_incl = torch.tril(torch.ones(C, C, device=device, dtype=torch.bool), diagonal=0)
+        I_3C = torch.eye(C * 3, device=device, dtype=torch.float32)
+        I_Dk = torch.eye(Dk, device=device, dtype=torch.float32)
+        m = (strict_upper, lower_incl, I_3C, I_Dk)
+        _GDA_STATIC_CACHE[key] = m
+    return m
 
 
 def _build_orthonormal_basis_3(
@@ -128,47 +154,34 @@ def compute_gda_step_operators(
     dt32 = delta.float()      # [...]
 
     Q, ac, bc = _build_orthonormal_basis_3(k32, a32, b32)  # [..., D, 3], [..., 3], [..., 3]
-    I3 = torch.eye(3, device=k32.device, dtype=torch.float32)
 
     # Skew-symmetric rotation matrix in Q coordinates: Omega_M = ac bc^T - bc ac^T
     Omega_M = ac.unsqueeze(-1) * bc.unsqueeze(-2) - bc.unsqueeze(-1) * ac.unsqueeze(-2)  # [..., 3, 3]
-
-    # Associative projector in Q coordinates: k_unit = e_1 -> e_1 e_1^T
-    e1 = torch.zeros_like(ac)
-    e1[..., 0] = 1.0
-    P1 = e1.unsqueeze(-1) * e1.unsqueeze(-2)  # [..., 3, 3]
-
-    alpha = torch.exp(-(gam32 * dt32).clamp(max=20.0))  # [...]
+    P1 = _get_gda_p1(k32.device)
 
     if mode == "joint":
         # Exact GDA generator M = Omega_M - eta * e1 e1^T
         M = Omega_M - eta32.unsqueeze(-1).unsqueeze(-1) * P1  # [..., 3, 3]
 
-        # Van Loan 4x4 augmented matrix exponential:
-        #   [[dt*(M - gam*I3), 0], [dt*e1^T, 0]]
-        #   -> top-left = exp(dt*(M - gam*I3)) = alpha * exp(dt*M)
-        #   -> bot-left = dt * e1^T * phi_1(dt*(M - gam*I3))
-        dt_e = dt32.unsqueeze(-1).unsqueeze(-1)
-        gam_e = gam32.unsqueeze(-1).unsqueeze(-1)
-        A4 = torch.zeros(*M.shape[:-2], 4, 4, device=M.device, dtype=torch.float32)
-        A4[..., :3, :3] = dt_e * (M - gam_e * I3)
-        A4[..., 3, 0] = dt32  # dt * (k^T Q) = (dt, 0, 0)
-        E4 = _small_matrix_exp(A4)
-
-        # Since E4[:3,:3] = alpha * exp(dt * M), compute exp(dt * M) directly without dividing by tiny alpha:
-        # Actually exp(dt * M) has bounded norm <= 1 (skew - psd), so _small_matrix_exp(dt*M) is rock-solid!
-        E3_nodiss = _small_matrix_exp(dt_e * M)  # [..., 3, 3]
-        W = E3_nodiss - I3  # [..., 3, 3]
-
-        # Effective forcing key: eta * dt * e1^T * phi_1(dt*(M - gam*I3)) @ Q^T
-        # E4[..., 3, :3] is ALREADY dt * e1^T * phi_1(dt*(M - gam*I3))!
-        c_force = eta32.unsqueeze(-1) * E4[..., 3, :3]  # [..., 3]
+        if _HAS_TRITON_GDA and M.is_cuda:
+            alpha, W, c_force = fused_gda_vanloan3x3(M, eta32, gam32, dt32)
+        else:
+            I3 = torch.eye(3, device=k32.device, dtype=torch.float32)
+            alpha = torch.exp(-(gam32 * dt32).clamp(max=20.0))  # [...]
+            dt_e = dt32.unsqueeze(-1).unsqueeze(-1)
+            gam_e = gam32.unsqueeze(-1).unsqueeze(-1)
+            A4 = torch.zeros(*M.shape[:-2], 4, 4, device=M.device, dtype=torch.float32)
+            A4[..., :3, :3] = dt_e * (M - gam_e * I3)
+            A4[..., 3, 0] = dt32
+            E4 = _small_matrix_exp(A4)
+            E3_nodiss = _small_matrix_exp(dt_e * M)
+            W = E3_nodiss - I3
+            c_force = eta32.unsqueeze(-1) * E4[..., 3, :3]
         k_tilde = torch.einsum("...r,...dr->...d", c_force, Q)  # [..., D]
 
     elif mode == "split":
-        # Control (Experiment E): Sequential rotation e^{dt*Omega} THEN delta-rule e^{-dt*eta*kk^T}
-        # S_t = alpha * S_{t-1} * e^{dt*Omega} * (I + (e^{-dt*eta} - 1) k k^T) + (1 - e^{-dt*eta}) v k^T
-        # Exact same parameters as GDA, zero noncommutative BCH coupling!
+        I3 = torch.eye(3, device=k32.device, dtype=torch.float32)
+        alpha = torch.exp(-(gam32 * dt32).clamp(max=20.0))  # [...]
         dt_e = dt32.unsqueeze(-1).unsqueeze(-1)
         R_rot = _small_matrix_exp(dt_e * Omega_M)  # orthogonal 3x3
         beta = 1.0 - torch.exp(-(eta32 * dt32).clamp(max=20.0))  # [...]
@@ -222,6 +235,45 @@ def gda_recurrent_reference(
     return torch.stack(ys, dim=2).to(q.dtype), S.to(q.dtype)
 
 
+class _HoistedRightAffineScanFn(torch.autograd.Function):
+    """Exact inter-chunk scan S_{n+1} = S_n @ A_n + D_n with hoisted batched dA GEMM in backward!"""
+
+    @staticmethod
+    def forward(ctx, A: torch.Tensor, D: torch.Tensor, S0: torch.Tensor):
+        with torch.amp.autocast(A.device.type, enabled=False):
+            Af, Df, Sf = A.float(), D.float(), S0.float()
+            N = Af.shape[2]
+            S = Sf
+            S_starts = []
+            for n in range(N):
+                S_starts.append(S)
+                S = torch.matmul(S, Af[:, :, n]) + Df[:, :, n]
+            S_all = torch.stack(S_starts, dim=2)
+        ctx.save_for_backward(Af, S_all)
+        return S_all, S
+
+    @staticmethod
+    def backward(ctx, dS_all: Optional[torch.Tensor], dS_last: Optional[torch.Tensor]):
+        A, S_all = ctx.saved_tensors
+        N = A.shape[2]
+        with torch.amp.autocast(A.device.type, enabled=False):
+            dS = torch.zeros_like(S_all[:, :, 0]) if dS_last is None else dS_last.float()
+            dS_next = [None] * N
+            if dS_all is not None:
+                dS_all_f = dS_all.float()
+                for n in range(N - 1, -1, -1):
+                    dS_next[n] = dS
+                    dS = torch.matmul(dS, A[:, :, n].transpose(-1, -2)) + dS_all_f[:, :, n]
+            else:
+                for n in range(N - 1, -1, -1):
+                    dS_next[n] = dS
+                    dS = torch.matmul(dS, A[:, :, n].transpose(-1, -2))
+            dS_next_all = torch.stack(dS_next, dim=2)
+            # Hoist ALL N dA = S_n^T @ dS_{n+1} into ONE batched GEMM outside the loop!
+            dA = torch.matmul(S_all.transpose(-1, -2), dS_next_all)
+        return dA, dS_next_all, dS
+
+
 def gda_chunk_parallel(
     q: torch.Tensor,
     v: torch.Tensor,
@@ -268,90 +320,59 @@ def gda_chunk_parallel(
     # Cumulative log-decay within each chunk: log_G[t] = sum_{s=0..t} log(alpha[s])
     log_a = torch.log(a_c)                       # [B, H, N, C]
     g = torch.cumsum(log_a, dim=-1)              # [B, H, N, C]
-    # Pairwise ratio decay[j, t] = exp(g[t] - g[j]) for j < t (strictly upper triangular in (j, t))
-    strict_upper = torch.triu(torch.ones(C, C, device=q.device, dtype=torch.bool), diagonal=1)
-    lower_incl = torch.tril(torch.ones(C, C, device=q.device, dtype=torch.bool), diagonal=0)
+    strict_upper, lower_incl, I_3C, I_Dk = _get_gda_chunk_masks(C, Dk, q.device)
+
     diff_jt = (g.unsqueeze(-2) - g.unsqueeze(-1)).clamp(min=-30.0, max=0.0)  # [B, H, N, j, t] -> g[t] - g[j]
     decay_jt_strict = torch.exp(diff_jt) * strict_upper                      # [B, H, N, C, C]
     decay_tj_incl = torch.exp((g.unsqueeze(-1) - g.unsqueeze(-2)).clamp(min=-30.0, max=0.0)) * lower_incl  # [B, H, N, t, j]
+    exp_g = torch.exp(g)                                                     # [B, H, N, C]
 
     # Flatten Q_c across (C, r) -> [B, H, N, C*r, Dk]
-    Q_flat = Q_c.permute(0, 1, 2, 3, 5, 4).reshape(B, H, N, C * r, Dk)       # [B, H, N, 3C, Dk]
-    # Compute QW_c[t] = Q_c[t] @ W_c[t]: [B, H, N, C, Dk, r]
+    Q_flat = Q_c.transpose(-1, -2).reshape(B, H, N, C * r, Dk)               # [B, H, N, 3C, Dk]
     QW_c = torch.matmul(Q_c, W_c)                                             # [B, H, N, C, Dk, r]
-    QW_flat = QW_c.permute(0, 1, 2, 3, 5, 4).reshape(B, H, N, C * r, Dk)     # [B, H, N, 3C, Dk]
+    QW_flat = QW_c.transpose(-1, -2).reshape(B, H, N, C * r, Dk)             # [B, H, N, 3C, Dk]
 
-    # 1. Build 3C x 3C unit-upper-triangular system T_mat:
-    #    Block (j, t) = -decay_jt_strict[j, t] * (Q_j^T @ QW_t) for j < t, and I_3 for j == t
-    #    Q_flat @ QW_flat^T gives [B, H, N, 3C, 3C] where block (j, t) is Q_j^T @ (Q_t W_t)!
+    # 1. Build 3C x 3C unit-upper-triangular system T_mat (zero repeat_interleave copies!):
     QQW = torch.matmul(Q_flat, QW_flat.transpose(-1, -2))                     # [B, H, N, 3C, 3C]
-    decay_blk = decay_jt_strict.repeat_interleave(r, dim=-2).repeat_interleave(r, dim=-1)  # [B, H, N, 3C, 3C]
-    I_3C = torch.eye(C * r, device=q.device, dtype=torch.float32)
-    T_mat = I_3C - decay_blk * QQW                                            # [B, H, N, 3C, 3C] unit upper triangular!
-
-    # Precompute T_inv = solve(T_mat, I_3C) in parallel across ALL (B, H, N) chunks!
-    # Wait: U @ T_mat = R  <=>  T_mat^T @ U^T = R^T!
-    # So solving T_mat^T @ X = RHS^T with upper=False, unitriangular=True is direct and super fast!
+    T_mat = I_3C - (
+        QQW.view(B, H, N, C, r, C, r) * decay_jt_strict.unsqueeze(4).unsqueeze(6)
+    ).reshape(B, H, N, C * r, C * r)
     T_lower = T_mat.transpose(-1, -2)                                         # [B, H, N, 3C, 3C] unit lower triangular!
 
-    # 2. Precompute intra-chunk forcing RHS_v:
-    #    R_v[t] = sum_{j < t} decay_jt_strict[j, t] * v_j * (kt_j^T @ QW_t)
-    #    KQW[j, t] = kt_j^T @ QW_t  -> [B, H, N, C, 3C]
+    # 2. Precompute intra-chunk forcing RHS_v & state RHS_S and solve BOTH in ONE batched TRSM!
     KQW = torch.matmul(kt_c, QW_flat.transpose(-1, -2))                       # [B, H, N, C, 3C]
-    decay_k = decay_jt_strict.repeat_interleave(r, dim=-1)                    # [B, H, N, C, 3C]
-    KQW_dec = decay_k * KQW                                                   # [B, H, N, C, 3C]
-    # R_v^T = KQW_dec^T @ v_c -> [B, H, N, 3C, Dv]
+    KQW_dec = (KQW.view(B, H, N, C, C, r) * decay_jt_strict.unsqueeze(-1)).reshape(B, H, N, C, C * r)
     R_v_T = torch.matmul(KQW_dec.transpose(-1, -2), v_c)                      # [B, H, N, 3C, Dv]
+    RHS_S = (exp_g.unsqueeze(-1).unsqueeze(-1) * QW_flat.view(B, H, N, C, r, Dk)).reshape(B, H, N, C * r, Dk)
 
-    # Solve T_lower @ U_v^T = R_v^T for ALL chunks in parallel!
-    U_v_T = torch.linalg.solve_triangular(T_lower, R_v_T, upper=False, unitriangular=True)  # [B, H, N, 3C, Dv]
+    sol_both = torch.linalg.solve_triangular(
+        T_lower, torch.cat([R_v_T, RHS_S], dim=-1), upper=False, unitriangular=True
+    )
+    U_v_T, A_S = sol_both.split([Dv, Dk], dim=-1)
 
-    # Precompute T_inv_QW = T_lower^{-1} @ (exp(g_t) * QW_flat) -> [B, H, N, 3C, Dk]
-    # Because for any chunk starting state S_0, its contribution to R_S^T is:
-    #    R_S^T[t] = exp(g[t]) * QW_t^T @ S_0^T
-    # Solving T_lower @ A_S = (exp(g) * QW_flat) ONCE in parallel across all chunks means
-    # for each chunk n, U_S^T = A_S @ S_0^T (just ONE matmul per chunk, NO triangular solve in the loop!!)!
-    exp_g_r = torch.exp(g).repeat_interleave(r, dim=-1).unsqueeze(-1)         # [B, H, N, 3C, 1]
-    RHS_S = exp_g_r * QW_flat                                                 # [B, H, N, 3C, Dk]
-    A_S = torch.linalg.solve_triangular(T_lower, RHS_S, upper=False, unitriangular=True)  # [B, H, N, 3C, Dk]
-
-    # Precompute intra-chunk output projections (all parallel across chunks!):
-    #   y_t = exp(g_t) * S_0 q_t + sum_{j<=t} exp(g_t - g_j) * (U_j (Q_j^T q_t) + v_j (kt_j^T q_t))
-    # Let M_Q[t, j_r] = decay_tj_incl[t, j] * (q_t^T Q_j) -> [B, H, N, C, 3C]
-    # Let M_K[t, j]   = decay_tj_incl[t, j] * (q_t^T kt_j) -> [B, H, N, C, C]
-    M_Q = torch.matmul(q_c, Q_flat.transpose(-1, -2)) * decay_tj_incl.repeat_interleave(r, dim=-1)  # [B, H, N, C, 3C]
-    M_K = torch.matmul(q_c, kt_c.transpose(-1, -2)) * decay_tj_incl                                  # [B, H, N, C, C]
+    # Precompute intra-chunk output projections (zero repeat_interleave copies!):
+    M_Q = (
+        torch.matmul(q_c, Q_flat.transpose(-1, -2)).view(B, H, N, C, C, r) * decay_tj_incl.unsqueeze(-1)
+    ).reshape(B, H, N, C, C * r)
+    M_K = torch.matmul(q_c, kt_c.transpose(-1, -2)) * decay_tj_incl           # [B, H, N, C, C]
 
     # Precompute chunk-end decay weights for state update:
-    #   S_end = exp(g[C-1]) * S_0 + sum_{j=0..C-1} exp(g[C-1] - g[j]) * (U_j Q_j^T + v_j kt_j^T)
     g_end = g[..., -1:]                                                       # [B, H, N, 1]
     end_decay_j = torch.exp((g_end - g).clamp(min=-30.0, max=0.0))            # [B, H, N, C]
-    end_decay_jr = end_decay_j.repeat_interleave(r, dim=-1).unsqueeze(-1)     # [B, H, N, 3C, 1]
-    Q_end_w = end_decay_jr * Q_flat                                           # [B, H, N, 3C, Dk]
+    Q_end_w = (end_decay_j.unsqueeze(-1).unsqueeze(-1) * Q_flat.view(B, H, N, C, r, Dk)).reshape(B, H, N, C * r, Dk)
     kt_end_w = end_decay_j.unsqueeze(-1) * kt_c                               # [B, H, N, C, Dk]
 
-    # Precompute the pure forcing output inside each chunk (independent of S_0!):
+    # Precompute forcing outputs, forcing state deltas, effective queries, and chunk transitions:
     y_force = torch.matmul(M_Q, U_v_T) + torch.matmul(M_K, v_c)               # [B, H, N, C, Dv]
-    # Precompute the pure forcing state delta for each chunk:
-    dS_force = torch.matmul(U_v_T.transpose(-1, -2), Q_end_w) + torch.matmul(v_c.transpose(-1, -2), kt_end_w)  # [B, H, N, Dv, Dk]
-    # Precompute chunk-level state transition matrix:
-    #   S_end = S_0 @ (exp(g_end)*I + A_S^T @ Q_end_w) + dS_force
-    #   y_state[t] = (exp(g_t)*q_t^T + M_Q[t] @ A_S) @ S_0^T  -> effective query q_eff[t]!
-    exp_g_q = torch.exp(g).unsqueeze(-1) * q_c                                # [B, H, N, C, Dk]
-    q_eff = exp_g_q + torch.matmul(M_Q, A_S)                                  # [B, H, N, C, Dk]
-    chunk_trans = torch.exp(g_end).unsqueeze(-1) * torch.eye(Dk, device=q.device, dtype=torch.float32) + torch.matmul(A_S.transpose(-1, -2), Q_end_w)  # [B, H, N, Dk, Dk]
+    dS_force = torch.matmul(U_v_T.transpose(-1, -2), Q_end_w) + torch.matmul(v_c.transpose(-1, -2), kt_end_w)
+    q_eff = exp_g.unsqueeze(-1) * q_c + torch.matmul(M_Q, A_S)                # [B, H, N, C, Dk]
+    chunk_trans = torch.exp(g_end).unsqueeze(-1) * I_Dk + torch.matmul(A_S.transpose(-1, -2), Q_end_w)
 
-    # 3. Tiny inter-chunk scan over ONLY N = T // C chunks (e.g. 32 chunks for T=512!):
-    S = torch.zeros(B, H, Dv, Dk, device=q.device, dtype=torch.float32) if S0 is None else S0.float()
-    y_chunks = []
-    for n in range(N):
-        # Output for chunk n: y_force[n] + q_eff[n] @ S^T
-        y_n = y_force[:, :, n] + torch.matmul(q_eff[:, :, n], S.transpose(-1, -2))  # [B, H, C, Dv]
-        y_chunks.append(y_n)
-        # Update state S -> S_end for chunk n:
-        S = torch.matmul(S, chunk_trans[:, :, n]) + dS_force[:, :, n]               # [B, H, Dv, Dk]
-
-    y = torch.cat(y_chunks, dim=2)[:, :, :T, :]                               # [B, H, T, Dv]
+    # 3. Lightweight inter-chunk state carry (1 matmul/chunk fwd AND 1 matmul/chunk bwd with hoisted dA!):
+    S0_f = torch.zeros(B, H, Dv, Dk, device=q.device, dtype=torch.float32) if S0 is None else S0.float()
+    S_all, S = _HoistedRightAffineScanFn.apply(chunk_trans, dS_force, S0_f)
+    y_all = y_force + torch.matmul(q_eff, S_all.transpose(-1, -2))            # [B, H, N, C, Dv]
+    y = y_all.reshape(B, H, T_pad, Dv)[:, :, :T, :]                           # [B, H, T, Dv]
     return y.to(q.dtype), S.to(q.dtype)
 
 

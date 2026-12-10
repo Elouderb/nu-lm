@@ -1,0 +1,189 @@
+{
+  "ref_r41_2": 6.42,
+  "arms": [
+    {
+      "arm": "R44_1_temporal_bridges",
+      "kind": "temporal_bridges",
+      "params_m": 19.75,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4105,
+      "ppl": 608.2,
+      "tok_s": 4194.9,
+      "peak_vram_mb": 4222.5,
+      "elapsed_s": 195.3,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.0727,
+          "hermitian_phiq": 0.3487,
+          "split_quat": 0.3736,
+          "quat": 0.2051
+        },
+        "norm_entropy": 0.5893,
+        "bridges": [
+          {
+            "I": 0.0613,
+            "J_cartan": 0.1193,
+            "F_dft": 0.0919,
+            "F_inv": 0.0538,
+            "W_wick": 0.461,
+            "D_tau": 0.158,
+            "I_lam": 0.0548
+          },
+          {
+            "I": 0.0863,
+            "J_cartan": 0.2479,
+            "F_dft": 0.0768,
+            "F_inv": 0.1821,
+            "W_wick": 0.1458,
+            "D_tau": 0.183,
+            "I_lam": 0.0781
+          },
+          {
+            "I": 0.0365,
+            "J_cartan": 0.1233,
+            "F_dft": 0.0427,
+            "F_inv": 0.0385,
+            "W_wick": 0.2255,
+            "D_tau": 0.3815,
+            "I_lam": 0.152
+          }
+        ]
+      }
+    },
+    {
+      "arm": "R44_2_ctrl_plain_conv",
+      "kind": "ctrl_plain_conv",
+      "params_m": 19.81,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4326,
+      "ppl": 621.79,
+      "tok_s": 4245.7,
+      "peak_vram_mb": 4137.5,
+      "elapsed_s": 192.9,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.0569,
+          "hermitian_phiq": 0.1301,
+          "split_quat": 0.2945,
+          "quat": 0.5185
+        },
+        "norm_entropy": 0.6125,
+        "bridges": [
+          {
+            "I": 0.0581,
+            "J_cartan": 0.1562,
+            "F_dft": 0.0745,
+            "F_inv": 0.0644,
+            "W_wick": 0.1277,
+            "Conv_A": 0.3568,
+            "Conv_B": 0.1624
+          },
+          {
+            "I": 0.0649,
+            "J_cartan": 0.2984,
+            "F_dft": 0.0764,
+            "F_inv": 0.0842,
+            "W_wick": 0.0886,
+            "Conv_A": 0.2219,
+            "Conv_B": 0.1655
+          },
+          {
+            "I": 0.0357,
+            "J_cartan": 0.1002,
+            "F_dft": 0.0341,
+            "F_inv": 0.038,
+            "W_wick": 0.0441,
+            "Conv_A": 0.3951,
+            "Conv_B": 0.3528
+          }
+        ]
+      }
+    },
+    {
+      "arm": "R44_3_120U_reciprocal_pair",
+      "kind": "120U_reciprocal",
+      "params_m": 19.74,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4087,
+      "ppl": 607.1,
+      "tok_s": 3713.0,
+      "peak_vram_mb": 4984.9,
+      "elapsed_s": 220.6,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.1461,
+          "herm_120U": 0.2427,
+          "quat_120U": 0.3081,
+          "split_quat": 0.303
+        },
+        "norm_entropy": 0.7087,
+        "b_qh": {
+          "I": 0.0898,
+          "J_cartan": 0.2956,
+          "F_dft": 0.1223,
+          "F_inv": 0.1333,
+          "W_wick": 0.359
+        },
+        "b_hq": {
+          "I": 0.0733,
+          "J_cartan": 0.3337,
+          "F_dft": 0.1195,
+          "F_inv": 0.1007,
+          "W_wick": 0.3728
+        }
+      }
+    },
+    {
+      "arm": "R44_4_cont_triadic_logic_casc",
+      "kind": "cont_triadic_logic",
+      "params_m": 19.77,
+      "ffn_mb": 0.485,
+      "val_ce": 6.4202,
+      "ppl": 614.13,
+      "tok_s": 3732.2,
+      "peak_vram_mb": 4308.5,
+      "elapsed_s": 219.5,
+      "diag_l3": {
+        "stage_p": {
+          "triadic_logic": 0.4621,
+          "hermitian_phiq": 0.0904,
+          "split_quat": 0.1956,
+          "quat": 0.252
+        },
+        "norm_entropy": 0.6924,
+        "bridges": [
+          {
+            "I": 0.0655,
+            "J_cartan": 0.3477,
+            "F_dft": 0.0435,
+            "F_inv": 0.064,
+            "W_wick": 0.067,
+            "H_wht": 0.1552,
+            "D_tau": 0.2123,
+            "I_lam": 0.0448
+          },
+          {
+            "I": 0.0554,
+            "J_cartan": 0.3441,
+            "F_dft": 0.0876,
+            "F_inv": 0.0995,
+            "W_wick": 0.1977,
+            "H_wht": 0.0629,
+            "D_tau": 0.0633,
+            "I_lam": 0.0895
+          },
+          {
+            "I": 0.0406,
+            "J_cartan": 0.171,
+            "F_dft": 0.1707,
+            "F_inv": 0.1215,
+            "W_wick": 0.1717,
+            "H_wht": 0.0535,
+            "D_tau": 0.1246,
+            "I_lam": 0.1464
+          }
+        ]
+      }
+    }
+  ]
+}

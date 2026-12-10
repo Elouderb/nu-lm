@@ -1,6 +1,6 @@
 """CPU unit verification for Geodesic Delta Attention (`ron/gda.py`) & Geometric Ternary FFNs (`ron/complex_ffn.py`).
 
-Checks every item in `geometric_ternary_ffn_handoff.md` Section 9.1:
+Checks every item in `docs/design/geometric_ternary_ffn_handoff.md` Section 9.1:
   1. GDA Van Loan 4x4 + Block-WY Chunk-Parallel parity vs exact token-by-token ODE (<1e-5).
   2. GDA strict 0.00e+00 causality & singularity safety (gamma=0, eta=0, collinear a=b=k).
   3. GDA Split (Exp E) vs Joint (Exp G) noncommutative BCH divergence confirmed.

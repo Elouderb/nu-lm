@@ -1,7 +1,7 @@
 """Round 33B — ZERO-Softmax Synthetic Memory Suite for FC-GDA, SJ-GDA, and HDA-A.
 
 Tests all candidate recurrent mixers with ZERO softmax attention on 3 diagnostic tasks
-(Section 7 of `hyperoperation_kda_gda_handoff.md`):
+(Section 7 of `docs/design/hyperoperation_kda_gda_handoff.md`):
   1. Variable Reassignment MQAR (overwrite old KV bindings cleanly)
   2. Protected-Key High-Interference Recall (4 early anchors -> 32 noisy distractors -> query)
   3. S4 Permutation Composition (depth L=12, reporting BOTH all-position AND final-step accuracy!)

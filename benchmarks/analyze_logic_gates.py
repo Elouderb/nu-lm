@@ -7,7 +7,7 @@ Reports:
   2. Evolved discrete Boolean gate histogram (for 2-input 16 gates and
      3-input triadic gates: identity/0, constant 1, AND/OR/XOR/NAND/NOR,
      Fredkin/CSWAP, Toffoli/CCNOT, Majority, active-bit density).
-  3. Claude's Derrida / damage-spreading criticality test across the D=4
+  3. A Derrida / damage-spreading criticality test across the D=4
      reversible ticks (flip/nudge 1 bit -> measure perturbation growth ratio
      per tick: <1 frozen, ~1 critical edge-of-chaos, >1 chaotic).
 """

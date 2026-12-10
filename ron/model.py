@@ -38,6 +38,7 @@ from .algebraic_ffn import (
 from .complex_ffn import QuaternionTernaryFFN
 from .compressed_attn import WeylMLAGQAMixer
 from .engram import EngramInjector, EngramTableStore
+from .gauge_attention import PostTransformer120UQuadBlock
 from .gda import GDAMixer
 from .heisenberg import HeisenbergDualDomainFFN
 from .logic_gates import ReversiblePhiQLogicFFN
@@ -93,7 +94,11 @@ class RONConfig:
     rope_base: float = 10000.0       # RoPE theta base (10k for 2K pretrain, 500k for 8K extension)
     dropout: float = 0.0
 
-    # Axis 1: Compressed / Recursive FFN operator (+ Sparse Sub-Bit MoE)
+    # Axis 1: Compressed / Recursive FFN operator (+ Sparse Sub-Bit MoE / RON-v5 Post-Transformer)
+    block_type: str = "standard"     # standard | post_transformer_120u (RON-v5 unified coupled 120U block!)
+    v5_h_weyl: Optional[int] = None  # RON-v5 Weyl+DFT hidden dim (None -> auto ~2.625*d_model)
+    v5_h_quad: Optional[int] = None  # RON-v5 Quat/Split (and default Herm) hidden dim (None -> auto ~1.3125*d_model)
+    v5_h_herm: Optional[int] = None  # Optional override for 2x-executed Herm+PhiQ hidden dim (None -> v5_h_quad)
     ffn_op: str = "dense"            # dense | littlebit | multifact | resbin | kron | compose_ab | compose_adb | phiq_bin | phiq_frozen | phiq_lut | res_latent_silu | res_latent_leaky | res_latent_prelu | res_latent_smooth_prelu
     ffn_bpw: float = 0.25            # target raw BPW for binary operators
     ffn_gate: str = "swiglu"         # swiglu | phiq_glu
@@ -871,9 +876,61 @@ class RONModel(nn.Module):
             self.engram_proj = None
             engram_set = set()
 
-        self.blocks = nn.ModuleList(
-            [RONBlock(cfg, i, has_engram=(i in engram_set)) for i in range(cfg.n_layers)]
-        )
+        if cfg.block_type == "post_transformer_120u":
+            mv_v5 = max(cfg.max_visits, cfg.loop_repeats) if cfg.routing_mode == "loop" else cfg.max_visits
+            h_quad = cfg.v5_h_quad if cfg.v5_h_quad is not None else max(64, (int(round(cfg.d_model * 1.3125)) // 16) * 16)
+            h_weyl = cfg.v5_h_weyl if cfg.v5_h_weyl is not None else 2 * h_quad
+            n_kv = cfg.n_heads if cfg.n_kv_heads is None else cfg.n_kv_heads
+            blks: List[nn.Module] = []
+            for i in range(cfg.n_layers):
+                pos = i % 3
+                triad = i // 3
+                mixer_inner: Optional[nn.Module] = None
+                if pos == 1:
+                    if triad % 2 == 0:
+                        mixer_inner = KDAMixer(cfg.d_model, cfg.n_heads, chunk_size=cfg.kda_chunk_size)
+                    else:
+                        mixer_inner = GDAMixer(
+                            cfg.d_model,
+                            cfg.n_heads,
+                            chunk_size=cfg.gda_chunk_size,
+                            mode="joint",
+                            shared_rot_plane=cfg.gda_shared_rot_plane,
+                            dropout=cfg.dropout,
+                        )
+                elif pos == 2:
+                    mixer_inner = MultiResSlidingConvCSA(
+                        cfg.d_model,
+                        cfg.n_heads,
+                        n_kv_heads=n_kv,
+                        local_w=cfg.mres_local_w,
+                        strides=cfg.mres_strides,
+                    )
+                eng_inj = EngramInjector(cfg.d_model, cfg.engram_dim, lean=cfg.engram_lean_gate) if (i in engram_set) else None
+                blks.append(
+                    PostTransformer120UQuadBlock(
+                        d_model=cfg.d_model,
+                        n_heads=cfg.n_heads,
+                        layer_idx=i,
+                        n_layers=cfg.n_layers,
+                        n_kv_heads=n_kv,
+                        mla_kv_latent_dim=cfg.mla_kv_latent_dim if cfg.mla_kv_latent_dim is not None else max(8, (n_kv * (cfg.d_model // cfg.n_heads)) // 2),
+                        h_weyl=h_weyl,
+                        h_quad=h_quad,
+                        h_herm=cfg.v5_h_herm,
+                        max_visits=mv_v5,
+                        engram_inj=eng_inj,
+                        engram_visit_limit=None,
+                        mixer_inner=mixer_inner,
+                        pass2_init=cfg.loop_pass2_init,
+                        gate_rank=cfg.residual_gate_rank,
+                    )
+                )
+            self.blocks = nn.ModuleList(blks)
+        else:
+            self.blocks = nn.ModuleList(
+                [RONBlock(cfg, i, has_engram=(i in engram_set)) for i in range(cfg.n_layers)]
+            )
         # Optional cross-depth Construction A Phi_q Depth-Fold at mid-network & final GQA sync
         if cfg.residual_mode == "phiq_depthfold":
             self.depth_fold_mid = PhiQDepthFold(cfg.d_model, n_states=3, init_q=0.50)
@@ -1282,17 +1339,30 @@ class RONModel(nn.Module):
             for p in self.parameters():
                 p.requires_grad_(False)
         for i, blk in enumerate(self.blocks):
-            blk.ffn = OperatorMoLAv2FFN.from_pretrained_ffn(
-                blk.ffn,
-                n_experts=n_experts,
-                expert_rank=expert_rank,
-                multiplicative=True,
-                router_type="triadic",
-                layer_seed=i,
-                freeze_core=freeze_base,
-                shift_precision=shift_precision,
-                router_max_visits=router_max_visits,
-            )
+            if isinstance(blk, PostTransformer120UQuadBlock):
+                blk.e_split = OperatorMoLAv2FFN.from_pretrained_ffn(
+                    blk.e_split,
+                    n_experts=n_experts,
+                    expert_rank=expert_rank,
+                    multiplicative=True,
+                    router_type="triadic",
+                    layer_seed=i,
+                    freeze_core=freeze_base,
+                    shift_precision=shift_precision,
+                    router_max_visits=router_max_visits,
+                )
+            else:
+                blk.ffn = OperatorMoLAv2FFN.from_pretrained_ffn(
+                    blk.ffn,
+                    n_experts=n_experts,
+                    expert_rank=expert_rank,
+                    multiplicative=True,
+                    router_type="triadic",
+                    layer_seed=i,
+                    freeze_core=freeze_base,
+                    shift_precision=shift_precision,
+                    router_max_visits=router_max_visits,
+                )
         return sum(p.numel() for p in self.parameters() if p.requires_grad)
 
     def expand_loop_visits(
@@ -1312,6 +1382,55 @@ class RONModel(nn.Module):
             return sum(p.numel() for p in self.parameters() if p.requires_grad)
         for blk in self.blocks:
             blk.engram_visit_limit = old_r
+            if isinstance(blk, PostTransformer120UQuadBlock):
+                def _exp_v(p: nn.Parameter, zero_new: bool = False) -> nn.Parameter:
+                    old = p.data
+                    if old.shape[0] >= new_repeats:
+                        return p
+                    add_n = new_repeats - old.shape[0]
+                    new_t = torch.cat((old, old[-1:].expand(add_n, *old.shape[1:]).clone()), dim=0)
+                    if zero_new:
+                        new_t[old.shape[0] :].zero_()
+                    return nn.Parameter(new_t.to(device=old.device, dtype=old.dtype), requires_grad=p.requires_grad or unfreeze_res_gates)
+
+                blk.max_visits = max(blk.max_visits, new_repeats)
+                blk.alphas = _exp_v(blk.alphas)
+                blk.visit_bias = _exp_v(blk.visit_bias)
+                for br in (blk.b_entry, blk.b_exit, blk.edge_mf, blk.edge_hq):
+                    br.max_visits = max(br.max_visits, new_repeats)
+                    br.visit_bias = _exp_v(br.visit_bias)
+                for head in (blk.e_weyl, blk.e_herm, blk.e_quat, blk.e_split):
+                    if isinstance(head, OperatorMoLAv2FFN):
+                        if hasattr(head.router, "out_bias") and new_repeats > head.router.max_visits:
+                            rtr = head.router
+                            dev, dt = rtr.out_bias.device, rtr.out_bias.dtype
+                            new_b = rtr.out_bias.data[-1:].expand(new_repeats, rtr.n_experts).clone().to(device=dev, dtype=dt)
+                            new_b[: rtr.max_visits].copy_(rtr.out_bias.data)
+                            rtr.out_bias = nn.Parameter(new_b, requires_grad=True)
+                            rtr.max_visits = new_repeats
+                        core = getattr(head, "ext_ffn", None)
+                        head = core if core is not None else head
+                    if hasattr(head, "max_visits"):
+                        head.max_visits = max(head.max_visits, new_repeats)
+                    if getattr(head, "q_logit", None) is not None:
+                        head.q_logit = _exp_v(head.q_logit)
+                    for lin_name in ("w_gate_up", "w_gate", "w_up", "w_down"):
+                        lin = getattr(head, lin_name, None)
+                        if lin is not None and hasattr(lin, "in_scale"):
+                            lin.max_visits = max(lin.max_visits, new_repeats)
+                            lin.in_scale = _exp_v(lin.in_scale)
+                            lin.out_scale = _exp_v(lin.out_scale)
+                for g in blk.comp_gates:
+                    if isinstance(g, PhiQHyperopResidual):
+                        g.expand_visits(new_repeats, new_gamma_init=float(g.gamma.data[-1].mean().item()))
+                        if unfreeze_res_gates:
+                            for p in g.parameters():
+                                p.requires_grad_(True)
+                blk.out_res.expand_visits(new_repeats, new_gamma_init=new_gamma_init)
+                if unfreeze_res_gates:
+                    for p in blk.out_res.parameters():
+                        p.requires_grad_(True)
+                continue
             for gate in (blk.mix_res_gate, blk.ffn_res_gate):
                 if isinstance(gate, PhiQHyperopResidual):
                     gate.expand_visits(new_repeats, new_gamma_init=new_gamma_init)
@@ -1369,7 +1488,7 @@ class RONModel(nn.Module):
                 for p in m.parameters():
                     ffn_param_ids.add(id(p))
 
-        # Separate Engram lookup table bytes from Engram gate/projection bytes (Claude #12)
+        # Separate Engram lookup table bytes from Engram gate/projection bytes (control #12)
         engram_table_params = (
             sum(p.numel() for p in self.engram_store.parameters())
             if self.engram_store is not None

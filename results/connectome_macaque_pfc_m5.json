@@ -1,0 +1,519 @@
+{
+  "dataset": "Markov et al. (2014) Macaque Cortical Connectome (seanfw/macaque_hierarchy)",
+  "sha256": {
+    "FLN_SLN_89_areas.mat": "6f4d219d84858704",
+    "hierarchy_89_areas.mat": "a9e677a72182bc8c"
+  },
+  "frontal_pfc_areas": [
+    "8m",
+    "F4",
+    "8l",
+    "F1",
+    "45B",
+    "10",
+    "F3",
+    "46d",
+    "9/46v",
+    "9/46d",
+    "F5",
+    "44",
+    "25",
+    "8r",
+    "32",
+    "9",
+    "14",
+    "46v",
+    "45A",
+    "8B",
+    "F6",
+    "12",
+    "F2",
+    "F7",
+    "ProM",
+    "24d",
+    "24c",
+    "24a",
+    "11",
+    "INS",
+    "13",
+    "24b",
+    "OPRO",
+    "Gu"
+  ],
+  "analyses": {
+    "full_cortex_fln005": {
+      "n_nodes": 89,
+      "n_edges": 645,
+      "density": 0.0824,
+      "sln_reciprocity": {
+        "n_reciprocal_with_sln": 103,
+        "mean_sln_sum_uv_vu": 1.0729,
+        "std_sln_sum_uv_vu": 0.2119,
+        "mean_abs_sln_diff": 0.2317,
+        "frac_antisym_ff_fb": 0.4272,
+        "frac_symmetric_lateral": 0.2718
+      },
+      "rows": [
+        {
+          "motif": "021D",
+          "description": "Divergence (Fan-out)",
+          "real_count": 666,
+          "null_mean": 1284.84,
+          "null_std": 31.46,
+          "fold_enrichment": 0.518,
+          "z_score": -19.67,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "021U",
+          "description": "Convergence (Fan-in)",
+          "real_count": 2214,
+          "null_mean": 3529.52,
+          "null_std": 85.6,
+          "fold_enrichment": 0.627,
+          "z_score": -15.37,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "021C",
+          "description": "Cascade (Chain)",
+          "real_count": 786,
+          "null_mean": 2574.11,
+          "null_std": 122.82,
+          "fold_enrichment": 0.305,
+          "z_score": -14.56,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "111D",
+          "description": "Mutual + In",
+          "real_count": 1113,
+          "null_mean": 734.94,
+          "null_std": 84.75,
+          "fold_enrichment": 1.514,
+          "z_score": 4.46,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "111U",
+          "description": "Mutual + Out",
+          "real_count": 316,
+          "null_mean": 273.99,
+          "null_std": 29.88,
+          "fold_enrichment": 1.153,
+          "z_score": 1.41,
+          "p_emp": 0.1386,
+          "q_fdr": 0.1386
+        },
+        {
+          "motif": "030T",
+          "description": "Feedforward Loop (FFL)",
+          "real_count": 333,
+          "null_mean": 718.92,
+          "null_std": 51.67,
+          "fold_enrichment": 0.463,
+          "z_score": -7.47,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "030C",
+          "description": "3-Cycle Feedback Loop",
+          "real_count": 4,
+          "null_mean": 81.38,
+          "null_std": 13.38,
+          "fold_enrichment": 0.049,
+          "z_score": -5.78,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "201",
+          "description": "Double Mutual Chain",
+          "real_count": 160,
+          "null_mean": 37.73,
+          "null_std": 12.35,
+          "fold_enrichment": 4.241,
+          "z_score": 9.9,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "120D",
+          "description": "Regulated Mutual Pair",
+          "real_count": 485,
+          "null_mean": 104.44,
+          "null_std": 12.85,
+          "fold_enrichment": 4.644,
+          "z_score": 29.62,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "120U",
+          "description": "Regulating Mutual Pair",
+          "real_count": 62,
+          "null_mean": 42.07,
+          "null_std": 6.8,
+          "fold_enrichment": 1.474,
+          "z_score": 2.93,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "120C",
+          "description": "FFL + Feedback Edge",
+          "real_count": 41,
+          "null_mean": 77.16,
+          "null_std": 7.93,
+          "fold_enrichment": 0.531,
+          "z_score": -4.56,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "210",
+          "description": "5-Edge Dense Feedback",
+          "real_count": 151,
+          "null_mean": 24.59,
+          "null_std": 7.2,
+          "fold_enrichment": 6.141,
+          "z_score": 17.55,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        },
+        {
+          "motif": "300",
+          "description": "Complete 3-Clique",
+          "real_count": 69,
+          "null_mean": 1.2,
+          "null_std": 1.38,
+          "fold_enrichment": 57.5,
+          "z_score": 49.2,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0215
+        }
+      ]
+    },
+    "frontal_pfc_fln005": {
+      "n_nodes": 34,
+      "n_edges": 251,
+      "density": 0.2237,
+      "sln_reciprocity": {
+        "n_reciprocal_with_sln": 51,
+        "mean_sln_sum_uv_vu": 1.0537,
+        "std_sln_sum_uv_vu": 0.1822,
+        "mean_abs_sln_diff": 0.1551,
+        "frac_antisym_ff_fb": 0.2941,
+        "frac_symmetric_lateral": 0.4314
+      },
+      "rows": [
+        {
+          "motif": "021D",
+          "description": "Divergence (Fan-out)",
+          "real_count": 159,
+          "null_mean": 215.94,
+          "null_std": 10.23,
+          "fold_enrichment": 0.736,
+          "z_score": -5.56,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "021U",
+          "description": "Convergence (Fan-in)",
+          "real_count": 437,
+          "null_mean": 634.13,
+          "null_std": 27.15,
+          "fold_enrichment": 0.689,
+          "z_score": -7.26,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "021C",
+          "description": "Cascade (Chain)",
+          "real_count": 130,
+          "null_mean": 396.02,
+          "null_std": 35.52,
+          "fold_enrichment": 0.328,
+          "z_score": -7.49,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "111D",
+          "description": "Mutual + In",
+          "real_count": 309,
+          "null_mean": 273.0,
+          "null_std": 28.65,
+          "fold_enrichment": 1.132,
+          "z_score": 1.26,
+          "p_emp": 0.2178,
+          "q_fdr": 0.236
+        },
+        {
+          "motif": "111U",
+          "description": "Mutual + Out",
+          "real_count": 87,
+          "null_mean": 84.51,
+          "null_std": 10.13,
+          "fold_enrichment": 1.029,
+          "z_score": 0.25,
+          "p_emp": 0.8515,
+          "q_fdr": 0.8515
+        },
+        {
+          "motif": "030T",
+          "description": "Feedforward Loop (FFL)",
+          "real_count": 123,
+          "null_mean": 284.3,
+          "null_std": 29.08,
+          "fold_enrichment": 0.433,
+          "z_score": -5.55,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "030C",
+          "description": "3-Cycle Feedback Loop",
+          "real_count": 1,
+          "null_mean": 24.81,
+          "null_std": 7.12,
+          "fold_enrichment": 0.04,
+          "z_score": -3.34,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "201",
+          "description": "Double Mutual Chain",
+          "real_count": 57,
+          "null_mean": 28.9,
+          "null_std": 8.7,
+          "fold_enrichment": 1.972,
+          "z_score": 3.23,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "120D",
+          "description": "Regulated Mutual Pair",
+          "real_count": 195,
+          "null_mean": 101.04,
+          "null_std": 9.73,
+          "fold_enrichment": 1.93,
+          "z_score": 9.66,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "120U",
+          "description": "Regulating Mutual Pair",
+          "real_count": 17,
+          "null_mean": 29.72,
+          "null_std": 5.58,
+          "fold_enrichment": 0.572,
+          "z_score": -2.28,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "120C",
+          "description": "FFL + Feedback Edge",
+          "real_count": 14,
+          "null_mean": 55.46,
+          "null_std": 7.02,
+          "fold_enrichment": 0.252,
+          "z_score": -5.91,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "210",
+          "description": "5-Edge Dense Feedback",
+          "real_count": 72,
+          "null_mean": 41.01,
+          "null_std": 7.26,
+          "fold_enrichment": 1.756,
+          "z_score": 4.27,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        },
+        {
+          "motif": "300",
+          "description": "Complete 3-Clique",
+          "real_count": 38,
+          "null_mean": 5.13,
+          "null_std": 2.56,
+          "fold_enrichment": 7.407,
+          "z_score": 12.85,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0234
+        }
+      ]
+    },
+    "frontal_pfc_fln001": {
+      "n_nodes": 34,
+      "n_edges": 350,
+      "density": 0.3119,
+      "sln_reciprocity": {
+        "n_reciprocal_with_sln": 77,
+        "mean_sln_sum_uv_vu": 1.0055,
+        "std_sln_sum_uv_vu": 0.2305,
+        "mean_abs_sln_diff": 0.1964,
+        "frac_antisym_ff_fb": 0.3506,
+        "frac_symmetric_lateral": 0.3377
+      },
+      "rows": [
+        {
+          "motif": "021D",
+          "description": "Divergence (Fan-out)",
+          "real_count": 240,
+          "null_mean": 226.18,
+          "null_std": 16.97,
+          "fold_enrichment": 1.061,
+          "z_score": 0.81,
+          "p_emp": 0.4752,
+          "q_fdr": 0.5149
+        },
+        {
+          "motif": "021U",
+          "description": "Convergence (Fan-in)",
+          "real_count": 801,
+          "null_mean": 958.79,
+          "null_std": 25.66,
+          "fold_enrichment": 0.835,
+          "z_score": -6.15,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "021C",
+          "description": "Cascade (Chain)",
+          "real_count": 111,
+          "null_mean": 340.6,
+          "null_std": 32.15,
+          "fold_enrichment": 0.326,
+          "z_score": -7.14,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "111D",
+          "description": "Mutual + In",
+          "real_count": 424,
+          "null_mean": 419.59,
+          "null_std": 30.78,
+          "fold_enrichment": 1.011,
+          "z_score": 0.14,
+          "p_emp": 0.8515,
+          "q_fdr": 0.8515
+        },
+        {
+          "motif": "111U",
+          "description": "Mutual + Out",
+          "real_count": 125,
+          "null_mean": 93.45,
+          "null_std": 11.83,
+          "fold_enrichment": 1.338,
+          "z_score": 2.67,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "030T",
+          "description": "Feedforward Loop (FFL)",
+          "real_count": 208,
+          "null_mean": 521.1,
+          "null_std": 49.49,
+          "fold_enrichment": 0.399,
+          "z_score": -6.33,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "030C",
+          "description": "3-Cycle Feedback Loop",
+          "real_count": 0,
+          "null_mean": 21.71,
+          "null_std": 7.89,
+          "fold_enrichment": 0.0,
+          "z_score": -2.75,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "201",
+          "description": "Double Mutual Chain",
+          "real_count": 103,
+          "null_mean": 50.62,
+          "null_std": 11.25,
+          "fold_enrichment": 2.035,
+          "z_score": 4.66,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "120D",
+          "description": "Regulated Mutual Pair",
+          "real_count": 496,
+          "null_mean": 330.24,
+          "null_std": 16.73,
+          "fold_enrichment": 1.502,
+          "z_score": 9.91,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "120U",
+          "description": "Regulating Mutual Pair",
+          "real_count": 28,
+          "null_mean": 60.99,
+          "null_std": 8.91,
+          "fold_enrichment": 0.459,
+          "z_score": -3.7,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "120C",
+          "description": "FFL + Feedback Edge",
+          "real_count": 21,
+          "null_mean": 100.01,
+          "null_std": 12.52,
+          "fold_enrichment": 0.21,
+          "z_score": -6.31,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        },
+        {
+          "motif": "210",
+          "description": "5-Edge Dense Feedback",
+          "real_count": 121,
+          "null_mean": 142.87,
+          "null_std": 9.73,
+          "fold_enrichment": 0.847,
+          "z_score": -2.25,
+          "p_emp": 0.0396,
+          "q_fdr": 0.0468
+        },
+        {
+          "motif": "300",
+          "description": "Complete 3-Clique",
+          "real_count": 113,
+          "null_mean": 33.56,
+          "null_std": 8.14,
+          "fold_enrichment": 3.367,
+          "z_score": 9.76,
+          "p_emp": 0.0198,
+          "q_fdr": 0.0257
+        }
+      ]
+    }
+  }
+}

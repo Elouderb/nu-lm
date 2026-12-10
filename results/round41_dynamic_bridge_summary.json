@@ -1,0 +1,181 @@
+{
+  "ref_r40_3": 6.4246,
+  "ref_quat": 6.4606,
+  "arms": [
+    {
+      "arm": "R41_0_ctrl_homo_4quat_phiq",
+      "kind": "ctrl_homo_4quat_phiq",
+      "params_m": 19.7,
+      "ffn_mb": 0.646,
+      "val_ce": 6.4202,
+      "ppl": 614.13,
+      "tok_s": 5763.7,
+      "peak_vram_mb": 3309.8,
+      "elapsed_s": 142.1,
+      "diag_l3": {
+        "mean_p": [
+          0.1257,
+          0.1726,
+          0.1882,
+          0.5135
+        ],
+        "norm_entropy": 0.6692,
+        "specs": [
+          "quat",
+          "quat",
+          "quat",
+          "quat"
+        ]
+      }
+    },
+    {
+      "arm": "R41_1_bridged_phiq_moo",
+      "kind": "bridged_phiq_moo",
+      "params_m": 19.74,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4297,
+      "ppl": 619.99,
+      "tok_s": 4960.3,
+      "peak_vram_mb": 3935.8,
+      "elapsed_s": 165.1,
+      "diag_l3": {
+        "head_p": {
+          "quat": 0.2005,
+          "split_quat": 0.5046,
+          "weyl_dft": 0.2025,
+          "hermitian_phiq": 0.0924
+        },
+        "norm_entropy": 0.6759,
+        "bridges": {
+          "quat": [
+            0.3059,
+            0.2012,
+            0.17,
+            0.1981,
+            0.1247
+          ],
+          "split_quat": [
+            0.1154,
+            0.3009,
+            0.2255,
+            0.1646,
+            0.1936
+          ],
+          "weyl_dft": [
+            0.1889,
+            0.2312,
+            0.2312,
+            0.1269,
+            0.2218
+          ],
+          "hermitian_phiq": [
+            0.107,
+            0.2413,
+            0.2381,
+            0.1194,
+            0.2942
+          ]
+        }
+      }
+    },
+    {
+      "arm": "R41_2_seq_bridge_pipeline",
+      "kind": "seq_bridge_pipeline",
+      "params_m": 19.73,
+      "ffn_mb": 0.645,
+      "val_ce": 6.42,
+      "ppl": 614.0,
+      "tok_s": 4987.5,
+      "peak_vram_mb": 4025.6,
+      "elapsed_s": 164.2,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_dft": 0.1307,
+          "hermitian_phiq": 0.3528,
+          "split_quat": 0.263,
+          "quat": 0.2536
+        },
+        "norm_entropy": 0.7713,
+        "alpha": [
+          0.239,
+          0.266,
+          0.235
+        ],
+        "bridges": [
+          [
+            0.1432,
+            0.3476,
+            0.1574,
+            0.1588,
+            0.193
+          ],
+          [
+            0.0838,
+            0.3198,
+            0.2701,
+            0.1049,
+            0.2215
+          ],
+          [
+            0.107,
+            0.2508,
+            0.1349,
+            0.1613,
+            0.3461
+          ]
+        ]
+      }
+    },
+    {
+      "arm": "R41_3_dynamic_order_program",
+      "kind": "dynamic_order_program",
+      "params_m": 19.62,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4423,
+      "ppl": 627.85,
+      "tok_s": 3885.3,
+      "peak_vram_mb": 5702.4,
+      "elapsed_s": 210.8,
+      "diag_l3": {
+        "s1_p": {
+          "quat": 0.4493,
+          "split_quat": 0.1974,
+          "weyl_dft": 0.1802,
+          "hermitian_phiq": 0.173
+        },
+        "s2_p": {
+          "quat": 0.3288,
+          "split_quat": 0.2873,
+          "weyl_dft": 0.1994,
+          "hermitian_phiq": 0.1844
+        },
+        "bridge_p": {
+          "I": 0.0559,
+          "J_cartan": 0.3487,
+          "F_dft": 0.0901,
+          "F_inv": 0.0621,
+          "W_wick": 0.4432
+        },
+        "ent1_ent2": [
+          0.7872,
+          0.8703
+        ],
+        "seq_alpha": 0.3678,
+        "top_programs": [
+          [
+            "quat->W_wick->quat",
+            0.276
+          ],
+          [
+            "quat->J_cartan->quat",
+            0.141
+          ],
+          [
+            "split_quat->W_wick->split_quat",
+            0.064
+          ]
+        ]
+      }
+    }
+  ]
+}

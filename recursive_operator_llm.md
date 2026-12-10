@@ -73,7 +73,7 @@ A possible endpoint is a learned operator graph or grammar: a small library of p
 
 ### 1.7 Connection to the prior operator-theory project
 
-The user previously developed an operator-theory program with Claude across three papers, with a particularly interesting result involving continuous operations between addition and exponentiation. The discussion suggested using that theory to parameterize the algebraic relationships among compressed neural operators.
+The author previously developed an operator-theory program across three papers, with a particularly interesting result involving continuous operations between addition and exponentiation. The proposal is to use that theory to parameterize the algebraic relationships among compressed neural operators.
 
 The equations discussed in chat are reproduced in Section 5 as working definitions. The original papers were not supplied or independently checked for this document; their exact definitions, domains, and theorem statements should be reconciled before a formal research write-up.
 

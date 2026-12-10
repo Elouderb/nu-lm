@@ -1,6 +1,6 @@
 """Generalized Geometric Ternary FFNs (Complex, Dual, Split-Complex / Hyperbolic, 0.70–0.79 BPW).
 
-Implements the exact algebraic hierarchy from `geometric_ternary_ffn_handoff.md`:
+Implements the exact algebraic hierarchy from `docs/design/geometric_ternary_ffn_handoff.md`:
 
   Algebra A_kappa = R[j] / (j^2 - kappa):
       (a + b j)(x + y j) = (a x + kappa b y) + (b x + a y) j

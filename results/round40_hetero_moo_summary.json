@@ -1,0 +1,96 @@
+{
+  "ref_quat": 6.4606,
+  "ref_weyl": 6.4442,
+  "ref_weyl_dft_lcsp3": 6.4246,
+  "arms": [
+    {
+      "arm": "R40_0_ctrl_homo_4quat",
+      "kind": "homo_4quat",
+      "params_m": 19.55,
+      "ffn_mb": 0.646,
+      "val_ce": 6.4388,
+      "ppl": 625.66,
+      "tok_s": 6197.8,
+      "peak_vram_mb": 3140.9,
+      "elapsed_s": 132.2,
+      "routing": {
+        "weights": {
+          "quat": 0.2521
+        },
+        "norm_entropy": 0.8496
+      }
+    },
+    {
+      "arm": "R40_1_hetero_4op_soft",
+      "kind": "hetero_4op_soft",
+      "params_m": 19.55,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4338,
+      "ppl": 622.54,
+      "tok_s": 6012.3,
+      "peak_vram_mb": 3737.3,
+      "elapsed_s": 136.3,
+      "routing": {
+        "weights": {
+          "quat": 0.2933,
+          "split_quat": 0.2868,
+          "weyl_dft": 0.2042,
+          "hermitian_phiq": 0.2157
+        },
+        "norm_entropy": 0.8374
+      }
+    },
+    {
+      "arm": "R40_2_hetero_4op_lcsp",
+      "kind": "hetero_4op_lcsp",
+      "params_m": 19.55,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4378,
+      "ppl": 625.03,
+      "tok_s": 4981.4,
+      "peak_vram_mb": 3622.9,
+      "elapsed_s": 164.5,
+      "routing": {
+        "weights": {
+          "quat": 0.2438,
+          "split_quat": 0.2833,
+          "weyl_dft": 0.1954,
+          "quat_lcsp2": 0.2775
+        },
+        "norm_entropy": 0.8518
+      }
+    },
+    {
+      "arm": "R40_3_hetero_4op_phiq_comp",
+      "kind": "hetero_4op_phiq_comp",
+      "params_m": 19.7,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4246,
+      "ppl": 616.83,
+      "tok_s": 5452.6,
+      "peak_vram_mb": 3906.0,
+      "elapsed_s": 150.2,
+      "routing": {
+        "weights": {
+          "quat": 0.1988,
+          "split_quat": 0.2022,
+          "weyl_dft": 0.2077,
+          "hermitian_phiq": 0.3913
+        },
+        "norm_entropy": 0.6823
+      }
+    },
+    {
+      "arm": "R40_4_hetero_depth_full",
+      "kind": "hetero_depth_full",
+      "params_m": 19.54,
+      "ffn_mb": 0.639,
+      "val_ce": 6.4568,
+      "ppl": 637.02,
+      "tok_s": 9625.2,
+      "peak_vram_mb": 3347.7,
+      "elapsed_s": 85.1,
+      "routing": {}
+    }
+  ]
+}

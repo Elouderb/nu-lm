@@ -1,6 +1,6 @@
 """Learned Commutator Signal Processing (LCSP & IC-LCSP) FFNs and Safe LC-GDA Memory Extension.
 
-Implements `learned_commutator_qnsp_handoff.md`:
+Implements `docs/design/learned_commutator_qnsp_handoff.md`:
   1. Exact 3rd-order closed-form Lie-series reduction on su(2) / imaginary quaternions (ONLY 1 exp_imag!):
        G = A + B + alpha*[A, B] + beta*[A, [A, B]] + gamma*[B, [A, B]]
        g = (1 + 4*beta*r + 4*gamma*q)*a + (1 - 4*beta*p - 4*gamma*r)*b + 2*alpha*(a x b)

@@ -24,7 +24,10 @@ import torch
 import torch.nn.functional as F
 
 from .compressed_attn import WeylMLAGQAMixer
+from .gauge_attention import PostTransformer120UQuadBlock, SteerableWeylMLAMixer
 from .gda import GDAMixer, compute_gda_step_operators, gda_recurrent_reference
+from .pfc_clique import AdjointGaugeEdge
+from .triton_v5_kernels import fused_bridge8_add_rmsnorm
 from .mixers import (
     CausalSDPAMixer,
     CausalSWASDPAMixer,
@@ -457,18 +460,20 @@ def _gda_step(mixer: GDAMixer, x: torch.Tensor, slot: Dict[str, torch.Tensor]) -
 
 
 def _weyl_mla_step(
-    mixer: WeylMLAGQAMixer,
+    mixer: WeylMLAGQAMixer | SteerableWeylMLAMixer,
     x: torch.Tensor,
     cos: torch.Tensor,
     sin: torch.Tensor,
     cos_full: torch.Tensor,
     sin_full: torch.Tensor,
     slot: Dict[str, torch.Tensor],
+    q_input: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
-    """4x KV-compressed Weyl-MLA cached attention: caches ONLY shared latent c_kv [B, T_kv, d_c]!"""
+    """4x KV-compressed Weyl-MLA cached attention (supports Steerable q_input!): caches ONLY c_kv [B, T_kv, d_c]!"""
     B, T, D = x.shape
     H, Hkv, hd = mixer.n_heads, mixer.n_kv_heads, mixer.head_dim
-    q = mixer.q_proj(x).view(B, T, H, hd).transpose(1, 2)
+    qx = x if q_input is None else q_input
+    q = mixer.q_proj(qx).view(B, T, H, hd).transpose(1, 2)
     c_kv = F.rms_norm(mixer.kv_down(x), (mixer.kv_latent_dim,))
 
     if "mla_c" in slot:
@@ -606,8 +611,8 @@ def _mres_csa_step(
     return mixer.out_proj(out.transpose(1, 2).contiguous().view(B, T, D))
 
 
-def _block_step(
-    blk: RONBlock,
+def _post120u_block_step(
+    blk: PostTransformer120UQuadBlock,
     h: torch.Tensor,
     cos: torch.Tensor,
     sin: torch.Tensor,
@@ -618,6 +623,91 @@ def _block_step(
     sin_full: Optional[torch.Tensor] = None,
     pos_start: int = 0,
 ) -> torch.Tensor:
+    """Exact stateful incremental inference step for RON-v5 `PostTransformer120UQuadBlock`!"""
+    v = min(visit_idx, blk.max_visits - 1)
+    D = blk.d_model
+    dt = h.dtype
+
+    if blk.engram_inj is not None and engram_raw is not None:
+        if blk.engram_visit_limit is None or visit_idx < blk.engram_visit_limit:
+            h = h + blk.engram_inj(h, engram_raw)
+
+    x = F.rms_norm(h, (D,))
+    probs = F.softmax((blk.stage_router(x) + blk.visit_bias[v].to(dt)).float(), dim=-1).to(dt)
+    w = probs * math.sqrt(5.0)
+
+    # 1. Phase-Space Weyl+DFT Broadcast
+    z_w = blk.e_weyl(x, visit_idx=visit_idx)
+    B_entry = blk.b_entry.get_B_dyn(x, visit_idx=visit_idx)
+    x_0 = fused_bridge8_add_rmsnorm(z_w, x, B_entry, blk.alphas[v, 0], adjoint=False)
+
+    # 2. Coupled Reciprocal Pair: Herm+PhiQ <--[Exact Adjoint (B_mf, B_mf^T) + SLN]--> Stateful Quad-Triad Mixer
+    f_1 = blk.e_herm(x_0, visit_idx=visit_idx)
+    B_mf, s_mf = blk.edge_mf.get_operator_and_sln(x, visit_idx=visit_idx)
+    sc_mf_adj = blk.alphas[v, 1].to(dt) * (2.0 * (1.0 - s_mf))
+    x_q = fused_bridge8_add_rmsnorm(f_1, x_0, B_mf, sc_mf_adj, adjoint=True)
+
+    m = blk.mixer
+    if isinstance(m, SteerableWeylMLAMixer):
+        m_1 = _weyl_mla_step(
+            m, x_0, cos, sin, cos_full if cos_full is not None else cos, sin_full if sin_full is not None else sin, slot, q_input=x_q
+        )
+    elif isinstance(m, KDAMixer):
+        m_1 = _kda_step(m, x_q, slot)
+    elif isinstance(m, GDAMixer):
+        m_1 = _gda_step(m, x_q, slot)
+    elif isinstance(m, MultiResSlidingConvCSA):
+        m_1 = _mres_csa_step(m, x_q, cos, sin, pos_start, slot)
+    else:
+        raise NotImplementedError(f"Stateful cache not implemented for RON-v5 mixer {type(m).__name__}")
+
+    m_alg = (2.0 * s_mf) * AdjointGaugeEdge.apply_fwd(m_1, B_mf)
+    B_hq, s_hq = blk.edge_hq.get_operator_and_sln(x, visit_idx=visit_idx)
+    z_q = blk.e_quat(
+        fused_bridge8_add_rmsnorm(
+            f_1, x + blk.alphas[v, 2].to(dt) * m_alg, B_hq, blk.alphas[v, 3].to(dt) * (2.0 * s_hq), adjoint=False
+        ),
+        visit_idx=visit_idx,
+    )
+    f_2 = blk.e_herm(
+        fused_bridge8_add_rmsnorm(
+            z_q, x + (0.5 * blk.alphas[v, 4].to(dt)) * m_alg, B_hq, blk.alphas[v, 4].to(dt) * (1.0 - s_hq), adjoint=True
+        ),
+        visit_idx=visit_idx,
+    )
+
+    # 3. Regulated Hyperbolic Split-Quaternion Readout
+    B_exit = blk.b_exit.get_B_dyn(x, visit_idx=visit_idx)
+    z_sq = blk.e_split(
+        fused_bridge8_add_rmsnorm(0.5 * (f_2 + z_q), x, B_exit, blk.alphas[v, 5], adjoint=False),
+        visit_idx=visit_idx,
+    )
+
+    # 4. Unified Construction A Phi_q Spatio-Temporal Composition
+    y = w[..., 0:1] * z_w
+    y = blk.comp_gates[0](y, w[..., 1:2] * m_1, visit_idx=visit_idx)
+    y = blk.comp_gates[1](y, w[..., 2:3] * f_2, visit_idx=visit_idx)
+    y = blk.comp_gates[2](y, w[..., 3:4] * z_q, visit_idx=visit_idx)
+    y = blk.comp_gates[3](y, w[..., 4:5] * z_sq, visit_idx=visit_idx)
+    return blk.out_res(h, y, visit_idx=visit_idx)
+
+
+def _block_step(
+    blk: RONBlock | PostTransformer120UQuadBlock,
+    h: torch.Tensor,
+    cos: torch.Tensor,
+    sin: torch.Tensor,
+    engram_raw: Optional[torch.Tensor],
+    visit_idx: int,
+    slot: Dict[str, torch.Tensor],
+    cos_full: Optional[torch.Tensor] = None,
+    sin_full: Optional[torch.Tensor] = None,
+    pos_start: int = 0,
+) -> torch.Tensor:
+    if isinstance(blk, PostTransformer120UQuadBlock):
+        return _post120u_block_step(
+            blk, h, cos, sin, engram_raw, visit_idx, slot, cos_full=cos_full, sin_full=sin_full, pos_start=pos_start
+        )
     if blk.engram_inj is not None and engram_raw is not None:
         if blk.engram_visit_limit is None or visit_idx < blk.engram_visit_limit:
             h = h + blk.engram_inj(h, engram_raw)

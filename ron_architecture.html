@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RON-v4 (ron_v4_quad12_1792) — Architecture Blueprint</title>
+<title>RON-v5 (ron_v5_post120u_1792) — Post-Transformer Architecture Blueprint</title>
 <style>
   :root {
     --bg: #0b0f19;
@@ -43,7 +43,7 @@
     line-height: 1.55;
     padding: 32px 20px 80px;
   }
-  .container { max-width: 1260px; margin: 0 auto; }
+  .container { max-width: 1280px; margin: 0 auto; }
 
   /* Header */
   header {
@@ -74,12 +74,12 @@
   .subtitle {
     color: var(--muted);
     margin-top: 8px;
-    max-width: 730px;
+    max-width: 750px;
     font-size: 14.5px;
   }
   .hero-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(115px, 1fr));
+    grid-template-columns: repeat(4, minmax(120px, 1fr));
     gap: 10px;
   }
   .stat-pill {
@@ -201,7 +201,7 @@
     border: 1px solid var(--border);
     background: var(--bg-card-2);
   }
-  .node-box.t-novel { border-color: var(--novel-bd); background: linear-gradient(135deg, rgba(192,132,252,0.12), var(--bg-card-2)); }
+  .node-box.t-novel { border-color: var(--novel-bd); background: linear-gradient(135deg, rgba(192,132,252,0.13), var(--bg-card-2)); }
   .node-box.t-combo { border-color: var(--combo-bd); background: linear-gradient(135deg, rgba(34,211,238,0.11), var(--bg-card-2)); }
   .node-box.t-recent { border-color: var(--recent-bd); background: linear-gradient(135deg, rgba(251,191,36,0.10), var(--bg-card-2)); }
   .node-box.t-common { border-color: var(--common-bd); }
@@ -217,21 +217,14 @@
   .node-desc { font-size: 12.5px; color: var(--muted); }
 
   /* Quad-Triad Grid */
-  .quad-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+  .quad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .triad-box {
     border: 1.5px dashed var(--novel-bd);
     border-radius: 14px;
     padding: 14px;
     background: rgba(192, 132, 252, 0.04);
   }
-  .triad-box.gda-triad {
-    border-color: var(--combo-bd);
-    background: rgba(34, 211, 238, 0.04);
-  }
+  .triad-box.gda-triad { border-color: var(--combo-bd); background: rgba(34, 211, 238, 0.04); }
   .triad-head {
     display: flex;
     justify-content: space-between;
@@ -242,11 +235,7 @@
   }
   .triad-title { font-size: 13.5px; font-weight: 750; color: #f3e8ff; }
   .triad-box.gda-triad .triad-title { color: #cffafe; }
-  .triad-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
+  .triad-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .layer-tile {
     border-radius: 10px;
     padding: 10px 8px;
@@ -254,12 +243,12 @@
     background: var(--bg-card);
     text-align: center;
   }
-  .layer-tile.gqa { border-color: var(--common-bd); background: rgba(148,163,184,0.08); }
+  .layer-tile.gqa { border-color: var(--combo-bd); background: rgba(34,211,238,0.09); }
   .layer-tile.kda { border-color: var(--recent-bd); background: rgba(251,191,36,0.08); }
   .layer-tile.gda { border-color: var(--novel-bd); background: rgba(192,132,252,0.10); }
-  .layer-tile.csa { border-color: var(--combo-bd); background: rgba(34,211,238,0.09); }
+  .layer-tile.csa { border-color: rgba(52,211,153,0.40); background: rgba(52,211,153,0.07); }
   .layer-idx { font-size: 10.5px; color: var(--muted); font-weight: 700; }
-  .layer-name { font-size: 12.5px; font-weight: 750; margin: 3px 0; }
+  .layer-name { font-size: 12px; font-weight: 750; margin: 3px 0; }
   .layer-sub { font-size: 10.5px; color: var(--muted); }
   .eng-tag {
     display: inline-block;
@@ -286,20 +275,40 @@
     font-size: 12px;
     font-weight: 700;
     color: var(--combo);
-    padding: 7px 12px;
+    padding: 8px 14px;
     border-radius: 8px;
     background: var(--combo-bg);
     border: 1px solid var(--combo-bd);
   }
 
-  /* Block Anatomy Diagram */
-  .anatomy-grid {
-    display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 18px;
-  }
+  /* Post-Transformer Block Diagram */
+  .anatomy-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 18px; }
   .step-flow { display: flex; flex-direction: column; gap: 10px; }
-  .flow-arrow { text-align: center; color: var(--dim); font-size: 13px; line-height: 1; }
+  .flow-arrow { text-align: center; color: var(--dim); font-size: 13px; line-height: 1; font-weight: 700; }
+  .coupled-box {
+    border: 1.5px solid var(--novel-bd);
+    border-radius: 14px;
+    padding: 13px;
+    background: linear-gradient(135deg, rgba(192,132,252,0.10), rgba(34,211,238,0.08));
+  }
+  .coupled-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .bridge-pill {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 750;
+    color: var(--combo);
+    background: rgba(11, 15, 25, 0.85);
+    border: 1px solid var(--combo-bd);
+    border-radius: 10px;
+    padding: 8px 10px;
+    line-height: 1.35;
+  }
   .formula {
     margin-top: 7px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -311,6 +320,29 @@
     border-radius: 8px;
     overflow-x: auto;
   }
+
+  /* 4-Algebra Quartet Grid */
+  .quartet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .alg-card {
+    background: var(--bg-card-2);
+    border: 1px solid var(--novel-bd);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .alg-card.c-cyan { border-color: var(--combo-bd); }
+  .alg-card.c-gold { border-color: var(--recent-bd); }
+  .alg-card.c-green { border-color: rgba(52,211,153,0.45); }
+  .alg-tag { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--combo); }
+  .alg-name { font-size: 14.5px; font-weight: 750; color: #fff; }
+  .alg-bpw { font-size: 11.5px; font-weight: 700; color: var(--green); font-family: ui-monospace, monospace; }
+  .alg-desc { font-size: 12px; color: var(--muted); }
 
   /* Memory Bar */
   .mem-compare { display: flex; flex-direction: column; gap: 13px; }
@@ -361,7 +393,7 @@
   /* Component Cards Grid */
   .cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(355px, 1fr));
     gap: 14px;
   }
   .comp-card {
@@ -399,8 +431,8 @@
   }
 
   /* Tables */
-  table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
-  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.1px; }
+  th, td { padding: 7.5px 9px; text-align: left; border-bottom: 1px solid var(--border); }
   th {
     font-size: 10.5px;
     text-transform: uppercase;
@@ -408,8 +440,8 @@
     color: var(--muted);
     background: rgba(15, 23, 42, 0.7);
   }
-  tr.win td { background: rgba(52, 211, 153, 0.09); font-weight: 650; }
-  tr.frontier td { background: rgba(192, 132, 252, 0.07); }
+  tr.win td { background: rgba(52, 211, 153, 0.12); font-weight: 700; }
+  tr.frontier td { background: rgba(192, 132, 252, 0.08); }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
   /* Roadmap */
@@ -440,15 +472,15 @@
     gap: 8px;
   }
 
-  @media (max-width: 980px) {
+  @media (max-width: 1020px) {
     .hero-stats { grid-template-columns: repeat(2, 1fr); }
-    .quad-grid { grid-template-columns: 1fr; }
-    .anatomy-grid { grid-template-columns: 1fr; }
-    .io-row { grid-template-columns: 1fr; }
+    .quad-grid, .anatomy-grid, .io-row { grid-template-columns: 1fr; }
+    .quartet-grid { grid-template-columns: 1fr 1fr; }
     .phase-grid { grid-template-columns: 1fr 1fr; }
+    .coupled-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 600px) {
-    .phase-grid { grid-template-columns: 1fr; }
+    .quartet-grid, .phase-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -458,32 +490,32 @@
   <!-- HEADER -->
   <header>
     <div>
-      <div class="eyebrow">Recursive Operator Network &middot; RON-v4 Flagship Blueprint (Rounds 1–38B Verified)</div>
-      <h1><code>ron_v4_quad12_1792</code> <span>Architecture</span></h1>
+      <div class="eyebrow">Recursive Operator Network &middot; RON-v5 Post-Transformer Flagship (Rounds 1–52 Verified)</div>
+      <h1><code>ron_v5_post120u_1792</code> <span>Architecture</span></h1>
       <p class="subtitle">
-        A 12-physical &rarr; 24-effective-layer <strong>Quad-Triad</strong> full-width language model combining alternating <strong>KDA &amp; Geometric Delta Attention (GDA)</strong>, <strong>Multi-Resolution Sliding-Conv CSA</strong>, <strong>Quaternion 0.396-BPW</strong> structured ternary FFNs (2&times; wider hidden dim at HALF the FFN bytes of BitNet), fused Triton <strong>&Phi;<sub>q</sub> Hyperoperation Residuals</strong>, optional <strong>Weyl-MLA</strong> (4&times; smaller GQA KV cache), Direct Engram memory, and Phase-3 BF16 Operator-MoLA v2.
+        A genuine <strong>Post-Transformer</strong> <code>12 &rarr; 24</code> looped Quad-Triad architecture that ditches the uncoupled <code>Attention &rarr; FFN</code> loop. Each unified <strong><code>120U</code> Fiber-Bundle Block</strong> couples our <strong>4-Algebra Sub-Bit Quartet</strong> (<code>Weyl+DFT</code>, <code>Hermitian+&Phi;<sub>q</sub></code>, <code>Quaternion SU(2)</code>, <code>Split-Quaternion SL(2,R)</code>) directly with <strong>Steerable Weyl-MLA / KDA / GDA / MultiResCSA</strong> through <strong>Primate-PFC Adjoint <code>(B, B<sup>T</sup>) + SLN</code> Intertwiners</strong> and fused Triton <strong>&Phi;<sub>q</sub></strong> &amp; algebraic kernels — beating both 8L and 24L BF16 Llamas across a full <code>30M</code>-token duel!
       </p>
     </div>
     <div class="hero-stats">
       <div class="stat-pill">
-        <div class="val">389.6M</div>
-        <div class="sub">619M nom. FFN</div>
-        <div class="lbl">Base Trainable</div>
+        <div class="val">84.45 PPL</div>
+        <div class="sub">Beats 8L (87.7) &amp; 24L (96.7)!</div>
+        <div class="lbl">30M-Tok Duel Winner</div>
       </div>
       <div class="stat-pill">
-        <div class="val">477.1 MB</div>
-        <div class="sub">29.6 MB FFN!</div>
-        <div class="lbl">Base Deployed</div>
+        <div class="val">495.5 MB</div>
+        <div class="sub">51.9 MB FFN (503.9M, 2&times; Asym)!</div>
+        <div class="lbl">d=1792 Deployed</div>
       </div>
       <div class="stat-pill">
         <div class="val">12 &rarr; 24</div>
-        <div class="sub">4&times;3 Quad-Triad</div>
-        <div class="lbl">Phys / Eff Layers</div>
+        <div class="sub">0.00e+00 R=2&rarr;4 Ready!</div>
+        <div class="lbl">Post-Trans Quad-Triad</div>
       </div>
       <div class="stat-pill">
-        <div class="val">4.18&times;</div>
-        <div class="sub">4&times; KV w/ MLA</div>
-        <div class="lbl">Smaller vs 24L Dense</div>
+        <div class="val">~28&times;</div>
+        <div class="sub">4&times; vs GQA (Weyl-MLA)</div>
+        <div class="lbl">KV Cache Cut vs MHA</div>
       </div>
     </div>
   </header>
@@ -502,7 +534,7 @@
 
   <!-- SECTION 1: MACRO EXECUTION TOPOLOGY -->
   <section>
-    <h2><span class="num">01</span> Macro Execution Flow — Quad-Triad Hybrid (4 Independent Triads &times;2 = 24 Effective Layers)</h2>
+    <h2><span class="num">01</span> Macro Execution Flow — Post-Transformer Quad-Triad (4 Looped Triads &times;2 = 24 Effective Layers)</h2>
     <div class="panel">
       <div class="macro-grid">
 
@@ -514,7 +546,7 @@
               <span class="badge b-common">Common</span>
             </div>
             <div class="node-desc">
-              <code>vocab = 49,152</code> (multiple of 64, uint16-safe, single-digit math, +43% denser Python) &rarr; <code>d_model = 1792</code> (BF16, 168.0 MB, tied with LM Head).
+              <code>vocab = 49,152</code> (GPU-aligned, uint16-safe, single-digit math, +43% denser Python) &rarr; <code>d_model = 1792</code> (BF16, 168.0 MB, tied with LM Head).
             </div>
           </div>
 
@@ -524,7 +556,7 @@
               <span class="badge b-combo">Unique Combo</span>
             </div>
             <div class="node-desc">
-              Deterministic O(1) 2-gram + 3-gram hash table (<code>262,144 &times; 64</code>, 4 heads/order, 32.0 MB) &rarr; shared <code>64 &rarr; 1792</code> projection &rarr; scalar O(d) context gates on all 6 even blocks <code>[0, 2, 4, 6, 8, 10]</code> (<strong>-0.0301 nats</strong> lift!).
+              Deterministic O(1) 2-gram + 3-gram hash table (<code>262,144 &times; 64</code>, 32.0 MB) &rarr; shared <code>64 &rarr; 1792</code> projection &rarr; scalar context gates on even blocks <code>[0, 2, 4, 6, 8, 10]</code>. Offloads raw lexical memorization so sub-bit algebras stay pure compute.
             </div>
           </div>
         </div>
@@ -535,209 +567,267 @@
           <!-- Triad 0 (KDA) -->
           <div class="triad-box tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 0 (KDA) &mdash; Blocks 0..2 Executed &times;2 (6 Eff. Layers)</span>
-              <span class="badge b-novel">Quad-Triad Loop</span>
+              <span class="triad-title">TRIAD 0 (KDA) &mdash; Post-Trans Blocks 0..2 &times;2 (6 Eff.)</span>
+              <span class="badge b-novel">Unified 120U</span>
             </div>
             <div class="triad-strip">
-              <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-tile gqa tier-item" data-tier="novel">
                 <div class="layer-idx">Block 0</div>
-                <div class="layer-name">GQA / Weyl-MLA</div>
-                <div class="layer-sub">28Q/4KV (or d<sub>c</sub>=128)</div>
+                <div class="layer-name">Steerable Weyl-MLA</div>
+                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
               <div class="layer-tile kda tier-item" data-tier="recent">
                 <div class="layer-idx">Block 1</div>
-                <div class="layer-name">Full-Width KDA</div>
-                <div class="layer-sub">Delta Rule WY</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
               </div>
               <div class="layer-tile csa tier-item" data-tier="combo">
                 <div class="layer-idx">Block 2</div>
-                <div class="layer-name">MultiRes CSA</div>
-                <div class="layer-sub">W=16 + s=(8,16)</div>
+                <div class="layer-name">Coupled MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
             </div>
             <div class="loop-note">
               <span>&#x21BA; <code>[0 &rarr; 1 &rarr; 2]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>Fast associative KDA memory</span>
+              <span>Visit-conditioned bridges &amp; scales</span>
             </div>
           </div>
 
           <!-- Triad 1 (GDA) -->
           <div class="triad-box gda-triad tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 1 (GDA) &mdash; Blocks 3..5 Executed &times;2 (6 Eff. Layers)</span>
+              <span class="triad-title">TRIAD 1 (GDA) &mdash; Post-Trans Blocks 3..5 &times;2 (6 Eff.)</span>
               <span class="badge b-novel">Non-Commutative ODE</span>
             </div>
             <div class="triad-strip">
-              <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-tile gqa tier-item" data-tier="novel">
                 <div class="layer-idx">Block 3</div>
-                <div class="layer-name">GQA / Weyl-MLA</div>
-                <div class="layer-sub">28Q/4KV (or d<sub>c</sub>=128)</div>
+                <div class="layer-name">Steerable Weyl-MLA</div>
+                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
               </div>
               <div class="layer-tile gda tier-item" data-tier="novel">
                 <div class="layer-idx">Block 4</div>
-                <div class="layer-name">Full-Width GDA</div>
-                <div class="layer-sub">SO(2) Matrix-Exp</div>
+                <div class="layer-name">Coupled GDA</div>
+                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
               <div class="layer-tile csa tier-item" data-tier="combo">
                 <div class="layer-idx">Block 5</div>
-                <div class="layer-name">MultiRes CSA</div>
-                <div class="layer-sub">W=16 + s=(8,16)</div>
+                <div class="layer-name">Coupled MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
               </div>
             </div>
             <div class="loop-note">
               <span>&#x21BA; <code>[3 &rarr; 4 &rarr; 5]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>Geometric Givens state tracking</span>
+              <span>Geometric Van Loan state tracking</span>
             </div>
           </div>
 
           <!-- Triad 2 (KDA) -->
           <div class="triad-box tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 2 (KDA) &mdash; Blocks 6..8 Executed &times;2 (6 Eff. Layers)</span>
-              <span class="badge b-novel">Quad-Triad Loop</span>
+              <span class="triad-title">TRIAD 2 (KDA) &mdash; Post-Trans Blocks 6..8 &times;2 (6 Eff.)</span>
+              <span class="badge b-novel">Unified 120U</span>
             </div>
             <div class="triad-strip">
-              <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-tile gqa tier-item" data-tier="novel">
                 <div class="layer-idx">Block 6</div>
-                <div class="layer-name">GQA / Weyl-MLA</div>
-                <div class="layer-sub">28Q/4KV (or d<sub>c</sub>=128)</div>
+                <div class="layer-name">Steerable Weyl-MLA</div>
+                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
               <div class="layer-tile kda tier-item" data-tier="recent">
                 <div class="layer-idx">Block 7</div>
-                <div class="layer-name">Full-Width KDA</div>
-                <div class="layer-sub">Delta Rule WY</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
               </div>
               <div class="layer-tile csa tier-item" data-tier="combo">
                 <div class="layer-idx">Block 8</div>
-                <div class="layer-name">MultiRes CSA</div>
-                <div class="layer-sub">W=16 + s=(8,16)</div>
+                <div class="layer-name">Coupled MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
             </div>
             <div class="loop-note">
               <span>&#x21BA; <code>[6 &rarr; 7 &rarr; 8]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>Per-visit Quat &amp; &Phi;<sub>q</sub> scales</span>
+              <span>L6 Bridge: W<sub>wick</sub>=58.8%, I=1.6%!</span>
             </div>
           </div>
 
           <!-- Triad 3 (GDA) -->
           <div class="triad-box gda-triad tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 3 (GDA) &mdash; Blocks 9..11 Executed &times;2 (6 Eff. Layers)</span>
+              <span class="triad-title">TRIAD 3 (GDA) &mdash; Post-Trans Blocks 9..11 &times;2 (6 Eff.)</span>
               <span class="badge b-novel">Non-Commutative ODE</span>
             </div>
             <div class="triad-strip">
-              <div class="layer-tile gqa tier-item" data-tier="common">
+              <div class="layer-tile gqa tier-item" data-tier="novel">
                 <div class="layer-idx">Block 9</div>
-                <div class="layer-name">GQA / Weyl-MLA</div>
-                <div class="layer-sub">28Q/4KV (or d<sub>c</sub>=128)</div>
+                <div class="layer-name">Steerable Weyl-MLA</div>
+                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
               </div>
               <div class="layer-tile gda tier-item" data-tier="novel">
                 <div class="layer-idx">Block 10</div>
-                <div class="layer-name">Full-Width GDA</div>
-                <div class="layer-sub">SO(2) Matrix-Exp</div>
+                <div class="layer-name">Coupled GDA</div>
+                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
               <div class="layer-tile csa tier-item" data-tier="combo">
                 <div class="layer-idx">Block 11</div>
-                <div class="layer-name">MultiRes CSA</div>
-                <div class="layer-sub">W=16 + s=(8,16)</div>
+                <div class="layer-name">Coupled MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
               </div>
             </div>
             <div class="loop-note">
               <span>&#x21BA; <code>[9 &rarr; 10 &rarr; 11]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>Exact <code>0.00e+00</code> causal per pass</span>
+              <span>Exact <code>0.00e+00</code> causal &middot; CUDA Graph</span>
             </div>
           </div>
 
         </div>
 
         <div class="seam-banner tier-item" data-tier="novel">
-          Zero Channel Splitting &middot; Effective 24-Layer Mix: <strong>8 Exact GQA (or Weyl-MLA) + 4 KDA + 4 GDA + 8 MultiResSlidingConvCSA</strong> &middot; Alternating KDA/GDA beats homogeneous SJ-GDA (-0.0174 nats &amp; 1.6&times; faster!)
+          Post-Transformer Unified Coupling &middot; NO Separate <code>Attn &rarr; FFN</code> Loop &middot; Each Visit Executes Its Own Dynamic Algebraic Program via <code>visit_bias[v]</code>!
         </div>
 
         <!-- Output -->
         <div class="node-box t-common tier-item" data-tier="common" style="text-align:center;">
           <span class="node-title">Final RMSNorm &rarr; Tied LM Head &rarr; Logits <code>[B, T, 49152]</code></span>
           <span class="badge b-common" style="margin-left:10px;">Common</span>
-          <span class="node-desc" style="display:block; margin-top:4px;">Built-in test-time compute knob: <code>R=1</code> runs fast 12-layer mode; <code>R=2</code> runs full 24-layer reasoning mode (<strong>-0.091 nats</strong> R1&rarr;R2 gain); zero-shock <code>R=2&rarr;4</code> expansion ready for Phase 3.</span>
+          <span class="node-desc" style="display:block; margin-top:4px;">Built-in adaptive test-time compute: <code>R=1</code> (12L) already scores <strong><code>5.6221</code></strong> (beating RON-v3's 24L <code>R2=5.6469</code>!); <code>R=2</code> (24L, 2.0&times; Asymmetric FFN) hits <strong><code>5.5443</code> (<code>255.78</code> PPL)</strong>; zero-shock <code>R=2 &rarr; R=4</code> expansion ready for Phase-3 reasoning!</span>
         </div>
 
       </div>
     </div>
   </section>
 
-  <!-- SECTION 2: INSIDE A SINGLE BLOCK + MEMORY BUDGET + ABLATIONS -->
+  <!-- SECTION 2: THE 4-ALGEBRA QUARTET (COMPLETE CLASSIFICATION) -->
   <section>
-    <h2><span class="num">02</span> Inside a Single <code>RONBlock</code>, Deployed Footprint &amp; Ablation Proof</h2>
+    <h2><span class="num">02</span> The Irreducible 4-Algebra Quartet — Quantum Phase-Space + 3 Real Forms of SL(2, C)</h2>
+    <div class="panel">
+      <div class="quartet-grid">
+        <div class="alg-card c-cyan tier-item" data-tier="novel">
+          <div class="alg-tag">Stage 1 &middot; Phase-Space Entry</div>
+          <div class="alg-name">Heisenberg-Weyl + Block-DFT</div>
+          <div class="alg-bpw">0.1981 BPW &middot; 2&times; Width</div>
+          <div class="alg-desc">Finite Weyl-Heisenberg $H_4$ shift/clock operators ($W_{a,b} = X^a Z^b$) + zero-param Rung-3 dual-domain Block-DFT gating. Exits via <code>F<sub>dft</sub>/F<sub>inv</sub></code>.</div>
+        </div>
+        <div class="alg-card tier-item" data-tier="novel">
+          <div class="alg-tag">Stage 2A &middot; Cartan Complement</div>
+          <div class="alg-name">Hermitian Pauli + &Phi;<sub>q</sub></div>
+          <div class="alg-bpw">0.3962 BPW &middot; Triton Gate</div>
+          <div class="alg-desc">Realified $\{I, \sigma_x, \sigma_y, \sigma_z\}$ — ALL 4 matrices real-symmetric ($M=M^T$, real eigenvalues $\pm 1$, Clifford anticommutation) + fused add&harr;mul &Phi;<sub>q</sub> gate. Steers Sequence Mixer queries via <code>B<sub>mf</sub><sup>T</sup></code>!</div>
+        </div>
+        <div class="alg-card c-gold tier-item" data-tier="novel">
+          <div class="alg-tag">Stage 2B &middot; Compact Elliptic</div>
+          <div class="alg-name">Hamilton Quaternion SU(2)</div>
+          <div class="alg-bpw">0.3962 BPW &middot; 4&times;4 Perm</div>
+          <div class="alg-desc">Division algebra $\mathbb{H}$ ($i^2=j^2=k^2=-1$, 1 sym + 3 skew) performing norm-preserving 4D orthogonal rotations on mixer-coupled states via <code>J<sub>cartan</sub></code> &amp; <code>W<sub>wick</sub></code>.</div>
+        </div>
+        <div class="alg-card c-green tier-item" data-tier="novel">
+          <div class="alg-tag">Stage 3 &middot; Hyperbolic Readout</div>
+          <div class="alg-name">Split-Quaternion SL(2, R)</div>
+          <div class="alg-bpw">0.3962 BPW &middot; M<sub>2</sub>(R)</div>
+          <div class="alg-desc">Lorentzian twin $\mathbb{H}' \cong M_2(\mathbb{R})$ ($i^2=-1, j^2=k^2=+1$) providing indefinite-metric hyperbolic boosts &amp; contrast readout (~30.9% final composition share!).</div>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:14px;">
+        Canonical O(8) Intertwiner Basis at Every Clash Boundary:  { I,  J_cartan (Herm&harr;Quat),  F_dft,  F_inv (Phase&harr;Real),  W_wick (Elliptic&harr;Hyperbolic) }  &middot;  FP64 Orthogonality: 9.18e-17
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: INSIDE A SINGLE POST-TRANSFORMER 120U BLOCK + MEMORY + ABLATIONS -->
+  <section>
+    <h2><span class="num">03</span> Inside a Single <code>PostTransformer120UQuadBlock</code>, Footprint &amp; Rounds 24–49 Ladder</h2>
     <div class="anatomy-grid">
 
-      <!-- Block Pipeline -->
+      <!-- Unified Post-Transformer Block Diagram -->
       <div class="panel">
         <div class="step-flow">
           <div class="node-box t-combo tier-item" data-tier="combo">
             <div class="node-head">
-              <span class="node-title">1. Lean Context-Gated Engram Injection (Even Blocks Only)</span>
+              <span class="node-title">0. Lean Context-Gated Engram Injection (Even Blocks) + Pre-Norm</span>
               <span class="badge b-combo">Unique Combo</span>
             </div>
-            <div class="node-desc"><code>h = h + EngramGate(h, engram_raw)</code> &mdash; O(d) scalar context gate injects 2-gram + 3-gram lexical memory conditioned on hidden state, freeing the algebraic FFN for pure compositional reasoning.</div>
+            <div class="node-desc"><code>h = h + EngramGate(h, engram_raw)</code> &rarr; <code>x = RMSNorm(h)</code>.</div>
           </div>
 
           <div class="flow-arrow">&darr;</div>
 
           <div class="node-box t-novel tier-item" data-tier="novel">
             <div class="node-head">
-              <span class="node-title">2. Full-Width Sequence Mixer (Pre-Norm RMSNorm, Zero Split)</span>
-              <span class="badge b-novel">Quad-Triad Mix</span>
-            </div>
-            <div class="node-desc">
-              <strong>Pos 0 (Blocks 0, 3, 6, 9):</strong> Full Causal GQA (<code>28Q/4KV</code>) or <strong>Weyl-MLA</strong> (<code>d<sub>c</sub>=128</code> shared KV latent &rarr; <strong>4&times; smaller KV cache</strong> + <code>0.198</code>-BPW Weyl K/V up-projections; beat full GQA by <code>-0.0189</code> nats in R38B!).<br/>
-              <strong>Pos 1 (Blocks 1, 7):</strong> Full-width <strong>KDA</strong> (chunk-parallel WY Gated Delta Rule, <code>k=4</code> causal conv).<br/>
-              <strong>Pos 1 (Blocks 4, 10):</strong> Full-width <strong>GDA</strong> (non-commutative $SO(2)$ Givens rotation + pure-GPU Paterson-Stockmeyer matrix exp, <code>1.19e-06</code> ODE parity, CUDA-Graphable).<br/>
-              <strong>Pos 2 (Blocks 2, 5, 8, 11):</strong> <strong>MultiResSlidingConvCSA</strong> (exact <code>W=16</code> sliding window + causal strided-conv summary pyramid <code>s=(8, 16)</code>).
-            </div>
-          </div>
-
-          <div class="flow-arrow">&darr;</div>
-
-          <div class="node-box t-novel tier-item" data-tier="novel">
-            <div class="node-head">
-              <span class="node-title">3. Fused Triton Construction A (&Phi;<sub>q</sub>) Hyperoperation Residual</span>
+              <span class="node-title">1. Phase-Space Broadcast: Weyl+DFT &rarr; Fused Triton 8&times;8 Bridge</span>
               <span class="badge b-novel">Entirely Novel</span>
             </div>
             <div class="node-desc">
-              Exact log-deformed signed residual with <code>1/&radic;(2&middot;L_eff) = 0.1443</code> depth init and per-visit + rank-64 token-dynamic <code>q(h) &isin; (0.03, 0.97)</code>. All 4 Halley inverse solves run in ONE register-resident Triton pass (<code>13.78&times;</code> faster, <code>26.6&times;</code> less VRAM).
+              <code>z<sub>w</sub> = Weyl+DFT(x)</code> &rarr; <code>x<sub>0</sub> = FusedBridge8RMSNorm(z<sub>w</sub>, x, B<sub>entry</sub>, &alpha;<sub>0</sub>)</code>.
             </div>
-            <div class="formula">h' = h + [ ln(u &oplus;_q p+) - ln(u &oplus;_q 1) ] - [ ln(v &oplus;_q p-) - ln(v &oplus;_q 1) ],  u-v = h, p+-p- = &gamma;[v]&Delta;</div>
+          </div>
+
+          <div class="flow-arrow">&darr;</div>
+
+          <!-- Reciprocal 120U Spatio-Temporal Coupled Core -->
+          <div class="coupled-box tier-item" data-tier="novel">
+            <div class="node-head">
+              <span class="node-title" style="color:#f3e8ff;">2. Primate-PFC <code>120U</code> Coupled Pair: Sequence Mixer ⇄ Algebraic Core</span>
+              <span class="badge b-novel">Post-Transformer Core</span>
+            </div>
+            <div class="node-desc" style="margin-bottom:6px;">
+              Inspired by cross-species connectome duality (<code>SLN(u&rarr;v) + SLN(v&rarr;u) == 1.0055</code> in Macaque PFC): instead of waiting for Attention to finish, <strong><code>Herm+&Phi;<sub>q</sub></code> steers WHAT the Sequence Mixer attends to</strong>, and the Mixer transports context straight back via the exact adjoint!
+            </div>
+            <div class="coupled-grid">
+              <div class="node-box t-novel" style="padding:10px;">
+                <div class="node-title" style="font-size:13px;">Algebraic Core</div>
+                <div class="node-desc" style="font-size:11.5px;">
+                  1. <code>f<sub>1</sub> = Herm+&Phi;<sub>q</sub>(x<sub>0</sub>)</code><br/>
+                  3. <code>z<sub>q</sub> = Quat(m<sub>alg</sub> + B<sub>hq</sub> f<sub>1</sub>)</code><br/>
+                  4. <code>f<sub>2</sub> = Herm+&Phi;<sub>q</sub>(m<sub>alg</sub> + B<sub>hq</sub><sup>T</sup> z<sub>q</sub>)</code>
+                </div>
+              </div>
+              <div class="bridge-pill">
+                Exact Adjoint<br/>
+                <code>&larr; 2(1-s) B<sub>mf</sub><sup>T</sup></code><br/>
+                <span style="color:var(--green); font-size:10px;">70–76% Q-steer!</span><br/>
+                <code>2s B<sub>mf</sub> &rarr;</code><br/>
+                <span style="color:var(--muted); font-size:10px;">J<sub>cartan</sub>=40%</span>
+              </div>
+              <div class="node-box t-combo" style="padding:10px;">
+                <div class="node-title" style="font-size:13px;">Quad-Triad Mixer</div>
+                <div class="node-desc" style="font-size:11.5px;">
+                  2. <code>x<sub>q</sub> = Bridge8(f<sub>1</sub>, x<sub>0</sub>, B<sub>mf</sub><sup>T</sup>)</code><br/>
+                  <code>m<sub>1</sub> = Mixer(x<sub>0</sub>, q_in=x<sub>q</sub>)</code><br/>
+                  <em>(Steerable Weyl-MLA / KDA / GDA / MRes-CSA)</em>
+                </div>
+              </div>
+            </div>
+            <div class="formula">Layer-6 Live Diagnostics: edge_mf I=9.0%, J_cartan=39.8%, F_dft/F_inv=42.9% | edge_hq I=1.6%, W_wick=58.8%, J_cartan=21.2%!</div>
           </div>
 
           <div class="flow-arrow">&darr;</div>
 
           <div class="node-box t-novel tier-item" data-tier="novel">
             <div class="node-head">
-              <span class="node-title">4. Quaternion 0.396-BPW Ternary FFN (+ Frontier Weyl &amp; MoLA v2)</span>
+              <span class="node-title">3. Regulated Hyperbolic Readout: Split-Quaternion SL(2, R)</span>
               <span class="badge b-novel">Entirely Novel</span>
             </div>
             <div class="node-desc">
-              <strong>Champion FFN:</strong> Hamilton <code>4&times;4</code> division-algebra structured ternary SwiGLU (<code>1792 &rarr; 9600 &rarr; 1792</code>, <strong><code>0.3962 BPW</code></strong>, <strong><code>29.6 MB</code></strong> total for all 12 FFNs — <strong>2&times; wider</strong> than BitNet at <strong>half the bytes</strong>, beating BitNet by <code>-0.0301</code> nats!). Per-visit <code>[2, D/4]</code> group scales.<br/>
-              <span style="color:var(--combo);"><strong>Ultra-Compact Frontier:</strong></span> <code>Weyl N=8, K=16</code> (<strong><code>0.0991 BPW</code></strong>, <code>1.22 MB</code> @ <code>d=512</code> / <code>~14.8 MB</code> @ <code>d=1792</code>) already beats BitNet at <strong>4&times; smaller FFN</strong>! Dual-contraction <code>w_down</code> cuts activation VRAM <code>10.5&times;–21&times;</code>.<br/>
-              <strong style="color:var(--novel);">Phase 3 Upgrade:</strong> Zero-shock (<code>0.00e+00</code>) frozen-base <strong>BF16 Operator-MoLA v2</strong> (8&times; rank-64 Lie-Shift &Phi;<sub>q</sub> experts + <code>H_256</code> Fredkin-Reversible Triadic Logic Router).
+              <code>z<sub>sq</sub> = SplitQuat(FusedBridge8RMSNorm(0.5*(f<sub>2</sub> + z<sub>q</sub>), x, B<sub>exit</sub>, &alpha;<sub>5</sub>))</code> — closes the biological <code>120U</code> motif (<code>A &harr; B &rarr; C</code>).
             </div>
-            <div class="formula">W_block(o,i) = w_r&middot;1 + w_i&middot;i + w_j&middot;j + w_k&middot;k,  w_* &isin; {-1, 0, +1}  &rArr;  4&times;log2(3)/16 = 0.39624 BPW</div>
           </div>
 
           <div class="flow-arrow">&darr;</div>
 
           <div class="node-box t-novel tier-item" data-tier="novel">
             <div class="node-head">
-              <span class="node-title">5. Second Fused Triton (&Phi;<sub>q</sub>) Hyperoperation Residual</span>
-              <span class="badge b-novel">Entirely Novel</span>
+              <span class="node-title">4. Unified 5-Stream Triton &Phi;<sub>q</sub> Spatio-Temporal Fold + Block Residual</span>
+              <span class="badge b-novel">Fused Triton</span>
             </div>
-            <div class="node-desc">Closes the block with exact <code>0.00e+00</code> identity at &Delta;=0, adaptive self-normalizing damping at q&rarr;0, and log-compressed gating at q&rarr;1.</div>
+            <div class="node-desc">
+              Per-token + per-visit soft router weights all 5 streams <code>[z<sub>w</sub>, m<sub>1</sub>, f<sub>2</sub>, z<sub>q</sub>, z<sub>sq</sub>]</code> (L6 entropy <code>0.693</code>) and folds them through fused Triton Construction A <code>&Phi;<sub>q</sub></code> gates back into <code>h</code> in ONE unified residual!
+            </div>
           </div>
         </div>
       </div>
@@ -745,43 +835,30 @@
       <!-- Memory Footprint & Controlled Ablations -->
       <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="panel">
-          <h3 style="font-size:15px; margin-bottom:14px;">Exact Deployed Footprint (Same <code>d=1792</code>, <code>vocab=49,152</code>, 24 Eff. Layers)</h3>
+          <h3 style="font-size:15px; margin-bottom:14px;">Deployed Footprint (Same <code>d=1792</code>, <code>vocab=49,152</code>, 24 Eff. Layers)</h3>
           <div class="mem-compare">
             <div>
               <div class="bar-label-row">
-                <span>RON-v4 Base (<code>Quad-Triad + Quat h=9600</code>)</span>
-                <span style="color:var(--green);">477.1 MB (4.18&times; smaller)</span>
+                <span><strong>RON-v5 Post-Trans <code>120U + 2.0&times; Asym</code> (<code>503.9M</code>)</strong></span>
+                <span style="color:var(--green);">495.5 MB (4.03&times; smaller!)</span>
               </div>
               <div class="stacked-bar">
                 <div class="seg seg-emb" style="width:8.4%;" title="Tied Embeddings 168.0 MB">168</div>
-                <div class="seg seg-mix" style="width:12.4%;" title="12 Mixers + 24 PhiQ Res 247.2 MB">247</div>
-                <div class="seg seg-ffn" style="width:1.5%;" title="12 Quat 0.396-BPW FFNs 29.6 MB"></div>
+                <div class="seg seg-mix" style="width:12.2%;" title="12 Steerable Mixers + Bridges + Unified PhiQ 243.3 MB">243</div>
+                <div class="seg seg-ffn" style="width:2.6%;" title="12x 2.0x Asymmetric 4-Algebra Quartet FFNs 51.92 MB">52</div>
                 <div class="seg seg-eng" style="width:1.6%;" title="Engram 32.3 MB"></div>
               </div>
             </div>
 
             <div>
               <div class="bar-label-row">
-                <span>RON-v4 + <code>Weyl-MLA</code> (<code>d<sub>c</sub>=128</code>, 4&times; GQA KV cut)</span>
-                <span style="color:var(--combo);">471.9 MB (4.23&times; smaller)</span>
+                <span>RON-v5 + Phase-3 BF16 Operator-MoLA v2</span>
+                <span style="color:var(--novel);">~537 MB (3.72&times; smaller)</span>
               </div>
               <div class="stacked-bar">
                 <div class="seg seg-emb" style="width:8.4%;">168</div>
-                <div class="seg seg-mix" style="width:12.1%;" title="Mixers w/ Weyl-MLA + PhiQ Res 242.0 MB">242</div>
-                <div class="seg seg-ffn" style="width:1.5%;"></div>
-                <div class="seg seg-eng" style="width:1.6%;"></div>
-              </div>
-            </div>
-
-            <div>
-              <div class="bar-label-row">
-                <span>RON-v4 + Phase-3 BF16 Operator-MoLA v2</span>
-                <span style="color:var(--novel);">~519 MB (3.85&times; smaller)</span>
-              </div>
-              <div class="stacked-bar">
-                <div class="seg seg-emb" style="width:8.4%;">168</div>
-                <div class="seg seg-mix" style="width:12.4%;">247</div>
-                <div class="seg seg-ffn" style="width:1.5%;"></div>
+                <div class="seg seg-mix" style="width:12.2%;">243</div>
+                <div class="seg seg-ffn" style="width:2.6%;">52</div>
                 <div class="seg seg-eng" style="width:1.6%;"></div>
                 <div class="seg seg-mola" style="width:2.1%;" title="BF16 MoLA v2 +42 MB"></div>
               </div>
@@ -802,18 +879,18 @@
 
             <div>
               <div class="bar-label-row">
-                <span>Equivalent 24L Dense BF16 Transformer (<code>d=1792</code>)</span>
+                <span>Equivalent 24L Dense BF16 Llama (<code>d=1792</code>)</span>
                 <span style="color:var(--muted);">1,996.3 MB (2.00 GB)</span>
               </div>
               <div class="stacked-bar">
-                <div class="seg seg-dense" style="width:100%;">1,996.3 MB (Embeddings + 24 Dense Mixers + 24 Dense FFNs)</div>
+                <div class="seg seg-dense" style="width:100%;">1,996.3 MB (Embeddings + 24 Dense Mixers + 24 Dense FFNs = 1.25 GB FFN!)</div>
               </div>
             </div>
 
             <div class="mem-legend">
               <span><i class="swatch seg-emb"></i>Tied Emb (168 MB)</span>
-              <span><i class="swatch seg-mix"></i>12 Mixers + &Phi;<sub>q</sub> Res (247 MB)</span>
-              <span><i class="swatch seg-ffn"></i>12 Quat FFNs (<strong>29.6 MB!</strong>)</span>
+              <span><i class="swatch seg-mix"></i>Mixers + Bridges + &Phi;<sub>q</sub> (243.3 MB)</span>
+              <span><i class="swatch seg-ffn"></i>4-Alg Quartet 2&times; Asym (<strong>51.92 MB!</strong>)</span>
               <span><i class="swatch seg-eng"></i>Engram (32.3 MB)</span>
               <span><i class="swatch seg-mola"></i>BF16 MoLA (+42 MB)</span>
             </div>
@@ -821,64 +898,120 @@
         </div>
 
         <div class="panel">
-          <h3 style="font-size:15px; margin-bottom:10px;">Controlled <code>d=512, 12&rarr;24</code> Ablation Ladder (Rounds 24–38B, <code>Det65k</code>)</h3>
+          <h3 style="font-size:15px; margin-bottom:10px;">Round 50: <code>30.00M</code>-Token Head-to-Head Duel vs. Barebones BF16 Llamas (<code>SmolLM2</code>, <code>Det65k</code>)</h3>
           <table>
             <thead>
-              <tr><th>Model / Ablation (All 800 steps, 3.28M tok)</th><th>Params / FFN</th><th>Det65k CE</th><th>Key Finding</th></tr>
+              <tr><th>Model (Exact Non-Overlapping Single Pass)</th><th>Params / FFN</th><th>3.3M</th><th>10M</th><th>20M</th><th>30M CE (PPL)</th></tr>
             </thead>
             <tbody>
-              <tr>
-                <td>R24 RON-v3 Champion (<code>Twin-6</code>, BitNet <code>1.585</code>)</td>
-                <td class="mono">65.5M / 4.88M</td>
-                <td class="mono">5.6469</td>
-                <td>Prior flagship (283.4 PPL)</td>
-              </tr>
-              <tr>
-                <td>R34 2&times;2 Ctrl (<code>Quad-Triad</code>, BitNet <code>1.585</code>)</td>
-                <td class="mono">63.7M / 4.94M</td>
-                <td class="mono">5.6239</td>
-                <td><strong>-0.0230</strong> from Quad-Triad alone</td>
-              </tr>
-              <tr>
-                <td>R33C Homogeneous <code>4&times; SJ-GDA</code> (Quat <code>0.396</code>)</td>
-                <td class="mono">52.4M / 2.45M</td>
-                <td class="mono">5.6112</td>
-                <td>Alternating KDA/GDA wins &amp; 1.6&times; faster</td>
-              </tr>
-              <tr class="frontier">
-                <td>R38B-3 <code>Weyl N=8</code> (<strong><code>0.099-BPW</code></strong>, <code>h=5376</code>)</td>
-                <td class="mono"><strong>45.0M / 1.22M</strong></td>
-                <td class="mono">5.6105</td>
-                <td>Beats BitNet at <strong>4&times; smaller FFN!</strong></td>
-              </tr>
-              <tr>
-                <td>R38B-1 <code>Weyl N=4</code> (<code>0.198-BPW</code>, <code>h=5376</code>)</td>
-                <td class="mono">51.3M / 2.44M</td>
-                <td class="mono">5.6065</td>
-                <td>-0.0404 vs R24 (3,198 tok/s, 830 MB)</td>
-              </tr>
-              <tr class="frontier">
-                <td>R38B-4 <code>Weyl+DFT+LCSP3</code> + <strong><code>Weyl-MLA</code></strong></td>
-                <td class="mono">50.9M / 2.44M</td>
-                <td class="mono"><strong>5.6018</strong></td>
-                <td><strong>-0.0189 vs full GQA</strong> (R38B-2 5.6207) + 4&times; KV!</td>
-              </tr>
-              <tr class="frontier">
-                <td><strong>R39-1 <code>Quad-Triad + Quat 0.396 + Weyl-MLA</code></strong></td>
-                <td class="mono"><strong>50.9M / 2.45M</strong></td>
-                <td class="mono"><strong>5.5973</strong></td>
-                <td><strong>4,009 tok/s (+4% faster)</strong> &middot; <strong>4&times; KV cut</strong> (+0.0035)</td>
-              </tr>
               <tr class="win">
-                <td><strong>R31 ALL-TIME #1: <code>Quad-Triad</code> + <code>Quat 0.396</code></strong></td>
-                <td class="mono"><strong>51.3M / 2.45M</strong></td>
-                <td class="mono"><strong>5.5938</strong></td>
-                <td><strong>-0.0531 vs R24 (268.8 PPL)</strong> &middot; 3,856 tok/s!</td>
+                <td><strong>🏆 RON-v5 Post-Trans <code>120U</code> (<code>12&rarr;24</code>)</strong></td>
+                <td class="mono"><strong>51.5M / 2.48M</strong></td>
+                <td class="mono"><strong>5.5106</strong></td>
+                <td class="mono"><strong>4.9524</strong></td>
+                <td class="mono"><strong>4.5852</strong></td>
+                <td class="mono"><strong>4.4362 (84.45)</strong></td>
+              </tr>
+              <tr>
+                <td>Barebones BF16 Llama (<code>L=8</code>, iso-param)</td>
+                <td class="mono">49.6M / 34.50M</td>
+                <td class="mono">5.7981</td>
+                <td class="mono">5.1533</td>
+                <td class="mono">4.6757</td>
+                <td class="mono">4.4734 (87.65)</td>
+              </tr>
+              <tr>
+                <td>Barebones BF16 Llama (<code>L=24</code>, <strong>2&times; params, 40&times; FFN</strong>)</td>
+                <td class="mono">96.0M / 99.00M</td>
+                <td class="mono">5.9762</td>
+                <td class="mono">5.2872</td>
+                <td class="mono">4.7824</td>
+                <td class="mono">4.5715 (96.69)</td>
               </tr>
             </tbody>
           </table>
           <div style="font-size:11.5px; color:var(--muted); margin-top:8px;">
-            Locked verdict (Rounds 31–39): Plain <code>coord_silu</code> on <code>Quaternion 0.396-BPW</code> dominates at <code>d=512, 12&rarr;24</code> (<code>LCSP2/3</code> won at shallow <code>d=256, 6L</code> but trailed by <code>+0.014–0.046</code> at <code>24</code> effective layers where <code>GDA</code> + <code>&Phi;<sub>q</sub></code> already provide deep geometric mixing). <code>Weyl-MLA</code> matches full GQA within <code>+0.0035</code> while running faster and slashing GQA KV cache <code>4&times;</code>!
+            <strong>R50B Zero-Shock <code>R=2&rarr;4</code> Expansion (<code>0.00e+00</code> disruption):</strong> After <code>1.02M</code> fresh tokens, beat matched <code>R=2</code> control at every step with strictly monotonic depth scaling: <strong><code>R1=4.8465 &rarr; R2=4.4320 &rarr; R3=4.4314 &rarr; R4=4.4311 (84.02 PPL!)</code></strong>. Visit-2 loop gain grew <code>6.3&times;</code> from <code>3.3M</code> (<code>-0.065</code>) to <code>30M</code> (<code>-0.409</code> nats)!
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="font-size:15px; margin-bottom:10px;">Controlled <code>d=512, 12&rarr;24</code> Ablation Ladder (Rounds 24–49, <code>Det65k</code>)</h3>
+          <table>
+            <thead>
+              <tr><th>Model / Ablation (All 800 steps, 3.28M tok)</th><th>Params / FFN</th><th>Det65k CE</th><th>PPL / Key Finding</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>R24 RON-v3 (<code>Twin-6</code>, BitNet <code>1.585</code>)</td>
+                <td class="mono">65.5M / 4.88M</td>
+                <td class="mono">5.6469</td>
+                <td>283.4 PPL (prior flagship)</td>
+              </tr>
+              <tr>
+                <td>R34 Ctrl (<code>Quad-Triad</code>, BitNet <code>1.585</code>)</td>
+                <td class="mono">63.7M / 4.94M</td>
+                <td class="mono">5.6239</td>
+                <td>277.0 (-0.0230 Quad-Triad)</td>
+              </tr>
+              <tr>
+                <td>R38B-3 <code>Weyl N=8</code> (<strong><code>0.099-BPW</code></strong>)</td>
+                <td class="mono"><strong>45.0M / 1.22M</strong></td>
+                <td class="mono">5.6105</td>
+                <td>273.3 (beats BitNet @ 1/4 FFN)</td>
+              </tr>
+              <tr>
+                <td>R39-1 <code>RON-v4 Quat 0.396 + Weyl-MLA</code></td>
+                <td class="mono">50.9M / 2.45M</td>
+                <td class="mono">5.5973</td>
+                <td>269.7 (4&times; KV cut, 4,009 tok/s)</td>
+              </tr>
+              <tr>
+                <td>R31 <code>RON-v4 Quat 0.396 + BF16 GQA</code></td>
+                <td class="mono">51.3M / 2.45M</td>
+                <td class="mono">5.5938</td>
+                <td>268.8 (monolithic Quat #1)</td>
+              </tr>
+              <tr>
+                <td>R42-1 <code>4&times; Quat + &Phi;<sub>q</sub></code> (Homo Ctrl)</td>
+                <td class="mono">51.6M / 2.51M</td>
+                <td class="mono">5.5859</td>
+                <td>266.6 (matched homogeneous ctrl)</td>
+              </tr>
+              <tr>
+                <td>R49-1 <code>120U Spatial FFN + Weyl-MLA</code></td>
+                <td class="mono">51.7M / 2.50M</td>
+                <td class="mono">5.5758</td>
+                <td>264.0 (FFN-only reciprocal loop)</td>
+              </tr>
+              <tr>
+                <td>R49-2 <code>Temporal Motif Cascade + MLA</code></td>
+                <td class="mono">51.7M / 2.50M</td>
+                <td class="mono">5.5748</td>
+                <td>263.7 (I1-FFL D<sub>&tau;</sub>/I<sub>&lambda;</sub> bridges)</td>
+              </tr>
+              <tr class="frontier">
+                <td>R42-2 <code>Seq-Bridge 4-Algebra + MLA</code></td>
+                <td class="mono">51.6M / 2.50M</td>
+                <td class="mono"><strong>5.5705</strong></td>
+                <td><strong>262.6</strong> (-0.0154 vs 4&times; Quat!)</td>
+              </tr>
+              <tr class="frontier">
+                <td>R49-3 <code>RON-v5 Post-Trans 120U (1.0&times;)</code></td>
+                <td class="mono">51.5M / 2.48M</td>
+                <td class="mono"><strong>5.5642</strong></td>
+                <td>260.9 (-0.0827 vs v3 &middot; 3,314 tok/s)</td>
+              </tr>
+              <tr class="win">
+                <td><strong>🏆 R52-2 <code>RON-v5 120U + 2.0&times; Asym FFN</code></strong></td>
+                <td class="mono"><strong>60.8M / 4.30M</strong></td>
+                <td class="mono"><strong>5.5443</strong></td>
+                <td><strong>255.8 PPL!</strong> (-0.0199 vs 1.0&times; &middot; -0.1026 vs v3!)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:8px;">
+            Fused Triton RON-v5 Kernel Suite (<code>ron/triton_v5_kernels.py</code>, <code>ron/triton_gda_kernels.py</code>, <code>ron/triton_weyl_kernels.py</code>, <code>ron/triton_res_kernel.py</code>): <code>fused_gda_vanloan3x3</code> (<strong><code>219.5&times;</code></strong> faster Van Loan exp + single-TRSM hoisted-backward <code>C=32</code> GDA &amp; <code>C=64</code> KDA), 2D-tiled <code>fused_weyl8_prep/out</code> + <code>fused_dft4_dual_swiglu</code> (<code>0.0e+00–7.2e-07</code>), <code>fused_alg4_prep/out</code> (<code>0.0e+00–4.8e-07</code>), <code>fused_herm_phiq_gate</code> (<code>1.4e-06</code>), hybrid Triton+1-GEMM <code>fused_bridge8_add_rmsnorm</code> (<strong><code>3.23&times;</code></strong> faster bwd, <code>4.8e-07</code>), fused-logits <code>PhiQHyperopResidual</code> (<code>4.8e-07</code>), and zero-bwd <code>fused_ternary_ste</code> (<code>2.4e-07</code>) — <strong><code>3,314+ tok/s</code> on <code>1.0&times;</code> FFN &amp; <code>2,953 tok/s</code> on promoted <code>2.0&times;</code> Asymmetric FFN (<code>1.45&times;</code> faster than unfused <code>1.0&times;</code> R49-3! + Flash GQA <code>expand_kv</code> <code>9.66&times;</code> SDPA fix at <code>d=1792, T=2048</code>), <code>0.00e+00</code> causality, CUDA-Graph safe!</strong>
           </div>
         </div>
       </div>
@@ -886,79 +1019,79 @@
     </div>
   </section>
 
-  <!-- SECTION 3: COMPLETE COMPONENT TAXONOMY -->
+  <!-- SECTION 4: COMPLETE COMPONENT TAXONOMY -->
   <section>
-    <h2><span class="num">03</span> Complete Component Breakdown by Novelty Tier</h2>
+    <h2><span class="num">04</span> Complete Component Breakdown by Novelty Tier</h2>
     <div class="cards-grid">
 
       <!-- ENTIRELY NOVEL -->
       <div class="comp-card t-novel tier-item" data-tier="novel">
         <div class="comp-top">
-          <div class="comp-title">Quad-Triad Alternating KDA/GDA/MultiResCSA Looping</div>
+          <div class="comp-title">Post-Transformer Unified <code>120U</code> Spatio-Temporal Block</div>
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Replaces Twin-6 channel-split blocks with 4 full-width looped triads (<code>[GQA &rarr; KDA/GDA &rarr; MultiResCSA] &times; 2</code>), explicitly alternating fast associative KDA (Triads 0, 2) with non-commutative geometric GDA (Triads 1, 3). Proved super-additive synergy with Quaternion FFNs in our completed 2&times;2 (R31 + R34).
+          Eliminates the traditional uncoupled <code>Attention &rarr; FFN</code> Transformer loop. Couples Sequence Mixing directly with the 4-Algebra Quartet inside a biological <code>120U</code> reciprocal motif (<code>Herm+&Phi;<sub>q</sub> ⇄ Mixer &rarr; Quat &rarr; Split-Quat</code>) via exact adjoint bridge pairs <code>(B<sub>mf</sub>, B<sub>mf</sub><sup>T</sup>) + SLN</code>, beating every FFN-only variant by <code>-0.0063</code> to <code>-0.0116</code> nats with fewer params!
         </div>
         <div class="comp-meta">
-          <span class="proof">-0.0531 nats vs R24 &middot; 12.5M fewer params</span>
-          <span class="code-ref">ron/model.py</span>
+          <span class="proof">5.5443 CE (255.8 PPL) &middot; R1=5.6221</span>
+          <span class="code-ref">ron/gauge_attention.py</span>
         </div>
       </div>
 
       <div class="comp-card t-novel tier-item" data-tier="novel">
         <div class="comp-top">
-          <div class="comp-title">Geometric Delta Attention (GDA) — Pure-GPU Matrix-Exp</div>
+          <div class="comp-title">Bridged 4-Algebra Quartet + Canonical O(8) Intertwiners</div>
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Extends linear DeltaNet with non-commutative $SO(2)/SU(2)$ Givens rotations in chunk-parallel Block-WY form, giving exact group-valued state tracking (<code>100%</code> var reassignment &amp; protected recall). Replaced <code>linalg.matrix_exp</code> with pure-GPU Paterson-Stockmeyer degree-7 + $s=6$ squaring for full CUDA Graph capture (<code>3.9&times;</code> speedup).
+          Composes Quantum Phase-Space (<code>Weyl+DFT</code>, <code>0.198 BPW</code>) with all 3 Cartan real forms of $\mathrm{SL}(2,\mathbb{C})$ (<code>Hermitian+&Phi;<sub>q</sub></code>, <code>Quaternion SU(2)</code>, <code>Split-Quaternion SL(2,R)</code>, <code>0.396 BPW</code>) inside ONE iso-MB budget (<code>2.48 MB</code> @ d=512). Dynamic <code>8&times;8</code> orthogonal bridges (<code>{I, J<sub>cartan</sub>, F<sub>dft</sub>, F<sub>inv</sub>, W<sub>wick</sub>}</code>) crush Identity down to <code>1.6%–9.0%</code>!
         </div>
         <div class="comp-meta">
-          <span class="proof">1.19e-06 ODE parity &middot; CUDA Graph OK</span>
-          <span class="code-ref">ron/gda.py · ron/fc_gda.py</span>
+          <span class="proof">-0.0217 vs homo 4&times; Quat &middot; 9.18e-17 orth</span>
+          <span class="code-ref">ron/hetero_moe.py · ron/dynamic_bridge.py</span>
         </div>
       </div>
 
       <div class="comp-card t-novel tier-item" data-tier="novel">
         <div class="comp-top">
-          <div class="comp-title">Quaternion (0.396) &amp; Finite Heisenberg Weyl (0.198 / 0.099) FFNs</div>
+          <div class="comp-title">RON-v5 Fused Triton Algebraic &amp; Gauge Kernel Suite</div>
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Replaces scalar BitNet ternary weights with algebraic block operators: Hamilton <code>4&times;4</code> Quaternions (<code>0.3962 BPW</code>, <code>d=512</code> #1 at <code>5.5938</code>) and Finite Heisenberg Weyl <code>N=4/8</code> dictionaries (<code>0.198 / 0.099 BPW</code>, beating BitNet at <code>1.22 MB</code> FFN). Zero dense matrix expansion + optimal dual-contraction <code>w_down</code> (<code>10.5&times;–21&times;</code> less VRAM).
+          Register-resident Triton kernels fusing: (1) <code>RMSNorm + in_scale + 4&times;4 signed-perm</code> basis prep &amp; <code>w_down</code> output fold (0 multiplies, 0 HBM permutes), (2) fused <code>w_gate_up</code> projections, (3) 12-op <code>Hermitian+&Phi;<sub>q</sub></code> inner gate, (4) streaming <code>8&times;8</code> Bridge + Add + <code>RMSNorm</code>, and (5) 4-root Halley <code>&Phi;<sub>q</sub></code> residual!
         </div>
         <div class="comp-meta">
-          <span class="proof">29.6 MB FFN @ d=1792 &middot; 6.66e-16 FP64</span>
-          <span class="code-ref">ron/complex_ffn.py · ron/heisenberg.py</span>
+          <span class="proof">0.0e+00–1.4e-06 parity &middot; CUDA Graph OK</span>
+          <span class="code-ref">ron/triton_v5_kernels.py · triton_gda_kernels.py · triton_weyl_kernels.py · triton_res_kernel.py</span>
         </div>
       </div>
 
       <div class="comp-card t-novel tier-item" data-tier="novel">
         <div class="comp-top">
-          <div class="comp-title">Weyl-Compressed Multi-Head Latent Attention (Weyl-MLA)</div>
+          <div class="comp-title">Steerable Weyl-MLA (4&times; GQA / 28&times; MHA KV Cache Cut)</div>
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Compresses each token's K and V into ONE RMS-normalized shared bottleneck latent <code>c_t</code> (<strong>4&times; smaller KV cache</strong> than GQA), then expands K &amp; V via ultra-tiny <code>0.198</code>-BPW Weyl <code>N=4, K=8</code> ternary up-projections while keeping Q and O in BF16. Beat full BF16 GQA by <code>-0.0189</code> nats at <code>d=512, 12&rarr;24</code>!
+          Compresses K and V into ONE shared RMS-normalized bottleneck latent <code>c<sub>t</sub></code> expanded via <code>0.198</code>-BPW Weyl <code>N=4, K=8</code> up-projections, upgraded in RON-v5 with decoupled external <code>q_input</code> steering so <code>Herm+&Phi;<sub>q</sub></code> directly modulates retrieval queries via <code>B<sub>mf</sub><sup>T</sup></code>!
         </div>
         <div class="comp-meta">
-          <span class="proof">-0.0189 nats vs GQA &middot; 4&times; KV cut</span>
-          <span class="code-ref">ron/compressed_attn.py</span>
+          <span class="proof">4&times; GQA KV cut &middot; 70–76% Q-steering</span>
+          <span class="code-ref">ron/compressed_attn.py · ron/gauge_attention.py</span>
         </div>
       </div>
 
       <div class="comp-card t-novel tier-item" data-tier="novel">
         <div class="comp-top">
-          <div class="comp-title">Construction A (&Phi;<sub>q</sub>) Hyperoperation Residual (Triton)</div>
+          <div class="comp-title">Quad-Triad Alternating KDA / Pure-GPU GDA / MRes-CSA</div>
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Replaces fixed additive residuals with a continuous Construction A generator <code>&Phi;_q(x) = (1-q)x + q ln(x)</code> over an exact signed split (<code>u - v = h</code>). Exact <code>0.00e+00</code> identity at <code>&Delta;=0</code>, per-visit &amp; rank-64 token-dynamic <code>q(h)</code>, fused into a single register-resident Triton kernel.
+          4 independent looped triads (<code>12 &rarr; 24</code> effective layers) alternating fast associative <code>KDA</code> (Triads 0, 2) with non-commutative <code>GDA</code> (exact Van Loan $4\times 4$ matrix-exp in chunk-parallel Block-WY using pure-GPU Paterson-Stockmeyer squaring, <code>1.19e-06</code> ODE parity) and full-width <code>MultiResSlidingConvCSA</code>.
         </div>
         <div class="comp-meta">
-          <span class="proof">-0.318 nats vs Sigmoid &middot; 13.78&times; Triton</span>
-          <span class="code-ref">ron/triton_res_kernel.py</span>
+          <span class="proof">1.19e-06 ODE parity &middot; R=1/2&rarr;4 adaptive</span>
+          <span class="code-ref">ron/gda.py · ron/model.py</span>
         </div>
       </div>
 
@@ -968,7 +1101,7 @@
           <span class="badge b-novel">Entirely Novel</span>
         </div>
         <div class="comp-body">
-          Zero-disruption (<code>0.00e+00</code>) post-training wrapper over frozen algebraic FFNs: 8 rank-64 continuous BF16 Lie-Shift experts composed via 2nd-order &Phi;<sub>q</sub>, routed by a Fredkin-reversible 3-input Boolean logic circuit with block-<code>H_256</code> Hadamard mixing + zero-shock loop expansion (<code>R=2 &rarr; R=4</code>).
+          Zero-disruption (<code>0.00e+00</code>) post-training wrapper over frozen sub-bit algebraic cores: 8 rank-64 continuous BF16 Lie-Shift experts composed via 2nd-order &Phi;<sub>q</sub>, routed by a Fredkin-reversible 3-input Boolean logic circuit with block-<code>H_256</code> Hadamard mixing + zero-shock loop expansion (<code>R=2 &rarr; R=4</code>).
         </div>
         <div class="comp-meta">
           <span class="proof">+42 MB &middot; Fredkin saves -0.119 nats</span>
@@ -979,57 +1112,43 @@
       <!-- UNIQUE COMBINATION -->
       <div class="comp-card t-combo tier-item" data-tier="combo">
         <div class="comp-top">
-          <div class="comp-title">Multi-Resolution Sliding-Conv CSA (<code>MultiResSlidingConvCSA</code>)</div>
+          <div class="comp-title">Cross-Species Connectome Duality (<code>120U</code> + Primate <code>SLN</code>)</div>
           <span class="badge b-combo">Unique Combination</span>
         </div>
         <div class="comp-body">
-          Clean, fast replacement for Mamba3&rarr;CSA: combines an exact <code>W=16</code> local sliding attention window with a multi-scale causal strided-convolution KV summary pyramid (<code>strides=(8, 16)</code>), giving smooth multi-horizon context access in full width with zero channel splitting.
+          Extracted directly from authentic <em>C. elegans</em> (Varshney 2011) and Macaque PFC (Markov 2014) connectomes: hyper-enriched reciprocal motifs (<code>120U</code>, <code>z=+35.1</code>) and exact cortical laminar adjoint duality (<code>mean(SLN(u&rarr;v)+SLN(v&rarr;u)) = 1.0055</code>) translated into algebraic <code>(B, B<sup>T</sup>) + (s, 1-s)</code> bridge edges.
         </div>
         <div class="comp-meta">
-          <span class="proof">0.00e+00 causal &middot; 8 eff. layers</span>
-          <span class="code-ref">ron/rog_primitives.py</span>
+          <span class="proof">z=+35.1 / +49.2 &middot; SLN sum=1.0055</span>
+          <span class="code-ref">connectome/ · ron/pfc_clique.py</span>
         </div>
       </div>
 
       <div class="comp-card t-combo tier-item" data-tier="combo">
         <div class="comp-top">
-          <div class="comp-title">Direct Engram Offloading + Sub-Bit Algebraic FFN Synergy</div>
+          <div class="comp-title">Direct Engram Offloading + Sub-Bit Algebraic Compute Synergy</div>
           <span class="badge b-combo">Unique Combination</span>
         </div>
         <div class="comp-body">
-          Offloads high-entropy static 2-gram + 3-gram lexical memorization into a 32.3 MB O(1) hash store with lean O(d) scalar gates on even layers <code>[0,2,4,6,8,10]</code>, allowing <code>0.396</code>-BPW Quaternion and <code>0.099</code>-BPW Weyl FFNs to outperform full BitNet (<code>1.585</code>-BPW) by wide margins.
+          Offloads high-entropy static 2-gram + 3-gram lexical memorization into a 32.3 MB O(1) hash store with lean O(d) scalar gates on even layers <code>[0,2,4,6,8,10]</code>, allowing <code>0.317</code>-BPW 4-Algebra Quartet FFNs to crush <code>1.585</code>-BPW BitNet by <code>-0.0827</code> nats!
         </div>
         <div class="comp-meta">
-          <span class="proof">-0.0301 nats lift on Quat FFN</span>
+          <span class="proof">-0.0301 nats lift &middot; O(1) lookup</span>
           <span class="code-ref">ron/engram.py</span>
         </div>
       </div>
 
       <div class="comp-card t-combo tier-item" data-tier="combo">
         <div class="comp-top">
-          <div class="comp-title">Learned Commutator Signal Processing (LCSP) + Dual-Domain DFT</div>
+          <div class="comp-title">Multi-Resolution Sliding-Conv CSA &amp; Hybrid Inference Cache</div>
           <span class="badge b-combo">Unique Combination</span>
         </div>
         <div class="comp-body">
-          1-exponential BCH Lie-algebraic gating <code>exp(A + B + &alpha;[A,B] + ...)</code> over quaternionic hidden quads, paired with zero-extra-param Rung-3 Block-DFT conjugation (<code>F&dagger; nonlin(F &middot;)</code>). Hit all-time <code>d=256</code> #1 (<code>6.4246</code>, <code>-0.0360</code> vs Quat); <code>LCSP2</code> cuts VRAM &amp; matches 2-exp SJ-QnSP in 1 exp.
+          Pairs exact <code>W=16</code> local sliding attention with a multi-scale causal strided-conv KV pyramid (<code>strides=(8, 16)</code>) and a unified per-(layer, visit) incremental cache coordinating O(1) KDA/GDA matrix states, 4&times;-compressed Weyl-MLA latents, and Engram buffers.
         </div>
         <div class="comp-meta">
-          <span class="proof">SO(3) cov 6.66e-16 &middot; Triton fusion next</span>
-          <span class="code-ref">ron/lcsp.py · ron/heisenberg.py</span>
-        </div>
-      </div>
-
-      <div class="comp-card t-combo tier-item" data-tier="combo">
-        <div class="comp-top">
-          <div class="comp-title">Per-(Layer, Visit) Unified Hybrid Inference Cache</div>
-          <span class="badge b-combo">Unique Combination</span>
-        </div>
-        <div class="comp-body">
-          Coordinates O(1) KDA delta states, O(1) GDA rotational states, MultiResCSA sliding-window + strided pyramid buffers, 7:1 GQA (or 4&times; compressed Weyl-MLA latent) KV slots, and 2-token Engram history across looped passes (<code>v=0, v=1</code>) for chat and batched GRPO rollouts.
-        </div>
-        <div class="comp-meta">
-          <span class="proof">O(1) memory on 1/2 of layers</span>
-          <span class="code-ref">ron/cache.py · generate.py</span>
+          <span class="proof">0.00e+00 causal &middot; 1.28e-05 cache parity</span>
+          <span class="code-ref">ron/rog_primitives.py · ron/cache.py</span>
         </div>
       </div>
 
@@ -1050,60 +1169,46 @@
 
       <div class="comp-card t-recent tier-item" data-tier="recent">
         <div class="comp-top">
-          <div class="comp-title">Direct Multi-Hash Engram Tables + WSD + Verifiable GRPO</div>
+          <div class="comp-title">WSD Open-Ended Pretraining &amp; Verifiable Critic-Free GRPO</div>
           <span class="badge b-recent">Recent &middot; 2024–26</span>
         </div>
         <div class="comp-body">
-          DeepSeek-style deterministic n-gram lookup tables, Warmup-Stable-Decay (WSD) open-ended pretraining (enabling our $75 15B canary gate &rarr; seamless 100B resume), and DeepSeek-R1 critic-free GRPO with Schulman k3 KL and programmatic math / Python / tool-call verifiers.
+          Warmup-Stable-Decay (WSD) schedule enabling our $75 15B canary gate &rarr; seamless 100B resume, followed by DeepSeek-R1 critic-free GRPO with Schulman k3 KL and deterministic symbolic math / Python / JSON tool verifiers.
         </div>
         <div class="comp-meta">
           <span class="proof">Zero reward-model hacking</span>
-          <span class="code-ref">ron/engram.py · rl_grpo.py</span>
+          <span class="code-ref">train.py · rl_grpo.py</span>
         </div>
       </div>
 
       <!-- COMMON FOUNDATIONS -->
       <div class="comp-card t-common tier-item" data-tier="common">
         <div class="comp-top">
-          <div class="comp-title">Grouped-Query Attention (7:1 GQA) &amp; ABF-RoPE</div>
+          <div class="comp-title">7:1 GQA / ABF-RoPE, RMSNorm, SmolLM2 BPE &amp; PyTorch DDP</div>
           <span class="badge b-common">Common</span>
         </div>
         <div class="comp-body">
-          Standard causal Flash/Memory-Efficient SDPA with <code>28</code> query heads sharing <code>4</code> KV heads (<code>head_dim=64</code>, 7&times; KV reduction, or 28&times; total KV reduction with Weyl-MLA) and Rotary Positional Embeddings (<code>base=10k &rarr; 500k</code> for 8K context).
-        </div>
-        <div class="comp-meta">
-          <span class="proof">8 effective exact-attention passes</span>
-          <span class="code-ref">ron/mixers.py</span>
-        </div>
-      </div>
-
-      <div class="comp-card t-common tier-item" data-tier="common">
-        <div class="comp-top">
-          <div class="comp-title">Pre-Norm RMSNorm, SwiGLU, SmolLM2 BPE &amp; PyTorch DDP</div>
-          <span class="badge b-common">Common</span>
-        </div>
-        <div class="comp-body">
-          Standard Pre-LN <code>RMSNorm</code>, <code>SwiGLU</code> FFN gating, tied <code>SmolLM2</code> Rust BPE embeddings (<code>49,152</code> vocab), fused AdamW, BF16 autocast, multi-shard uint16 memmaps, CUDA Graph capture (single GPU), and <code>torchrun</code> DDP (8&times; H100).
+          Standard Flash/Memory-Efficient SDPA with Rotary Positional Embeddings (<code>base=10k &rarr; 500k</code> for 8K context), Pre-LN <code>RMSNorm</code>, tied <code>SmolLM2</code> Rust BPE (<code>49,152</code> vocab), fused AdamW, BF16 autocast, CUDA Graphs, and <code>torchrun</code> DDP on 8&times; H100.
         </div>
         <div class="comp-meta">
           <span class="proof">Battle-tested training backbone</span>
-          <span class="code-ref">train.py · ron/tokenizer.py</span>
+          <span class="code-ref">ron/mixers.py · ron/tokenizer.py</span>
         </div>
       </div>
 
     </div>
   </section>
 
-  <!-- SECTION 4: 5-PHASE TRAINING PIPELINE -->
+  <!-- SECTION 5: 5-PHASE TRAINING PIPELINE -->
   <section>
-    <h2><span class="num">04</span> 5-Phase 100B Training &amp; Post-Training Pipeline (8&times; H100 SXM5)</h2>
+    <h2><span class="num">05</span> 5-Phase 100B Training &amp; Post-Training Pipeline (8&times; H100 SXM5)</h2>
     <div class="panel">
       <div class="phase-grid">
         <div class="phase-card tier-item" data-tier="recent">
           <div class="phase-num">Phase 1 &middot; WSD Flat</div>
           <div class="phase-name">Curated Pretrain</div>
           <div class="phase-tok">80B tok @ 2K ctx</div>
-          <div class="phase-desc">30% Pre-1931 Books (Common Pile), 10% Wikipedia, 25% Docs+Code, 20% arXiv+FineMath, 15% StackExchange/Modern. Starts with <strong>$75 15B Canary</strong>.</div>
+          <div class="phase-desc">30% Pre-1931 Books, 10% Wikipedia, 25% Docs+Code, 20% arXiv+FineMath, 15% StackExchange/Modern. Starts with <strong>$75 15B Canary</strong> after our 30M BF16 Llama duel.</div>
         </div>
         <div class="phase-card tier-item" data-tier="common">
           <div class="phase-num">Phase 2 &middot; WSD Decay</div>
@@ -1113,9 +1218,9 @@
         </div>
         <div class="phase-card tier-item" data-tier="novel">
           <div class="phase-num">Phase 3 &middot; Frozen Base</div>
-          <div class="phase-name">BF16 Operator-MoLA</div>
+          <div class="phase-name">BF16 MoLA + R=2&rarr;4</div>
           <div class="phase-tok">10B tok @ 4K ctx</div>
-          <div class="phase-desc">Freeze 389.6M RON-v4 base (<code>0.00e+00</code> wrap), train ~22M continuous BF16 rank-64 Lie-Shift experts + <code>H_256</code> Triadic Logic Router (+ optional <code>R=2&rarr;4</code> loop expansion).</div>
+          <div class="phase-desc">Freeze ~387M RON-v5 base (<code>0.00e+00</code> wrap), train ~22M BF16 Lie-Shift experts + <code>H_256</code> Fredkin Triadic Router + zero-shock <code>R=2&rarr;4</code> visit-conditioned bridge expansion!</div>
         </div>
         <div class="phase-card tier-item" data-tier="common">
           <div class="phase-num">Phase 4 &middot; Masked CE</div>
@@ -1134,7 +1239,7 @@
   </section>
 
   <footer>
-    <span>Repository: <code>https://github.com/Elouderb/nu-lm</code> &middot; Flagship: <code>ron_v4_quad12_1792</code> (<code>477.1 MB</code> / <code>29.6 MB</code> FFN) &middot; Verified through Round 38B</span>
+    <span>Flagship: <code>ron_v5_post120u_1792</code> (<code>503.93M</code> / <code>495.51 MB</code> / <code>51.92 MB</code> 2.0&times; Asym 4-Alg FFN / <code>4&times;</code> GQA KV cut) &middot; Verified through Round 52 (<code>5.5443</code> / <code>255.78</code> PPL @ 3.28M tok; <code>4.4362</code> / <code>84.45</code> PPL @ 30M tok!)</span>
     <span>Click any tier pill in the top bar to isolate Novel vs. Unique Combo vs. Recent vs. Common components</span>
   </footer>
 

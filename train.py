@@ -1065,8 +1065,8 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             ffn_op="quat_0396",
             ffn_mult=5.25,  # h = 2688 (2x BitNet width, 2.45 MB FFN total)
             mixer_type="ron_v4_quad",
-            kda_chunk_size=32,
-            gda_chunk_size=16,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
             gda_shared_rot_plane=True,
             mres_local_w=16,
             mres_strides=(8, 16),
@@ -1090,8 +1090,8 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             ffn_mult=5.25,  # h = 2688 (2.45 MB FFN)
             mixer_type="ron_v4_quad_mla",
             mla_kv_latent_dim=64,  # 4x smaller GQA KV cache (4,009 tok/s, 5.5973 CE)
-            kda_chunk_size=32,
-            gda_chunk_size=16,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
             gda_shared_rot_plane=True,
             mres_local_w=16,
             mres_strides=(8, 16),
@@ -1114,8 +1114,8 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             ffn_op="quat_0396",
             ffn_mult=5.3572,  # h = 9600 (2x BitNet width, ONLY 29.6 MB FFN -> 477.1 MB total deployed!)
             mixer_type="ron_v4_quad",
-            kda_chunk_size=32,
-            gda_chunk_size=16,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
             gda_shared_rot_plane=True,
             mres_local_w=16,
             mres_strides=(8, 16),
@@ -1148,6 +1148,68 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             engram_tensorized=False,
             engram_dim=64,
             engram_table_size=262144,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=64,
+        ),
+        # =========================================================================
+        # RON-v5 Post-Transformer Flagship Production Presets (Rounds 40–52 Verified):
+        # Unified Primate-PFC `120U` Spatio-Temporal Coupled Quad-Triad Block
+        # (`Weyl+DFT -> [Herm+PhiQ <-> Steerable Weyl-MLA/KDA/GDA/CSA -> Quat] -> Split-Quat`)
+        # + Round 52 2.0x Asymmetric FFN (2x Weyl/Quat/Split, 1x Herm+PhiQ steering hub!)
+        # + Full Triton v5/GDA/Weyl8/PhiQ Suite (1.40x faster than unfused 1.0x R49-3!) + 0.00e+00 R=2->4!
+        # Round 52 d=512 #1: 5.5443 CE (255.78 PPL, -5.14 PPL vs 1.0x!) | Round 50 30M Duel: beats 8L & 24L BF16 Llama!
+        # =========================================================================
+        "ron_v5_post120u_512": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,   # Lean 1.0x steering hub (executed 2x/block)
+            v5_h_quad=1344,  # 2.0x Quat + Split-Quat (executed 1x/block -> 4.30 MB FFN, 5.5443 CE / 255.78 PPL!)
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,  # 4x smaller GQA KV cache
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+        ),
+        "ron_v5_post120u_1792": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=9600,
+            v5_h_herm=2400,  # Lean 1.0x Herm+PhiQ reciprocal hub (2x/block)
+            v5_h_quad=4800,  # 21,600 total nominal width across 4 algebras in ~51.5 MB FFN (~495 MB deployed!)
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=128,  # 4x smaller GQA KV cache (28x smaller than MHA!)
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=262144,  # 32.00 MB direct multi-hash Engram table
             engram_lean_gate=True,
             engram_layers=[0, 2, 4, 6, 8, 10],
             routing_mode="loop",

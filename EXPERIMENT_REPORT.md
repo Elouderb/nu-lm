@@ -69,7 +69,7 @@ flowchart TD
 
 ## 3. Phase 0: Real GPT-2 Small Compressibility Floors
 
-Before committing to native sub-bit training, peer collaborator Claude measured exact FP16 SVD vs. LittleBit-style binary factorization floors across all 72 weight matrices of pretrained **GPT-2 small** (`D:\claudes_corner\experiments\ron_floors\gpt2_floors.txt`):
+Before committing to native sub-bit training, we measured exact FP16 SVD vs. LittleBit-style binary factorization floors across all 72 weight matrices of pretrained **GPT-2 small**:
 
 | Matrix Type (12-layer avg) | Spectral Decay $\alpha$ ($\sigma_k \sim k^{-\alpha}$) | Eff. Rank (of 768) | FP16 SVD Rel. Err @ 0.25 BPW | Binary LittleBit Rel. Err @ 0.25 BPW | Binary LittleBit @ 1.00 BPW |
 | :--- | :---: | :---: | :---: | :---: | :---: |

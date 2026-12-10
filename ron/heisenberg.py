@@ -1,6 +1,6 @@
 """Finite Heisenberg Neural Computation: Weyl Ternary FFNs, Dual-Domain Conjugation, and Recurrent HAA.
 
-Implements `heisenberg_attention_ffn_handoff.md` + overlaps from `D:/Math/operator_theory/lean/Hyperops/Groups/`:
+Implements `docs/design/heisenberg_attention_ffn_handoff.md` + overlaps from the companion operator_theory repo (`lean/Hyperops/Groups/`):
   1. Exact Finite Heisenberg / Weyl Algebra (N=2, 4, 8):
        X e_j = e_{j+1 mod N},  Z e_j = omega^j e_j,  W_{a,b} = X^a Z^b,  omega = exp(2*pi*i / N)
        W_{a,b} W_{c,d} = omega^{b*c} W_{a+c, b+d},  W_{a,b}^dagger = omega^{a*b} W_{-a, -b}
@@ -35,6 +35,14 @@ import torch.nn.functional as F
 from .complex_ffn import QuaternionTernaryLinear, paired_rms_norm
 from .mixers import BlockState
 from .operators import OperatorBase
+from .triton_v5_kernels import (
+    HAS_TRITON as _HAS_TRITON_V5,
+    KIND_TO_ID as _ALG4_KINDS,
+    fused_alg4_out,
+    fused_alg4_prep,
+    fused_ternary_ste,
+)
+from .triton_weyl_kernels import HAS_TRITON as _HAS_TRITON_WEYL, fused_weyl8_out, fused_weyl8_prep
 
 
 # ==============================================================================
@@ -84,7 +92,7 @@ def weyl_adjoint_real_matrix(N: int, a: int, b: int, dtype: torch.dtype = torch.
 
 
 def default_weyl_dictionary(N: int, K: Optional[int] = None) -> List[Tuple[int, int]]:
-    """Default Weyl operator dictionaries matching Section 5 of `heisenberg_attention_ffn_handoff.md`."""
+    """Default Weyl operator dictionaries matching Section 5 of `docs/design/heisenberg_attention_ffn_handoff.md`."""
     if N == 2:
         d = [(0, 0), (1, 0), (0, 1), (1, 1)]
         return d[: K or 4]
@@ -261,16 +269,20 @@ class StructuredTernaryLinear(OperatorBase):
     def forward(self, x: torch.Tensor, visit_idx: int = 0) -> torch.Tensor:
         v = min(visit_idx, self.max_visits - 1)
         lead = x.shape[:-1]
-        xn = paired_rms_norm(x).reshape(*lead, self.g_in, self.blk)
-        s_in = self.in_scale[v].to(x.dtype).unsqueeze(-1)
-        xs = xn * s_in  # [..., g_in, blk]
+        use_tri = _HAS_TRITON_V5 and x.is_cuda and (self.kind in _ALG4_KINDS) and self.blk == 4 and self.K == 4
+        use_weyl8 = _HAS_TRITON_WEYL and x.is_cuda and (self.kind == "weyl") and self.blk == 8 and self.K == 8
 
-        w_q = _quantize_ternary_ste(self.B_ternary).to(x.dtype)
+        w_q = fused_ternary_ste(self.B_ternary, x.dtype)
         if self.g_out < self.g_in:
             # Output-side basis contraction: contracts g_in -> g_out * K FIRST, then tiny K*blk -> blk!
-            # Mathematically identical (~1e-16 FP64) with (g_in / g_out)x less activation VRAM & basis FLOPs!
+            xn = paired_rms_norm(x).reshape(*lead, self.g_in, self.blk)
+            xs = xn * self.in_scale[v].to(x.dtype).unsqueeze(-1)  # [..., g_in, blk]
             xs_t = xs.transpose(-1, -2)  # [..., blk, g_in]
             zb = F.linear(xs_t, w_q.reshape(self.g_out * self.K, self.g_in))  # [..., blk, g_out * K]
+            if use_tri and self.out_features <= 4096:
+                return fused_alg4_out(zb, self.out_scale[v].to(x.dtype), self.kind)
+            if use_weyl8 and self.out_features <= 8192:
+                return fused_weyl8_out(zb, self.out_scale[v].to(x.dtype))
             L = len(lead)
             zb = zb.reshape(*lead, self.blk, self.g_out, self.K).permute(
                 *range(L), L + 1, L + 2, L
@@ -280,13 +292,19 @@ class StructuredTernaryLinear(OperatorBase):
             return y.reshape(*lead, self.out_features)
 
         # Input-side basis contraction (g_in <= g_out):
-        # [..., g_in, blk] @ [blk, K * blk] -> [..., g_in, K, blk] -> [..., blk, K * g_in]
-        xb = torch.matmul(xs, self.basis_T_flat.to(x.dtype))
-        xb = xb.reshape(*lead, self.g_in, self.K, self.blk)
-        L = len(lead)
-        xb = xb.permute(*range(L), L + 2, L + 1, L).reshape(
-            *lead, self.blk, self.K * self.g_in
-        )
+        if use_tri and self.in_features <= 4096:
+            xb = fused_alg4_prep(x, self.in_scale[v].to(x.dtype), self.kind)  # [..., 4, 4*g_in]
+        elif use_weyl8 and self.in_features <= 8192:
+            xb = fused_weyl8_prep(x, self.in_scale[v].to(x.dtype))  # [..., 8, 8*g_in]
+        else:
+            xn = paired_rms_norm(x).reshape(*lead, self.g_in, self.blk)
+            xs = xn * self.in_scale[v].to(x.dtype).unsqueeze(-1)
+            xb = torch.matmul(xs, self.basis_T_flat.to(x.dtype))
+            xb = xb.reshape(*lead, self.g_in, self.K, self.blk)
+            L = len(lead)
+            xb = xb.permute(*range(L), L + 2, L + 1, L).reshape(
+                *lead, self.blk, self.K * self.g_in
+            )
 
         # Single compact ternary linear across all K*g_in -> g_out
         yb = F.linear(xb, w_q.reshape(self.g_out, self.K * self.g_in))  # [..., blk, g_out]

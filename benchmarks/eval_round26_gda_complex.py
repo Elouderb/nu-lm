@@ -1,6 +1,6 @@
 """Round 26 — Fast Small-Scale Ablation of Geometric Ternary FFNs (A-E) & Geodesic Delta Attention (G-J).
 
-Follows `geometric_ternary_ffn_handoff.md` Section 9 directly on `edu_35m_smollm2`
+Follows `docs/design/geometric_ternary_ffn_handoff.md` Section 9 directly on `edu_35m_smollm2`
 (d=256, L=6, bookend Full-GQA on layers {0, 5}, recurrent mixers on layers {1, 2, 3, 4},
 400 steps x 2,048 tok/step = 819K tokens, ~30s/arm -> ~5 min total on RTX 3070!):
 

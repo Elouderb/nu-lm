@@ -1,0 +1,108 @@
+{
+  "ref_r44_3": 6.4087,
+  "ref_quat": 6.4606,
+  "arms": [
+    {
+      "arm": "R46_1_pfc_clique300_adjoint",
+      "use_a2_trace": false,
+      "params_m": 19.74,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4222,
+      "ppl": 615.36,
+      "tok_s": 3322.0,
+      "peak_vram_mb": 5359.2,
+      "elapsed_s": 246.6,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_120D": 0.1253,
+          "herm_300": 0.1444,
+          "quat_300": 0.3246,
+          "split_300": 0.4057
+        },
+        "norm_entropy": 0.6675,
+        "wilson_curv": 3.0029,
+        "HQ": {
+          "b": {
+            "I": 0.0799,
+            "J_cartan": 0.4502,
+            "F_dft": 0.1008,
+            "F_inv": 0.1659,
+            "W_wick": 0.2032
+          },
+          "sln": 0.343
+        },
+        "QS": {
+          "b": {
+            "I": 0.0589,
+            "J_cartan": 0.2739,
+            "F_dft": 0.1582,
+            "F_inv": 0.345,
+            "W_wick": 0.1639
+          },
+          "sln": 0.5405
+        },
+        "SH": {
+          "b": {
+            "I": 0.0765,
+            "J_cartan": 0.3724,
+            "F_dft": 0.1567,
+            "F_inv": 0.1111,
+            "W_wick": 0.2833
+          },
+          "sln": 0.4962
+        }
+      }
+    },
+    {
+      "arm": "R46_2_pfc_clique300_elliptic_a2",
+      "use_a2_trace": true,
+      "params_m": 19.74,
+      "ffn_mb": 0.645,
+      "val_ce": 6.4193,
+      "ppl": 613.57,
+      "tok_s": 3292.3,
+      "peak_vram_mb": 5433.0,
+      "elapsed_s": 248.8,
+      "diag_l3": {
+        "stage_p": {
+          "weyl_120D": 0.1172,
+          "herm_300": 0.1296,
+          "quat_300": 0.5451,
+          "split_300": 0.2081
+        },
+        "norm_entropy": 0.6433,
+        "wilson_curv": 2.5983,
+        "HQ": {
+          "b": {
+            "I": 0.1159,
+            "J_cartan": 0.0964,
+            "F_dft": 0.1534,
+            "F_inv": 0.1057,
+            "W_wick": 0.5285
+          },
+          "sln": 0.6018
+        },
+        "QS": {
+          "b": {
+            "I": 0.1587,
+            "J_cartan": 0.0917,
+            "F_dft": 0.2055,
+            "F_inv": 0.1353,
+            "W_wick": 0.4089
+          },
+          "sln": 0.4698
+        },
+        "SH": {
+          "b": {
+            "I": 0.2628,
+            "J_cartan": 0.2804,
+            "F_dft": 0.1473,
+            "F_inv": 0.1796,
+            "W_wick": 0.1298
+          },
+          "sln": 0.5428
+        }
+      }
+    }
+  ]
+}
