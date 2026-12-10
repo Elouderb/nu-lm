@@ -532,4 +532,4 @@ Design notes for individual components (geodesic delta attention, geometric tern
 
 ## License
 
-License: TBD.
+This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE). Third-party datasets keep their own licenses; see [docs/DATA_AND_CREDITS.md](docs/DATA_AND_CREDITS.md).
