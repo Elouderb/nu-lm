@@ -1,0 +1,215 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "tasks": {
+    "rosenbrock_32": {
+      "SGD": {
+        "best_lr": 0.001,
+        "best_meta_lr": null,
+        "median_final_loss": 1.19251326451187,
+        "iqr_final_loss": 0.007190514200650977,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 250.0,
+        "probe_evals": 0.0,
+        "median_ms": 126.03909987956285
+      },
+      "AdamW": {
+        "best_lr": 0.3,
+        "best_meta_lr": null,
+        "median_final_loss": 0.8210701318718843,
+        "iqr_final_loss": 0.009414208328621054,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 250.0,
+        "probe_evals": 0.0,
+        "median_ms": 142.88599975407124
+      },
+      "RGOA_Frozen": {
+        "best_lr": 0.001,
+        "best_meta_lr": null,
+        "median_final_loss": 1.962697003136575,
+        "iqr_final_loss": 0.21778219610912908,
+        "median_q": 0.06447945301805702,
+        "median_lr_mult": 1.0,
+        "grad_evals": 250.0,
+        "probe_evals": 0.0,
+        "median_ms": 1198.7847001291811
+      },
+      "RGOA_SelfApply_NoQ": {
+        "best_lr": 0.001,
+        "best_meta_lr": 0.5,
+        "median_final_loss": 0.978981965615232,
+        "iqr_final_loss": 0.0005502220253945644,
+        "median_q": 0.0,
+        "median_lr_mult": 2.3382722687060156,
+        "grad_evals": 250.0,
+        "probe_evals": 62.0,
+        "median_ms": 1477.8534998185933
+      },
+      "RGOA_SelfApply": {
+        "best_lr": 0.001,
+        "best_meta_lr": 0.5,
+        "median_final_loss": 0.9788992817088306,
+        "iqr_final_loss": 0.0004423335563129571,
+        "median_q": 0.06774129864571188,
+        "median_lr_mult": 2.3134813158697063,
+        "grad_evals": 250.0,
+        "probe_evals": 62.0,
+        "median_ms": 1534.7676002420485
+      },
+      "RGOA_TransferredP": {
+        "best_lr": 0.0003,
+        "best_meta_lr": null,
+        "median_final_loss": 1.0581166670491604,
+        "iqr_final_loss": 0.02379508795057772,
+        "median_q": 0.06956586159727311,
+        "median_lr_mult": 2.7111060263291007,
+        "grad_evals": 250.0,
+        "probe_evals": 0.0,
+        "median_ms": 1191.3374997675419
+      }
+    },
+    "regime_moving_64": {
+      "SGD": {
+        "best_lr": 0.015,
+        "best_meta_lr": null,
+        "median_drop_20": 0.025235965346171278,
+        "iqr_drop_20": 0.01922830902459467,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 245.0,
+        "probe_evals": 0.0,
+        "median_ms": 48.72949980199337
+      },
+      "AdamW": {
+        "best_lr": 1.0,
+        "best_meta_lr": null,
+        "median_drop_20": 0.06091245630858209,
+        "iqr_drop_20": 0.024781311581378924,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 245.0,
+        "probe_evals": 0.0,
+        "median_ms": 66.49000011384487
+      },
+      "RGOA_Frozen": {
+        "best_lr": 0.04,
+        "best_meta_lr": null,
+        "median_drop_20": 0.016101058085704962,
+        "iqr_drop_20": 0.06342738639611473,
+        "median_q": 0.024915396138652866,
+        "median_lr_mult": 1.0,
+        "grad_evals": 245.0,
+        "probe_evals": 0.0,
+        "median_ms": 1043.95870026201
+      },
+      "RGOA_SelfApply_NoQ": {
+        "best_lr": 0.015,
+        "best_meta_lr": 0.02,
+        "median_drop_20": 0.008930620606805838,
+        "iqr_drop_20": 0.0039962325740734534,
+        "median_q": 0.0,
+        "median_lr_mult": 2.3388686137499515,
+        "grad_evals": 245.0,
+        "probe_evals": 122.0,
+        "median_ms": 1745.1096996665
+      },
+      "RGOA_SelfApply": {
+        "best_lr": 0.015,
+        "best_meta_lr": 0.02,
+        "median_drop_20": 0.008907077202976982,
+        "iqr_drop_20": 0.00615249796485052,
+        "median_q": 0.025117387513465046,
+        "median_lr_mult": 2.3326498920066228,
+        "grad_evals": 245.0,
+        "probe_evals": 122.0,
+        "median_ms": 1781.375200022012
+      },
+      "RGOA_TransferredP": {
+        "best_lr": 0.01,
+        "best_meta_lr": null,
+        "median_drop_20": 0.986997126286405,
+        "iqr_drop_20": 12.104225141709438,
+        "median_q": 0.02488723143591168,
+        "median_lr_mult": 2.7591342014142515,
+        "grad_evals": 245.0,
+        "probe_evals": 0.0,
+        "median_ms": 974.5477000251412
+      }
+    },
+    "mlp_regression": {
+      "SGD": {
+        "best_lr": 0.03,
+        "best_meta_lr": null,
+        "median_val_mse": 2.716036972894708,
+        "iqr_val_mse": 0.9631813594777303,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 200.0,
+        "probe_evals": 0.0,
+        "median_ms": 184.03950007632375
+      },
+      "AdamW": {
+        "best_lr": 0.01,
+        "best_meta_lr": null,
+        "median_val_mse": 2.132012099389583,
+        "iqr_val_mse": 2.6764395396173337,
+        "median_q": 0.0,
+        "median_lr_mult": 1.0,
+        "grad_evals": 200.0,
+        "probe_evals": 0.0,
+        "median_ms": 196.6333002783358
+      },
+      "RGOA_Frozen": {
+        "best_lr": 0.03,
+        "best_meta_lr": null,
+        "median_val_mse": 2.3839097322813214,
+        "iqr_val_mse": 0.9691891488969517,
+        "median_q": 0.064479453018057,
+        "median_lr_mult": 1.0,
+        "grad_evals": 300.0,
+        "probe_evals": 0.0,
+        "median_ms": 1094.4106997922063
+      },
+      "RGOA_SelfApply_NoQ": {
+        "best_lr": 0.1,
+        "best_meta_lr": 0.5,
+        "median_val_mse": 1.7218338685134515,
+        "iqr_val_mse": 0.4711995090236276,
+        "median_q": 0.0,
+        "median_lr_mult": 0.5063056117239141,
+        "grad_evals": 300.0,
+        "probe_evals": 50.0,
+        "median_ms": 1449.8231001198292
+      },
+      "RGOA_SelfApply": {
+        "best_lr": 0.1,
+        "best_meta_lr": 0.5,
+        "median_val_mse": 1.6768505606613822,
+        "iqr_val_mse": 0.3847486765681163,
+        "median_q": 0.06393010196556272,
+        "median_lr_mult": 0.5091564573255768,
+        "grad_evals": 300.0,
+        "probe_evals": 50.0,
+        "median_ms": 1364.9850999936461
+      },
+      "RGOA_TransferredP": {
+        "best_lr": 0.1,
+        "best_meta_lr": null,
+        "median_val_mse": 1.9676974586868659,
+        "iqr_val_mse": 0.6827648087576086,
+        "median_q": 0.061810726209327455,
+        "median_lr_mult": 0.40010469539324794,
+        "grad_evals": 300.0,
+        "probe_evals": 0.0,
+        "median_ms": 1065.9476001746953
+      }
+    }
+  }
+}

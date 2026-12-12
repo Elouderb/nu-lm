@@ -1,0 +1,30 @@
+{
+  "parity": {
+    "loss_diff": 0.0,
+    "max_grad_diff": 2.5331974029541016e-07
+  },
+  "RON-v5_d512_8Lx2": {
+    "Baseline_heisenberg": {
+      "tok_s": 999.7165679926326,
+      "ms_step": 1024.2903166605781,
+      "peak_vram_mb": 5271.228515625
+    },
+    "Promoted_BasisProj": {
+      "tok_s": 976.07480825132,
+      "ms_step": 1049.0999166698505,
+      "peak_vram_mb": 4955.265625
+    }
+  },
+  "RON-v5_d1792_4Lx2": {
+    "Baseline_heisenberg": {
+      "tok_s": 1026.3029211768826,
+      "ms_step": 498.8780499746402,
+      "peak_vram_mb": 5495.5380859375
+    },
+    "Promoted_BasisProj": {
+      "tok_s": 1237.5300319458443,
+      "ms_step": 413.72733330354095,
+      "peak_vram_mb": 5277.4814453125
+    }
+  }
+}

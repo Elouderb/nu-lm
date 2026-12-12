@@ -1,0 +1,245 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "part": "transformer",
+  "arms": {
+    "AdamW_lr1e-3": {
+      "name": "AdamW_lr1e-3",
+      "kind": "adamw",
+      "peak_lr": 0.001,
+      "extra": {},
+      "val_ce": 6.758375704288483,
+      "val_ppl": 861.2421471243806,
+      "wc_val_ce": 6.758375704288483,
+      "wc_val_ppl": 861.2421471243806,
+      "wc_step": 600,
+      "train_s": 19.602374297566712,
+      "tok_s": 62686.28388309746,
+      "opt_mb": 135.00011825561523,
+      "opt_bpp": 8.000007007740162,
+      "peak_vram_mb": 1388.0576171875
+    },
+    "AdamW_lr3e-3": {
+      "name": "AdamW_lr3e-3",
+      "kind": "adamw",
+      "peak_lr": 0.003,
+      "extra": {},
+      "val_ce": 6.720355073610942,
+      "val_ppl": 829.1118549617921,
+      "wc_val_ce": 6.720355073610942,
+      "wc_val_ppl": 829.1118549617921,
+      "wc_step": 600,
+      "train_s": 18.964639507699758,
+      "tok_s": 64794.27143875315,
+      "opt_mb": 135.00011825561523,
+      "opt_bpp": 8.000007007740162,
+      "peak_vram_mb": 1388.0576171875
+    },
+    "AdamW_lr6e-3": {
+      "name": "AdamW_lr6e-3",
+      "kind": "adamw",
+      "peak_lr": 0.006,
+      "extra": {},
+      "val_ce": 6.964118758837382,
+      "val_ppl": 1057.9821690617057,
+      "wc_val_ce": 6.981787075599034,
+      "wc_val_ppl": 1076.8410448540317,
+      "wc_step": 577,
+      "train_s": 19.740041903220117,
+      "tok_s": 62249.10798186049,
+      "opt_mb": 135.00011825561523,
+      "opt_bpp": 8.000007007740162,
+      "peak_vram_mb": 1388.0576171875
+    },
+    "AdamW_lr1e-2": {
+      "name": "AdamW_lr1e-2",
+      "kind": "adamw",
+      "peak_lr": 0.01,
+      "extra": {},
+      "val_ce": 7.209045976400375,
+      "val_ppl": 1351.602191702598,
+      "wc_val_ce": 7.213294237852097,
+      "wc_val_ppl": 1357.3563651541579,
+      "wc_step": 595,
+      "train_s": 19.1364966025576,
+      "tok_s": 64212.38043309194,
+      "opt_mb": 135.00011825561523,
+      "opt_bpp": 8.000007007740162,
+      "peak_vram_mb": 1388.0576171875
+    },
+    "MuonTF32_lr0.01": {
+      "name": "MuonTF32_lr0.01",
+      "kind": "muon",
+      "peak_lr": 0.01,
+      "extra": {
+        "adam_lr": 0.003
+      },
+      "val_ce": 6.274490614732106,
+      "val_ppl": 530.8559026986362,
+      "wc_val_ce": 6.746434410413106,
+      "wc_val_ppl": 851.0189620568658,
+      "wc_step": 260,
+      "train_s": 44.15993189951405,
+      "tok_s": 27826.12986804724,
+      "opt_mb": 116.62500381469727,
+      "opt_bpp": 6.911111337167245,
+      "peak_vram_mb": 1369.66796875
+    },
+    "MuonTF32_lr0.02": {
+      "name": "MuonTF32_lr0.02",
+      "kind": "muon",
+      "peak_lr": 0.02,
+      "extra": {
+        "adam_lr": 0.003
+      },
+      "val_ce": 6.184578378995259,
+      "val_ppl": 485.208346445974,
+      "wc_val_ce": 6.649103542168935,
+      "wc_val_ppl": 772.0918674009316,
+      "wc_step": 261,
+      "train_s": 43.84871059982106,
+      "tok_s": 28023.629046118735,
+      "opt_mb": 116.62500381469727,
+      "opt_bpp": 6.911111337167245,
+      "peak_vram_mb": 1369.66796875
+    },
+    "MuonTF32_lr0.04": {
+      "name": "MuonTF32_lr0.04",
+      "kind": "muon",
+      "peak_lr": 0.04,
+      "extra": {
+        "adam_lr": 0.006
+      },
+      "val_ce": 6.21763754884402,
+      "val_ppl": 501.5170219220505,
+      "wc_val_ce": 6.785503367582957,
+      "wc_val_ppl": 884.925417621749,
+      "wc_step": 259,
+      "train_s": 43.95309429895133,
+      "tok_s": 27957.076051169344,
+      "opt_mb": 116.62500381469727,
+      "opt_bpp": 6.911111337167245,
+      "peak_vram_mb": 1369.66796875
+    },
+    "RGOA_NS5_lr3e-3_c16": {
+      "name": "RGOA_NS5_lr3e-3_c16",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.003,
+      "extra": {
+        "ns_cadence": 16,
+        "ns_damping": 0.2,
+        "blend_alpha": 0.75
+      },
+      "val_ce": 6.541599382956822,
+      "val_ppl": 693.3946953063619,
+      "wc_val_ce": 6.567052702109019,
+      "wc_val_ppl": 711.2704250237233,
+      "wc_step": 555,
+      "train_s": 20.51592270284891,
+      "tok_s": 59894.941982276265,
+      "opt_mb": 67.96886444091797,
+      "opt_bpp": 4.027784559461805,
+      "peak_vram_mb": 1320.1669921875
+    },
+    "RGOA_NS5_lr6e-3_c16": {
+      "name": "RGOA_NS5_lr6e-3_c16",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.006,
+      "extra": {
+        "ns_cadence": 16,
+        "ns_damping": 0.2,
+        "blend_alpha": 0.75
+      },
+      "val_ce": 6.729244351387024,
+      "val_ppl": 836.514915731142,
+      "wc_val_ce": 6.769111057122548,
+      "wc_val_ppl": 870.537691650381,
+      "wc_step": 551,
+      "train_s": 20.659542596898973,
+      "tok_s": 59478.56755475528,
+      "opt_mb": 67.96886444091797,
+      "opt_bpp": 4.027784559461805,
+      "peak_vram_mb": 1320.1669921875
+    },
+    "RGOA_NS5_lr1e-2_c16": {
+      "name": "RGOA_NS5_lr1e-2_c16",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.01,
+      "extra": {
+        "ns_cadence": 16,
+        "ns_damping": 0.2,
+        "blend_alpha": 0.75
+      },
+      "val_ce": 6.971657494703929,
+      "val_ppl": 1065.9881567824855,
+      "wc_val_ce": 7.012669414281845,
+      "wc_val_ppl": 1110.6152436164127,
+      "wc_step": 556,
+      "train_s": 20.464566591195762,
+      "tok_s": 60045.24916392085,
+      "opt_mb": 67.96886444091797,
+      "opt_bpp": 4.027784559461805,
+      "peak_vram_mb": 1320.1669921875
+    },
+    "RGOA_NS5_c32_b075": {
+      "name": "RGOA_NS5_c32_b075",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.003,
+      "extra": {
+        "ns_cadence": 32,
+        "ns_damping": 0.2,
+        "blend_alpha": 0.75
+      },
+      "val_ce": 6.577723860740662,
+      "val_ppl": 718.90114646729,
+      "wc_val_ce": 6.594249020020167,
+      "wc_val_ppl": 730.8798044403877,
+      "wc_step": 568,
+      "train_s": 20.016311006154865,
+      "tok_s": 61389.93342090624,
+      "opt_mb": 67.96886444091797,
+      "opt_bpp": 4.027784559461805,
+      "peak_vram_mb": 1320.1669921875
+    },
+    "RGOA_NS5_c32_sharp": {
+      "name": "RGOA_NS5_c32_sharp",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.003,
+      "extra": {
+        "ns_cadence": 32,
+        "ns_damping": 0.1,
+        "blend_alpha": 1.0
+      },
+      "val_ce": 6.519036789735158,
+      "val_ppl": 677.9250863558368,
+      "wc_val_ce": 6.532508154710134,
+      "wc_val_ppl": 687.1194539130842,
+      "wc_step": 575,
+      "train_s": 19.794075898826122,
+      "tok_s": 62079.17996681388,
+      "opt_mb": 67.96886444091797,
+      "opt_bpp": 4.027784559461805,
+      "peak_vram_mb": 1320.1669921875
+    },
+    "RGOA_NS5_c32_SimplexGram": {
+      "name": "RGOA_NS5_c32_SimplexGram",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.003,
+      "extra": {
+        "ns_cadence": 32,
+        "ns_damping": 0.15,
+        "blend_alpha": 0.85,
+        "use_simplex_gram": true
+      },
+      "val_ce": 6.474592725435893,
+      "val_ppl": 648.4550745652846,
+      "wc_val_ce": 6.488281299670537,
+      "wc_val_ppl": 657.3925309531609,
+      "wc_step": 573,
+      "train_s": 19.88653569575399,
+      "tok_s": 61790.551094445436,
+      "opt_mb": 68.68709564208984,
+      "opt_bpp": 4.070346408420139,
+      "peak_vram_mb": 1320.88525390625
+    }
+  }
+}

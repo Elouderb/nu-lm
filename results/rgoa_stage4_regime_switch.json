@@ -1,0 +1,232 @@
+{
+  "d": 64,
+  "block_size": 32,
+  "kappa": 100.0,
+  "K": 16,
+  "phase_len": 35,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "tracks": {
+    "equal_optima": {
+      "Weyl_NoMem": {
+        "best_lr": 0.05,
+        "best_kw": {},
+        "median_drop_10": 0.08225605736667113,
+        "median_drop_20": 0.012811260947672626,
+        "iqr_drop_20": 0.01653276810950548,
+        "median_drop_end": 0.0018832969454969503,
+        "median_unseen_D_20": 0.011060505675061276,
+        "median_recall_cos": -0.07537607831697206,
+        "median_ms": 428.52979991585016
+      },
+      "Weyl_EMA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "ema_beta": 0.35
+        },
+        "median_drop_10": 0.47858344246777035,
+        "median_drop_20": 0.01814620027167683,
+        "iqr_drop_20": 0.010906905784160944,
+        "median_drop_end": 0.0017389002960142503,
+        "median_unseen_D_20": 0.010285582838612905,
+        "median_recall_cos": -0.051986925046740746,
+        "median_ms": 418.0363998748362
+      },
+      "Weyl_GDA_noRot": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.005,
+          "rho": 1.0,
+          "alpha_mem": 1.0
+        },
+        "median_drop_10": 0.04378659375236924,
+        "median_drop_20": 0.00655967198713653,
+        "iqr_drop_20": 0.003661200033810489,
+        "median_drop_end": 0.0009055891333355294,
+        "median_unseen_D_20": 0.007823272989326713,
+        "median_recall_cos": 0.2966618420144242,
+        "median_ms": 813.8068001717329
+      },
+      "Weyl_SimplexGDA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.005,
+          "rho": 1.0,
+          "alpha_mem": 1.0,
+          "novelty_thresh": 0.45
+        },
+        "median_drop_10": 0.060924684615831594,
+        "median_drop_20": 0.014824346874006541,
+        "iqr_drop_20": 0.005979356644564088,
+        "median_drop_end": 0.0018102901176540007,
+        "median_unseen_D_20": 0.017636834349208493,
+        "median_recall_cos": 0.41638481991087156,
+        "median_ms": 1104.5900997705758
+      },
+      "Weyl_GDA_OracleKey[DIAG]": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.005,
+          "rho": 1.0,
+          "alpha_mem": 1.0
+        },
+        "median_drop_10": 0.05862100701023599,
+        "median_drop_20": 0.014935692199998676,
+        "iqr_drop_20": 0.012196090446988828,
+        "median_drop_end": 0.0021908487870923176,
+        "median_unseen_D_20": 0.018574300226644917,
+        "median_recall_cos": 0.7329961134807949,
+        "median_ms": 573.4821995720267
+      }
+    },
+    "moving_optima": {
+      "Weyl_NoMem": {
+        "best_lr": 0.05,
+        "best_kw": {},
+        "median_drop_10": 0.0442607756249828,
+        "median_drop_20": 0.0031221621675039672,
+        "iqr_drop_20": 0.0016455982031980663,
+        "median_drop_end": 0.00028384814190453284,
+        "median_unseen_D_20": 0.004732196397768346,
+        "median_recall_cos": 0.19680484067116133,
+        "median_ms": 437.9215999506414
+      },
+      "Weyl_EMA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "ema_beta": 0.35
+        },
+        "median_drop_10": 0.7219507882028002,
+        "median_drop_20": 0.003635979338098097,
+        "iqr_drop_20": 0.003068360123306123,
+        "median_drop_end": 0.0002334046838780762,
+        "median_unseen_D_20": 0.005728127436219771,
+        "median_recall_cos": 0.10786569086177512,
+        "median_ms": 430.9427998960018
+      },
+      "Weyl_GDA_noRot": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.002,
+          "rho": 0.5,
+          "alpha_mem": 0.5
+        },
+        "median_drop_10": 0.09466834371490072,
+        "median_drop_20": 0.004586388096541369,
+        "iqr_drop_20": 0.007197027079516457,
+        "median_drop_end": 0.0007437598594657346,
+        "median_unseen_D_20": 0.0056262696585598175,
+        "median_recall_cos": 0.4668595740651229,
+        "median_ms": 828.434799797833
+      },
+      "Weyl_SimplexGDA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.005,
+          "rho": 0.8,
+          "alpha_mem": 0.85,
+          "novelty_thresh": 0.55
+        },
+        "median_drop_10": 0.014350077659029715,
+        "median_drop_20": 0.0023176076156724993,
+        "iqr_drop_20": 0.0020509076443210776,
+        "median_drop_end": 0.0004305226511883109,
+        "median_unseen_D_20": 0.00527051908917014,
+        "median_recall_cos": 0.4290087049155002,
+        "median_ms": 1011.9114997796714
+      },
+      "Weyl_GDA_OracleKey[DIAG]": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.002,
+          "rho": 0.8,
+          "alpha_mem": 0.85
+        },
+        "median_drop_10": 0.016447302318290013,
+        "median_drop_20": 0.00194295530093775,
+        "iqr_drop_20": 0.0015026997080214734,
+        "median_drop_end": 0.00021947054489450003,
+        "median_unseen_D_20": 0.0047178890940303055,
+        "median_recall_cos": 0.6873317311583785,
+        "median_ms": 548.4917997382581
+      }
+    },
+    "randomized_schedule": {
+      "Weyl_NoMem": {
+        "best_lr": 0.05,
+        "best_kw": {},
+        "median_drop_10": 0.03732730601085977,
+        "median_drop_20": 0.0031785289922713063,
+        "iqr_drop_20": 0.0006420236385639034,
+        "median_drop_end": 0.00036111844602688015,
+        "median_unseen_D_20": 0.012013655647820008,
+        "median_recall_cos": 0.17775598783037352,
+        "median_ms": 618.6776999384165
+      },
+      "Weyl_EMA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "ema_beta": 0.35
+        },
+        "median_drop_10": 1.9784348097662339,
+        "median_drop_20": 0.0030338778264452177,
+        "iqr_drop_20": 0.0014477255295575978,
+        "median_drop_end": 0.00033948947592156757,
+        "median_unseen_D_20": 0.01201626468384496,
+        "median_recall_cos": 0.13377380590578256,
+        "median_ms": 625.0132001005113
+      },
+      "Weyl_GDA_noRot": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.002,
+          "rho": 0.5,
+          "alpha_mem": 0.5
+        },
+        "median_drop_10": 0.08159670788496634,
+        "median_drop_20": 0.0035708376526831704,
+        "iqr_drop_20": 0.0034808995160378556,
+        "median_drop_end": 0.000559910680555277,
+        "median_unseen_D_20": 0.01211622560159981,
+        "median_recall_cos": 0.5072793278187413,
+        "median_ms": 1214.7981999441981
+      },
+      "Weyl_SimplexGDA": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.005,
+          "rho": 0.8,
+          "alpha_mem": 0.85,
+          "novelty_thresh": 0.35
+        },
+        "median_drop_10": 0.049072032287594394,
+        "median_drop_20": 0.0032212806168661133,
+        "iqr_drop_20": 0.002911128474530532,
+        "median_drop_end": 0.0004728574324690641,
+        "median_unseen_D_20": 0.012419507420019023,
+        "median_recall_cos": 0.4799664482841636,
+        "median_ms": 1489.0737999230623
+      },
+      "Weyl_GDA_OracleKey[DIAG]": {
+        "best_lr": 0.05,
+        "best_kw": {
+          "gamma": 0.002,
+          "rho": 0.5,
+          "alpha_mem": 0.5
+        },
+        "median_drop_10": 0.023438603580377956,
+        "median_drop_20": 0.0027361833948172888,
+        "iqr_drop_20": 0.0007352780207450591,
+        "median_drop_end": 0.00030753172319765133,
+        "median_unseen_D_20": 0.01205612149116225,
+        "median_recall_cos": 0.6947612392359578,
+        "median_ms": 796.0942001082003
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "max_steps": 600,
+  "archs": {
+    "transformer_6L": {
+      "AdamW": {
+        "arm": "AdamW",
+        "val_ce": 6.720355073610942,
+        "val_ppl": 829.1118549617921,
+        "wc_val_ce": 6.720355073610942,
+        "wc_val_ppl": 829.1118549617921,
+        "wc_step": 600,
+        "train_s": 19.64897989248857,
+        "tok_s": 62537.597713647556,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 135.00011825561523,
+        "opt_bpp": 8.000007007740162,
+        "peak_vram_mb": 1388.3134765625
+      },
+      "NAdamW_BF16SR_4B": {
+        "arm": "NAdamW_BF16SR_4B",
+        "val_ce": 6.60801104704539,
+        "val_ppl": 741.0077225564748,
+        "wc_val_ce": 6.60801104704539,
+        "wc_val_ppl": 741.0077225564748,
+        "wc_step": 600,
+        "train_s": 19.52061709575355,
+        "tok_s": 62948.829638552204,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 67.5,
+        "opt_bpp": 4.0,
+        "peak_vram_mb": 1319.79833984375
+      },
+      "RGOA_BF16SR_Fast": {
+        "arm": "RGOA_BF16SR_Fast",
+        "val_ce": 6.606719980637233,
+        "val_ppl": 740.0516496872823,
+        "wc_val_ce": 6.725879997014999,
+        "wc_val_ppl": 833.7053120185354,
+        "wc_step": 449,
+        "train_s": 25.801057296339422,
+        "tok_s": 47625.95524232019,
+        "grad_evals": 600,
+        "extra_evals": 18,
+        "opt_mb": 67.62725830078125,
+        "opt_bpp": 4.007541232638889,
+        "peak_vram_mb": 1375.1484375
+      }
+    },
+    "ron_v5_256": {
+      "AdamW": {
+        "arm": "AdamW",
+        "val_ce": 6.2689053018887835,
+        "val_ppl": 527.899171228909,
+        "wc_val_ce": 6.2689053018887835,
+        "wc_val_ppl": 527.899171228909,
+        "wc_step": 600,
+        "train_s": 247.57772459322587,
+        "tok_s": 4963.289819465535,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 118.53531646728516,
+        "opt_bpp": 8.000068483769347,
+        "peak_vram_mb": 3024.330078125
+      },
+      "NAdamW_BF16SR_4B": {
+        "arm": "NAdamW_BF16SR_4B",
+        "val_ce": 6.219024231036504,
+        "val_ppl": 502.2129490489387,
+        "wc_val_ce": 6.230409383773804,
+        "wc_val_ppl": 507.9633929062625,
+        "wc_step": 578,
+        "train_s": 257.1805304000154,
+        "tok_s": 4777.966660573954,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 59.26715087890625,
+        "opt_bpp": 4.0,
+        "peak_vram_mb": 2963.3896484375
+      },
+      "RGOA_BF16SR_Fast": {
+        "arm": "RGOA_BF16SR_Fast",
+        "val_ce": 6.217420339584351,
+        "val_ppl": 501.4080996109028,
+        "wc_val_ce": 6.241042127211888,
+        "wc_val_ppl": 513.3932533393369,
+        "wc_step": 545,
+        "train_s": 272.01153049152344,
+        "tok_s": 4517.455557047764,
+        "grad_evals": 600,
+        "extra_evals": 18,
+        "opt_mb": 59.449554443359375,
+        "opt_bpp": 4.012310601184511,
+        "peak_vram_mb": 2991.2470703125
+      }
+    }
+  }
+}

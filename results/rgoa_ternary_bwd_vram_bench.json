@@ -1,0 +1,34 @@
+{
+  "N4_K8_0.198bpw_d512_4L": {
+    "baseline_heisenberg_ms": 24.680300056934357,
+    "baseline_heisenberg_act_mb": 527.4384765625,
+    "baseline_heisenberg_oom": 0.0,
+    "basis_projected_custom_ms": 22.6995799690485,
+    "basis_projected_custom_act_mb": 254.525390625,
+    "basis_projected_custom_oom": 0.0
+  },
+  "N8_K16_0.099bpw_d512_4L": {
+    "baseline_heisenberg_ms": 23.086179979145527,
+    "baseline_heisenberg_act_mb": 651.28125,
+    "baseline_heisenberg_oom": 0.0,
+    "basis_projected_custom_ms": 23.780160024762154,
+    "basis_projected_custom_act_mb": 254.279296875,
+    "basis_projected_custom_oom": 0.0
+  },
+  "N4_K8_0.198bpw_d1792_2L": {
+    "baseline_heisenberg_ms": 40.94828004017472,
+    "baseline_heisenberg_act_mb": 511.4306640625,
+    "baseline_heisenberg_oom": 0.0,
+    "basis_projected_custom_ms": 25.35546002909541,
+    "basis_projected_custom_act_mb": 404.6396484375,
+    "basis_projected_custom_oom": 0.0
+  },
+  "N8_K16_0.099bpw_d1792_2L": {
+    "baseline_heisenberg_ms": 31.578500010073185,
+    "baseline_heisenberg_act_mb": 693.83203125,
+    "baseline_heisenberg_oom": 0.0,
+    "basis_projected_custom_ms": 25.520559959113598,
+    "basis_projected_custom_act_mb": 402.23681640625,
+    "basis_projected_custom_oom": 0.0
+  }
+}

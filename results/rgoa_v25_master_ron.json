@@ -1,0 +1,59 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "part": "ron",
+  "arms": {
+    "RONv5_RGOA_NS5_lr3e-3": {
+      "name": "RONv5_RGOA_NS5_lr3e-3",
+      "kind": "rgoa_ns",
+      "peak_lr": 0.003,
+      "extra": {
+        "ns_cadence": 32,
+        "ns_damping": 0.15,
+        "blend_alpha": 0.85,
+        "use_simplex_gram": true
+      },
+      "val_ce": 6.195954412221909,
+      "val_ppl": 490.7596085203773,
+      "wc_val_ce": 6.208032717307408,
+      "wc_val_ppl": 496.7230946998033,
+      "wc_step": 574,
+      "train_s": 258.7759822001681,
+      "tok_s": 4748.508689069529,
+      "opt_mb": 60.96865463256836,
+      "opt_bpp": 4.114836210509838,
+      "peak_vram_mb": 2961.59814453125
+    }
+  },
+  "refs": {
+    "AdamW_3e-3": {
+      "arm": "AdamW",
+      "val_ce": 6.2689053018887835,
+      "val_ppl": 527.899171228909,
+      "wc_val_ce": 6.2689053018887835,
+      "wc_val_ppl": 527.899171228909,
+      "wc_step": 600,
+      "train_s": 247.57772459322587,
+      "tok_s": 4963.289819465535,
+      "grad_evals": 600,
+      "extra_evals": 0,
+      "opt_mb": 118.53531646728516,
+      "opt_bpp": 8.000068483769347,
+      "peak_vram_mb": 3024.330078125
+    },
+    "RGOAv1_3e-3": {
+      "arm": "RGOA_BF16SR_Fast",
+      "val_ce": 6.217420339584351,
+      "val_ppl": 501.4080996109028,
+      "wc_val_ce": 6.241042127211888,
+      "wc_val_ppl": 513.3932533393369,
+      "wc_step": 545,
+      "train_s": 272.01153049152344,
+      "tok_s": 4517.455557047764,
+      "grad_evals": 600,
+      "extra_evals": 18,
+      "opt_mb": 59.449554443359375,
+      "opt_bpp": 4.012310601184511,
+      "peak_vram_mb": 2991.2470703125
+    }
+  }
+}

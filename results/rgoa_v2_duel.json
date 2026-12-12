@@ -1,0 +1,98 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "max_steps": 600,
+  "archs": {
+    "transformer_6L": {
+      "AdamW": {
+        "arm": "AdamW",
+        "val_ce": 6.720355073610942,
+        "val_ppl": 829.1118549617921,
+        "wc_val_ce": 6.720355073610942,
+        "wc_val_ppl": 829.1118549617921,
+        "wc_step": 600,
+        "train_s": 19.451235497836024,
+        "tok_s": 63173.36500998642,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 135.00011825561523,
+        "opt_bpp": 8.000007007740162,
+        "peak_vram_mb": 1388.3310546875
+      },
+      "RGOAv2_Diag_2Launch": {
+        "arm": "RGOAv2_Diag_2Launch",
+        "val_ce": 6.620864113171895,
+        "val_ppl": 750.593414618002,
+        "wc_val_ce": 6.620864113171895,
+        "wc_val_ppl": 750.593414618002,
+        "wc_step": 600,
+        "train_s": 19.036929300054908,
+        "tok_s": 64548.2252222503,
+        "grad_evals": 600,
+        "extra_evals": 0,
+        "opt_mb": 67.5,
+        "opt_bpp": 4.0,
+        "peak_vram_mb": 1319.9501953125
+      },
+      "RGOAv1_BF16SR_Fast": {
+        "arm": "RGOAv1_BF16SR_Fast",
+        "val_ce": 6.606719980637233,
+        "val_ppl": 740.0516496872823,
+        "wc_val_ce": 6.724562495946884,
+        "wc_val_ppl": 832.6076276384102,
+        "wc_step": 456,
+        "train_s": 25.15414499444887,
+        "tok_s": 48850.79577426214,
+        "grad_evals": 600,
+        "extra_evals": 18,
+        "opt_mb": 67.62725830078125,
+        "opt_bpp": 4.007541232638889,
+        "peak_vram_mb": 1375.166015625
+      },
+      "RGOAv2_2Launch_1Sided": {
+        "arm": "RGOAv2_2Launch_1Sided",
+        "val_ce": 6.634711851676305,
+        "val_ppl": 761.0597361373531,
+        "wc_val_ce": 6.6581140259901685,
+        "wc_val_ppl": 779.0802256437806,
+        "wc_step": 557,
+        "train_s": 20.91789109725505,
+        "tok_s": 58743.97157375244,
+        "grad_evals": 600,
+        "extra_evals": 21,
+        "opt_mb": 67.81471252441406,
+        "opt_bpp": 4.018649631076389,
+        "peak_vram_mb": 1375.478515625
+      },
+      "RGOAv2_Kron_Simplex": {
+        "arm": "RGOAv2_Kron_Simplex",
+        "val_ce": 6.59778505563736,
+        "val_ppl": 733.4687961465871,
+        "wc_val_ce": 6.626905590295792,
+        "wc_val_ppl": 755.1418333109508,
+        "wc_step": 545,
+        "train_s": 21.3221688978374,
+        "tok_s": 57630.1597594338,
+        "grad_evals": 600,
+        "extra_evals": 21,
+        "opt_mb": 67.81471252441406,
+        "opt_bpp": 4.018649631076389,
+        "peak_vram_mb": 1375.478515625
+      },
+      "RGOAv2_Kron_Fast64": {
+        "arm": "RGOAv2_Kron_Fast64",
+        "val_ce": 6.582334558169047,
+        "val_ppl": 722.2234352832407,
+        "wc_val_ce": 6.598382085561752,
+        "wc_val_ppl": 733.9068297130572,
+        "wc_step": 576,
+        "train_s": 20.303853010293096,
+        "tok_s": 60520.53269776216,
+        "grad_evals": 600,
+        "extra_evals": 12,
+        "opt_mb": 67.81471252441406,
+        "opt_bpp": 4.018649631076389,
+        "peak_vram_mb": 1375.478515625
+      }
+    }
+  }
+}
