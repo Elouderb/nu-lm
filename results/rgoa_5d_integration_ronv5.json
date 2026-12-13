@@ -1,0 +1,93 @@
+{
+  "steps": 600,
+  "results": [
+    {
+      "name": "RONv5_CausalDepth_Base",
+      "mode": "base",
+      "n_params": 15661738,
+      "val_ce": 6.165133506059647,
+      "val_ppl": 475.8646695116362,
+      "train_s": 287.1924700033851,
+      "tok_s": 4278.663712824769,
+      "peak_vram_mb": 3422.75,
+      "diag": {},
+      "delta_ce": 0.0
+    },
+    {
+      "name": "RONv5_Decoder_Nilpotent8",
+      "mode": "decoder_nilp8",
+      "n_params": 15538034,
+      "val_ce": 6.184763491153717,
+      "val_ppl": 485.29817272399794,
+      "train_s": 258.6455270918086,
+      "tok_s": 4750.9037322877275,
+      "peak_vram_mb": 3027.3720703125,
+      "diag": {
+        "nilp8": {
+          "q_inf_norm": 0.45,
+          "alpha": -0.1539,
+          "w7": 0.6673
+        }
+      },
+      "delta_ce": 0.019629985094070435
+    },
+    {
+      "name": "RONv5_Causal_Plus_Nilp8",
+      "mode": "causal_plus_nilp8",
+      "n_params": 15639609,
+      "val_ce": 6.156887481609981,
+      "val_ppl": 471.9568120994911,
+      "train_s": 278.7925230935216,
+      "tok_s": 4407.578748400639,
+      "peak_vram_mb": 3299.11181640625,
+      "diag": {
+        "nilp8": {
+          "q_inf_norm": 0.45,
+          "alpha": 0.1332,
+          "w7": 0.3371
+        }
+      },
+      "delta_ce": -0.008246024449666045
+    },
+    {
+      "name": "RONv5_Causal_Nilp8_PolyLogic",
+      "mode": "causal_nilp8_poly",
+      "n_params": 15903809,
+      "val_ce": 6.166156093279521,
+      "val_ppl": 476.35153152808107,
+      "train_s": 303.6839743950404,
+      "tok_s": 4046.3116384322057,
+      "peak_vram_mb": 3619.00537109375,
+      "diag": {
+        "nilp8": {
+          "q_inf_norm": 0.45,
+          "alpha": 0.1194,
+          "w7": 0.2903
+        },
+        "poly_L0": {
+          "q_mean": -1.0026,
+          "alpha": -0.0496
+        }
+      },
+      "delta_ce": 0.0010225872198743602
+    },
+    {
+      "name": "RONv5_Causal_Nilp8_PhiQKDA",
+      "mode": "causal_nilp8_phiqkda",
+      "n_params": 15649086,
+      "val_ce": 6.19230122367541,
+      "val_ppl": 488.97004194177475,
+      "train_s": 281.49774619936943,
+      "tok_s": 4365.221450582088,
+      "peak_vram_mb": 3301.59521484375,
+      "diag": {
+        "nilp8": {
+          "q_inf_norm": 0.45,
+          "alpha": -0.1314,
+          "w7": 0.6312
+        }
+      },
+      "delta_ce": 0.027167717615763642
+    }
+  ]
+}

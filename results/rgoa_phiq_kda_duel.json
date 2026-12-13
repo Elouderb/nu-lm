@@ -1,0 +1,82 @@
+{
+  "steps": 600,
+  "results": [
+    {
+      "name": "Pure6L_KDA_Base",
+      "mode": "base",
+      "n_params": 18106672,
+      "val_ce": 6.3337116142114,
+      "val_ppl": 563.2432606972061,
+      "train_s": 63.90242461487651,
+      "tok_s": 19229.317313163967,
+      "peak_vram_mb": 1663.14111328125,
+      "diag_layers": [],
+      "delta_ce": 0.0
+    },
+    {
+      "name": "Pure6L_PhiQKDA_EraseRank",
+      "mode": "erase",
+      "n_params": 18112840,
+      "val_ce": 6.335948437452316,
+      "val_ppl": 564.5045464237455,
+      "train_s": 65.70930939679965,
+      "tok_s": 18700.54656303918,
+      "peak_vram_mb": 1670.33349609375,
+      "diag_layers": [
+        {
+          "q_erase_mean": 0.659,
+          "q_erase_std": 0.2979
+        },
+        {
+          "q_erase_mean": 0.8002,
+          "q_erase_std": 0.1894
+        }
+      ],
+      "delta_ce": 0.0022368232409162303
+    },
+    {
+      "name": "Pure6L_PhiQKDA_Erase+Out",
+      "mode": "erase_out",
+      "n_params": 18163534,
+      "val_ce": 6.271805703639984,
+      "val_ppl": 529.432513488972,
+      "train_s": 71.52350080944598,
+      "tok_s": 17180.367097435403,
+      "peak_vram_mb": 1689.6220703125,
+      "diag_layers": [
+        {
+          "q_erase_mean": 0.7155,
+          "q_erase_std": 0.2225
+        },
+        {
+          "q_erase_mean": 0.483,
+          "q_erase_std": 0.3734
+        }
+      ],
+      "delta_ce": -0.06190591057141592
+    },
+    {
+      "name": "Pure6L_PhiQKDA_Full",
+      "mode": "full",
+      "n_params": 18163558,
+      "val_ce": 6.274724692106247,
+      "val_ppl": 530.9801785989077,
+      "train_s": 81.49791229330003,
+      "tok_s": 15077.68684402263,
+      "peak_vram_mb": 1702.2021484375,
+      "diag_layers": [
+        {
+          "q_erase_mean": 0.7373,
+          "q_erase_std": 0.1416,
+          "q_dec_mean": 0.7906
+        },
+        {
+          "q_erase_mean": 0.6391,
+          "q_erase_std": 0.3175,
+          "q_dec_mean": 0.7839
+        }
+      ],
+      "delta_ce": -0.058986922105153106
+    }
+  ]
+}

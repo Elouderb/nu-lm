@@ -140,7 +140,7 @@ class RONConfig:
     # Axis 5: Residual Connection Scaling / Gating (Round 22) + Macro-Depth Kernel-Gram Trajectory Evolution
     residual_mode: str = "plain"     # plain | scaled | sigmoid_gate | phiq_hyperop | phiq_depthfold
     residual_gate_rank: int = 32     # low-rank bottleneck for sigmoid_gate / phiq_hyperop dynamic q
-    depth_trajectory_mode: str = "none"  # none | causal_kgram (Causal Macro-Depth Kernel-Gram evolution for quad_triad!)
+    depth_trajectory_mode: str = "none"  # none | causal_kgram | causal_nilp8 (5D 1-launch Nilpotent (I-Q)^{-1} Depth-8!)
     max_ticks: int = 8               # max outer ticks (typically n_layers + 2)
     target_ticks: Optional[float] = None  # None -> n_layers; quadratic budget prevents tick-1 collapse
     ponder_weight: float = 0.02      # quadratic target-tick budget weight (warmed up from 0)
@@ -962,8 +962,8 @@ class RONModel(nn.Module):
             self.depth_fold_mid = None
             self.depth_fold_end = None
 
-        # Optional Causal Macro-Depth Kernel-Gram Evolution for quad_triad loops
-        if cfg.depth_trajectory_mode == "causal_kgram" and cfg.routing_mode == "loop" and cfg.loop_mode == "quad_triad":
+        # Optional Causal Macro-Depth Kernel-Gram / 5D Nilpotent Depth-8 Evolution for quad_triad loops
+        if cfg.depth_trajectory_mode in ("causal_kgram", "causal_nilp8") and cfg.routing_mode == "loop" and cfg.loop_mode == "quad_triad":
             from .depth_trajectory import KernelGramTrajectoryCondenser, OctonionTrajectoryCondenser
 
             n_tot_stages = 4 * max(cfg.loop_repeats, 1)
@@ -975,16 +975,24 @@ class RONModel(nn.Module):
                     for k in range(2, n_tot_stages)
                 }
             )
-            self.depth_decoder_kgram: Optional[nn.Module] = KernelGramTrajectoryCondenser(
-                cfg.d_model, n_stages=n_tot_stages, init_alpha=0.05, use_phiq=True
-            )
-            self.depth_decoder_oct: Optional[nn.Module] = (
-                OctonionTrajectoryCondenser(cfg.d_model, init_alpha=0.05, use_phiq=False)
-                if n_tot_stages == 8
-                else None
-            )
+            if cfg.depth_trajectory_mode == "causal_nilp8" and n_tot_stages == 8:
+                from .five_d_integration import NilpotentDepth8Condenser
+                self.depth_decoder_nilp8: Optional[nn.Module] = NilpotentDepth8Condenser(cfg.d_model, init_alpha=0.05)
+                self.depth_decoder_kgram: Optional[nn.Module] = None
+                self.depth_decoder_oct: Optional[nn.Module] = None
+            else:
+                self.depth_decoder_nilp8 = None
+                self.depth_decoder_kgram = KernelGramTrajectoryCondenser(
+                    cfg.d_model, n_stages=n_tot_stages, init_alpha=0.05, use_phiq=True
+                )
+                self.depth_decoder_oct = (
+                    OctonionTrajectoryCondenser(cfg.d_model, init_alpha=0.05, use_phiq=False)
+                    if n_tot_stages == 8
+                    else None
+                )
         else:
             self.depth_boundary_condensers = None
+            self.depth_decoder_nilp8 = None
             self.depth_decoder_kgram = None
             self.depth_decoder_oct = None
         self.lm_head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
@@ -1140,7 +1148,7 @@ class RONModel(nn.Module):
             elif lm == "quad_triad":
                 assert L >= 4 and L % 4 == 0, f"loop_mode='quad_triad' requires L % 4 == 0, got {L}"
                 g_sz = L // 4
-                use_traj = self.depth_decoder_kgram is not None
+                use_traj = (self.depth_decoder_kgram is not None) or (self.depth_decoder_nilp8 is not None)
                 h0_traj = h if use_traj else None
                 traj_states: List[torch.Tensor] = []
                 stage_k = 0
@@ -1158,11 +1166,14 @@ class RONModel(nn.Module):
                             if self.depth_boundary_condensers is not None and str(stage_k) in self.depth_boundary_condensers:
                                 assert h0_traj is not None
                                 h = self.depth_boundary_condensers[str(stage_k)](traj_states, h0_traj)
-                if use_traj and self.depth_decoder_kgram is not None:
-                    assert h0_traj is not None
-                    h = self.depth_decoder_kgram(traj_states, h0_traj)
-                    if self.depth_decoder_oct is not None:
-                        h = self.depth_decoder_oct(traj_states[:-1] + [h], h0_traj)
+                if use_traj:
+                    if self.depth_decoder_nilp8 is not None:
+                        h = self.depth_decoder_nilp8(traj_states)
+                    elif self.depth_decoder_kgram is not None:
+                        assert h0_traj is not None
+                        h = self.depth_decoder_kgram(traj_states, h0_traj)
+                        if self.depth_decoder_oct is not None:
+                            h = self.depth_decoder_oct(traj_states[:-1] + [h], h0_traj)
             elif lm == "middle":
                 if L <= 2:
                     for rep in range(R):
