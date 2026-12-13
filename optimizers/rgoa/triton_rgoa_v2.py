@@ -208,7 +208,7 @@ if HAS_TRITON_V2:
 
         if is_active != 0:
             m_inv_sqrt = tl.rsqrt(denom)
-            u = d_raw * m_inv_sqrt  # [32, 32]
+            u = d_raw * m_inv_sqrt  # [BLK, BLK]
             b_offs = mid * (BLK * BLK) + ar[:, None] * BLK + ar[None, :]
             B_R = tl.load(B_right_stack_ptr + b_offs).to(tl.float32)
             if IEEE_DOT:
@@ -433,5 +433,5 @@ class MultiTensorWeyl2DCache:
             P_IS_BF16=p_is_bf16,
             G_IS_BF16=g_is_bf16,
             BLK=self.blk,
-            num_warps=4,
+            num_warps=8 if self.blk >= 64 else 4,
         )

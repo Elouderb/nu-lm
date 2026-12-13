@@ -100,7 +100,7 @@ def coupled_ns_inv_sqrt_batched(
 
 
 class RGOANSOptimizer(Optimizer):
-    """RGOA v2.5: Zero-Probe Full-Rank 32x32 Kronecker Newton-Schulz + 2-Launch Multi-Tensor Triton."""
+    """RGOA v2.6: Zero-Probe Full-Rank 64x64 (32x32 fallback) Kronecker NS-8 + Momentum-Gram + 2-Launch Triton."""
 
     def __init__(
         self,
@@ -110,25 +110,28 @@ class RGOANSOptimizer(Optimizer):
         nesterov: bool = True,
         weight_decay: float = 0.1,
         eps_rms: float = 1e-8,
-        block_size: int = 32,
+        block_size: int = 64,
         min_weyl_numel: int = 16384,
         max_weyl_dim0: int = 16384,
         gram_beta: float = 0.9,
-        ns_cadence: int = 32,
-        ns_iters: int = 6,
-        ns_damping: float = 0.05,
+        ns_cadence: int = 16,
+        ns_iters: int = 8,
+        ns_damping: float = 0.01,
         inv_fourth: bool = False,
         two_sided: bool = True,
         blend_alpha: float = 1.0,
         use_simplex_gram: bool = True,
         n_simplex_slots: int = 4,
+        gram_source: str = "momentum",
         bf16_sr_state: bool = True,
         ieee_dot: bool = False,
     ) -> None:
         if lr < 0.0:
             raise ValueError(f"Invalid lr: {lr}")
-        if block_size != 32:
-            raise ValueError("RGOANSOptimizer targets block_size=32 for [32, 32] Kronecker Tensor-Core tiles")
+        if block_size not in (32, 64):
+            raise ValueError("RGOANSOptimizer supports block_size in (32, 64) for Kronecker Tensor-Core tiles")
+        if gram_source not in ("grad", "momentum", "nesterov"):
+            raise ValueError(f"Unknown gram_source={gram_source!r}; expected 'grad', 'momentum', or 'nesterov'")
 
         defaults = dict(
             lr=lr,
@@ -148,13 +151,14 @@ class RGOANSOptimizer(Optimizer):
             blend_alpha=blend_alpha,
             use_simplex_gram=use_simplex_gram,
             n_simplex_slots=n_simplex_slots,
+            gram_source=gram_source,
             bf16_sr_state=bf16_sr_state,
             ieee_dot=ieee_dot,
         )
         super().__init__(params, defaults)
         self._flat_caches: Dict[Tuple[int, torch.dtype, torch.dtype], MultiTensorFlatCache] = {}
-        self._weyl_caches: Dict[Tuple[int, torch.dtype, torch.dtype], MultiTensorWeyl2DCache] = {}
-        self._banks: Dict[Tuple[int, torch.dtype, torch.dtype], Dict[str, Any]] = {}
+        self._weyl_caches: Dict[Tuple[int, torch.dtype, torch.dtype, int], MultiTensorWeyl2DCache] = {}
+        self._banks: Dict[Tuple[int, torch.dtype, torch.dtype, int], Dict[str, Any]] = {}
         self._simplex_cfg = SimplexGDAConfig(
             n_slots=n_simplex_slots,
             gamma_hit=0.01,
@@ -169,18 +173,26 @@ class RGOANSOptimizer(Optimizer):
         self.global_step: int = 0
         self.ns_refreshes_done: int = 0
 
-    def _is_kron_param(self, p: torch.Tensor, group: Dict[str, Any]) -> bool:
-        blk = int(group["block_size"])
+    def _kron_block_size(self, p: torch.Tensor, group: Dict[str, Any]) -> int:
+        """Select largest compatible Kronecker tile size (`64` -> automatic `32` fallback -> `0` flat)."""
         if p.ndim < 2:
-            return False
+            return 0
         R = int(p.shape[0])
         C = int(p.numel() // max(R, 1))
-        if R < blk or C < blk or (R % blk != 0) or (C % blk != 0):
-            return False
         max_d0 = int(group["max_weyl_dim0"])
         if max_d0 > 0 and R >= max_d0:
-            return False
-        return p.numel() >= int(group["min_weyl_numel"])
+            return 0
+        if p.numel() < int(group["min_weyl_numel"]):
+            return 0
+        target_blk = int(group["block_size"])
+        cands = (64, 32) if target_blk == 64 else (target_blk,)
+        for blk in cands:
+            if R >= blk and C >= blk and (R % blk == 0) and (C % blk == 0):
+                return blk
+        return 0
+
+    def _is_kron_param(self, p: torch.Tensor, group: Dict[str, Any]) -> bool:
+        return self._kron_block_size(p, group) > 0
 
     def _init_param_state(self, p: torch.Tensor, group: Dict[str, Any]) -> Dict[str, Any]:
         st = self.state[p]
@@ -194,7 +206,7 @@ class RGOANSOptimizer(Optimizer):
 
     def _get_or_init_bank(
         self,
-        key: Tuple[int, torch.dtype, torch.dtype],
+        key: Tuple[int, torch.dtype, torch.dtype, int],
         M: int,
         blk: int,
         use_simplex_gram: bool,
@@ -248,17 +260,18 @@ class RGOANSOptimizer(Optimizer):
             inv_fourth = bool(group["inv_fourth"])
             two_sided = bool(group["two_sided"])
             blend_alpha = float(group["blend_alpha"])
+            gram_source = str(group.get("gram_source", "grad"))
             bf16_sr = bool(group["bf16_sr_state"])
             ieee_dot = bool(group["ieee_dot"])
 
             flat_buckets: Dict[Tuple[torch.dtype, torch.dtype], List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, int]]] = {}
-            kron_buckets: Dict[Tuple[torch.dtype, torch.dtype], List[Tuple[torch.nn.Parameter, torch.Tensor, Dict[str, Any]]]] = {}
+            kron_buckets: Dict[Tuple[torch.dtype, torch.dtype, int], List[Tuple[torch.nn.Parameter, torch.Tensor, Dict[str, Any]]]] = {}
 
             step_common: Optional[int] = None
             for p in group["params"]:
                 if p.grad is None:
                     continue
-                is_kron = self._is_kron_param(p, group)
+                p_blk = self._kron_block_size(p, group)
                 g_det = p.grad.detach()
                 st = self._init_param_state(p, group)
                 st["step"] += 1
@@ -266,12 +279,11 @@ class RGOANSOptimizer(Optimizer):
                     step_common = int(st["step"])
 
                 assert HAS_TRITON_V2 and p.is_cuda and p.data.is_contiguous() and g_det.is_contiguous()
-                key_dt = (p.dtype, g_det.dtype)
-                if is_kron:
-                    kron_buckets.setdefault(key_dt, []).append((p, g_det, st))
+                if p_blk > 0:
+                    kron_buckets.setdefault((p.dtype, g_det.dtype, p_blk), []).append((p, g_det, st))
                 else:
                     wdf = 1 if (wd != 0.0 and p.ndim >= 2) else 0
-                    flat_buckets.setdefault(key_dt, []).append((p.data, g_det, st["v1"], st["v2"], wdf))
+                    flat_buckets.setdefault((p.dtype, g_det.dtype), []).append((p.data, g_det, st["v1"], st["v2"], wdf))
 
             t_now = step_common or self.global_step
             rng_base = (self.global_step * 2654435761 + g_idx * 1000003) & 0x7FFFFFFF
@@ -292,11 +304,11 @@ class RGOANSOptimizer(Optimizer):
             use_simplex_gram = bool(group["use_simplex_gram"])
             n_slots = int(group["n_simplex_slots"])
             do_ns = (t_now in (2, 6, 12)) or ((t_now % ns_cadence) == 0)
-            for (p_dt, g_dt), k_list in kron_buckets.items():
+            for (p_dt, g_dt, p_blk), k_list in kron_buckets.items():
                 dev = k_list[0][0].device
-                wk = (g_idx, p_dt, g_dt)
+                wk = (g_idx, p_dt, g_dt, p_blk)
                 M = len(k_list)
-                bank = self._get_or_init_bank(wk, M, blk, use_simplex_gram, n_slots, dev)
+                bank = self._get_or_init_bank(wk, M, p_blk, use_simplex_gram, n_slots, dev)
 
                 if do_ns:
                     self.ns_refreshes_done += 1
@@ -306,24 +318,30 @@ class RGOANSOptimizer(Optimizer):
                     for p, g_det, st in k_list:
                         R = int(p.shape[0])
                         C = int(p.numel() // R)
-                        nR, nC = R // blk, C // blk
+                        nR, nC = R // p_blk, C // p_blk
                         gf = g_det.float().view(R, C)
+                        if gram_source == "grad":
+                            src = gf
+                        else:
+                            v1_new = b1 * st["v1"].float().view(R, C) + (1.0 - b1) * gf
+                            src = (b1 * v1_new + (1.0 - b1) * gf) if gram_source == "nesterov" else v1_new
+
                         # Equalize by current diagonal RMS metric M_t^{-1/2} so Gram captures pure OFF-DIAGONAL correlations!
                         v2_f = st["v2"].float().view(R, C)
                         v2_est = b2 * v2_f + (1.0 - b2) * (gf * gf)
                         mis = torch.rsqrt((v2_est / bc2).sqrt().add_(eps_r))
-                        U_t = (gf * mis).view(nR, blk, nC, blk).permute(0, 2, 1, 3).reshape(nR * nC, blk, blk)
+                        U_t = (src * mis).view(nR, p_blk, nC, p_blk).permute(0, 2, 1, 3).reshape(nR * nC, p_blk, p_blk)
 
-                        U_col = U_t.reshape(-1, blk)
+                        U_col = U_t.reshape(-1, p_blk)
                         gr = torch.matmul(U_col.T, U_col)
                         tr_r = torch.diagonal(gr).sum().clamp(min=1e-12)
-                        GR_list.append(gr * (float(blk) / tr_r))
+                        GR_list.append(gr * (float(p_blk) / tr_r))
 
                         if two_sided:
-                            U_row = U_t.transpose(1, 2).reshape(-1, blk)
+                            U_row = U_t.transpose(1, 2).reshape(-1, p_blk)
                             gl = torch.matmul(U_row.T, U_row)
                             tr_l = torch.diagonal(gl).sum().clamp(min=1e-12)
-                            GL_list.append(gl * (float(blk) / tr_l))
+                            GL_list.append(gl * (float(p_blk) / tr_l))
 
                     GR_all = torch.stack(GR_list, dim=0)  # [M, 32, 32]
                     GL_all = torch.stack(GL_list, dim=0) if two_sided else None
@@ -374,7 +392,7 @@ class RGOANSOptimizer(Optimizer):
                         C_R_eff = bank["C_R"]
                         C_L_eff = bank["C_L"] if two_sided else None
 
-                    eye = torch.eye(blk, device=dev, dtype=torch.float32).unsqueeze(0)
+                    eye = torch.eye(p_blk, device=dev, dtype=torch.float32).unsqueeze(0)
                     B_R_raw = coupled_ns_inv_sqrt_batched(C_R_eff, n_iters=ns_iters, damping=ns_damping, inv_fourth=inv_fourth)
                     bank["B_R"] = (1.0 - blend_alpha) * eye + blend_alpha * B_R_raw
                     if two_sided and C_L_eff is not None:
@@ -388,7 +406,7 @@ class RGOANSOptimizer(Optimizer):
                 ]
                 wcache = self._weyl_caches.get(wk)
                 if wcache is None:
-                    wcache = MultiTensorWeyl2DCache(blk=blk)
+                    wcache = MultiTensorWeyl2DCache(blk=p_blk)
                     self._weyl_caches[wk] = wcache
                 wcache.launch(
                     launch_items,
@@ -444,11 +462,11 @@ class RGOANSOptimizer(Optimizer):
             "global_step": self.global_step,
             "ns_refreshes_done": self.ns_refreshes_done,
             "banks": {
-                f"{g_idx}:{str(p_dt)}:{str(g_dt)}": {
+                f"{g_idx}:{str(p_dt)}:{str(g_dt)}:{p_blk}": {
                     bk: (bv.detach().clone() if isinstance(bv, torch.Tensor) else bv)
                     for bk, bv in bank.items()
                 }
-                for (g_idx, p_dt, g_dt), bank in self._banks.items()
+                for (g_idx, p_dt, g_dt, p_blk), bank in self._banks.items()
             },
         }
         return sd

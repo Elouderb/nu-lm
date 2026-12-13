@@ -58,7 +58,39 @@ def test_rgoa_ns_optimizer_step_and_memory() -> None:
         print(f"[PASS] test_rgoa_ns_optimizer (simplex_gram={use_sg}, refreshes={opt.ns_refreshes_done}, bpp={ms['bytes_per_param']:.3f} B/p)")
 
 
+def test_rgoa_ns_v26_hybrid_64_32_and_checkpoint() -> None:
+    if not torch.cuda.is_available():
+        print("[SKIP] CUDA not available")
+        return
+    dev = torch.device("cuda")
+    torch.manual_seed(7)
+    p64 = torch.nn.Parameter(torch.randn(256, 256, device=dev))
+    p32 = torch.nn.Parameter(torch.randn(672, 256, device=dev))  # RON-v5 v5_h_herm=672 -> automatic 32x32 fallback!
+    p1d = torch.nn.Parameter(torch.randn(256, device=dev))
+    opt = RGOANSOptimizer([p64, p32, p1d], lr=3e-3, ns_cadence=4)
+    assert opt.defaults["block_size"] == 64 and opt.defaults["gram_source"] == "momentum"
+    for _ in range(6):
+        for p in (p64, p32, p1d):
+            p.grad = torch.randn_like(p) * 0.1
+        opt.step()
+        for p in (p64, p32, p1d):
+            assert torch.isfinite(p).all()
+    blks = sorted({k[3] for k in opt._banks.keys()})
+    assert blks == [32, 64], f"Expected hybrid [32, 64] banks, got {blks}"
+    sd = opt.state_dict()
+    assert len(sd["rgoa_ns_meta"]["banks"]) == 2
+    opt2 = RGOANSOptimizer([p64, p32, p1d], lr=3e-3, ns_cadence=4)
+    opt2.load_state_dict(sd)
+    for p in (p64, p32, p1d):
+        p.grad = torch.randn_like(p) * 0.1
+    opt2.step()
+    for p in (p64, p32, p1d):
+        assert torch.isfinite(p).all()
+    print(f"[PASS] test_rgoa_ns_v26_hybrid_64_32_and_checkpoint (banks={blks}, bpp={opt.memory_summary()['bytes_per_param']:.3f} B/p)")
+
+
 if __name__ == "__main__":
     test_coupled_ns_inv_sqrt_accuracy_vs_eigh()
     test_rgoa_ns_optimizer_step_and_memory()
+    test_rgoa_ns_v26_hybrid_64_32_and_checkpoint()
     print("ALL test_rgoa_ns.py PASSED!")
