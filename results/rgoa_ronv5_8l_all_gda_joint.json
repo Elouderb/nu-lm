@@ -1,0 +1,14 @@
+{
+  "ref_kda_gda_ce": 6.1496,
+  "result": {
+    "name": "RONv5_8L_Depth_AllGDA_Joint",
+    "n_params": 18605106,
+    "val_ce": 6.155659099419911,
+    "val_ppl": 471.3774246844714,
+    "train_s": 603.5441043968312,
+    "tok_s": 2035.9738270130827,
+    "peak_vram_mb": 5806.9169921875,
+    "sim_diag_sample": {},
+    "delta_ce": 0.006059099419911007
+  }
+}

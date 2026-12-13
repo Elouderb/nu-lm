@@ -1,0 +1,54 @@
+{
+  "steps": 600,
+  "ood_py_tokens": 237769,
+  "results": [
+    {
+      "name": "SwiGLU_Base",
+      "gate": "swiglu",
+      "n_params": 17682688,
+      "val_ce": 6.455768118302028,
+      "val_ppl": 636.362340132287,
+      "ood_py_ce": 5.10777884721756,
+      "ood_py_ppl": 165.30278407060823,
+      "train_s": 22.901187911629677,
+      "tok_s": 53656.60527050612,
+      "peak_vram_mb": 1317.4912109375
+    },
+    {
+      "name": "PhiQ_s1_3Halley_GLU",
+      "gate": "phiq_glu",
+      "n_params": 17691136,
+      "val_ce": 6.504086037476857,
+      "val_ppl": 667.8649867580433,
+      "ood_py_ce": 5.118699595332146,
+      "ood_py_ppl": 167.1179073504726,
+      "train_s": 25.392989402636886,
+      "tok_s": 48391.3091332365,
+      "peak_vram_mb": 1375.0068359375
+    },
+    {
+      "name": "Fused_ShiftedLog_s-1",
+      "gate": "shifted_log_glu",
+      "n_params": 17691136,
+      "val_ce": 6.547090252240499,
+      "val_ppl": 697.2125069003557,
+      "ood_py_ce": 5.221636861562729,
+      "ood_py_ppl": 185.2371436119938,
+      "train_s": 20.84742359863594,
+      "tok_s": 58942.53523396536,
+      "peak_vram_mb": 1302.8115234375
+    },
+    {
+      "name": "Fused_Octonion_SwiGLU",
+      "gate": "octonion_swiglu",
+      "n_params": 17682688,
+      "val_ce": 6.441713025172551,
+      "val_ppl": 627.4807700342099,
+      "ood_py_ce": 5.081560179591179,
+      "ood_py_ppl": 161.0250881061772,
+      "train_s": 20.45615290105343,
+      "tok_s": 60069.94599344829,
+      "peak_vram_mb": 1303.4912109375
+    }
+  ]
+}

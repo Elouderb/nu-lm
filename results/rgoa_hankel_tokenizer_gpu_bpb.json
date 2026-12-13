@@ -1,0 +1,87 @@
+{
+  "vocab_size": 8192,
+  "intrinsic": {
+    "bpe_bpt": 3.6435183302599716,
+    "eh2_bpt": 2.369208578175333,
+    "bpe_3g_hit_prose": 0.34117935181909714,
+    "eh2_3g_hit_prose": 0.8416349953436862,
+    "bpe_3g_hit_py": 0.4081191549993057,
+    "eh2_3g_hit_py": 0.6897573015220074,
+    "bpe_purity": {
+      "alpha": 2855,
+      "digit": 81,
+      "space": 10,
+      "punct": 149,
+      "cross_boundary": 4840,
+      "alpha_space": 4690
+    },
+    "eh2_purity": {
+      "alpha": 7470,
+      "digit": 197,
+      "space": 14,
+      "punct": 254,
+      "cross_boundary": 0,
+      "alpha_space": 0
+    }
+  },
+  "results": [
+    {
+      "name": "MatchedBPE_8k",
+      "tokenizer": "matched_bpe",
+      "use_engram": false,
+      "steps": 600,
+      "n_params": 4893098,
+      "prose_bpb": 1.9726071280205664,
+      "py_bpb": 2.3186244821564688,
+      "prose_bpt": 4.014740943583875,
+      "py_bpt": 2.6458693105655318,
+      "train_s": 279.61334809521213,
+      "tok_s": 4394.639985432945,
+      "peak_vram_mb": 2496.595703125
+    },
+    {
+      "name": "MatchedBPE_8k+Engram",
+      "tokenizer": "matched_bpe",
+      "use_engram": true,
+      "steps": 600,
+      "n_params": 7007660,
+      "prose_bpb": 1.9664136694170664,
+      "py_bpb": 2.3449953559922982,
+      "prose_bpt": 4.014740943583875,
+      "py_bpt": 2.6458693105655318,
+      "train_s": 283.4322607992217,
+      "tok_s": 4335.427437000405,
+      "peak_vram_mb": 2556.28662109375
+    },
+    {
+      "name": "HankelV2_8k",
+      "tokenizer": "engram_hankel_v2",
+      "use_engram": false,
+      "steps": 923,
+      "n_params": 4893098,
+      "prose_bpb": 1.9477944889335483,
+      "py_bpb": 2.251827279681403,
+      "prose_bpt": 2.474356821387788,
+      "py_bpt": 2.002975714331424,
+      "train_s": 431.119067100808,
+      "tok_s": 4384.644856261931,
+      "peak_vram_mb": 2492.595703125
+    },
+    {
+      "name": "HankelV2_8k+Engram",
+      "tokenizer": "engram_hankel_v2",
+      "use_engram": true,
+      "steps": 923,
+      "n_params": 7007660,
+      "prose_bpb": 1.9052359975185493,
+      "py_bpb": 2.287802771036897,
+      "prose_bpt": 2.474356821387788,
+      "py_bpt": 2.002975714331424,
+      "train_s": 434.77471940685064,
+      "tok_s": 4347.77809201713,
+      "peak_vram_mb": 2556.28662109375
+    }
+  ],
+  "engram_did_prose": -0.036365032811499054,
+  "engram_did_py": 0.009604617519664682
+}

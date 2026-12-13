@@ -102,7 +102,7 @@ class RONConfig:
     v5_octonion_gate: bool = False   # Opt-in 1-launch fused 8D Hurwitz Octonion-SwiGLU on RON-v5 Quat/Split heads
     ffn_op: str = "dense"            # dense | littlebit | multifact | resbin | kron | compose_ab | compose_adb | phiq_bin | phiq_frozen | phiq_lut | res_latent_silu | res_latent_leaky | res_latent_prelu | res_latent_smooth_prelu
     ffn_bpw: float = 0.25            # target raw BPW for binary operators
-    ffn_gate: str = "swiglu"         # swiglu | phiq_glu | octonion_swiglu
+    ffn_gate: str = "swiglu"         # swiglu | phiq_glu | octonion_swiglu | shifted_log_glu
     moe_experts: int = 1             # 1 = single FFN; >1 = Sparse Sub-Bit MoE
     moe_top_k: int = 2               # active routed experts per token
     moe_shared_experts: int = 0      # optional always-on shared expert (DeepSeek style)
@@ -314,14 +314,22 @@ class RONFeedForward(nn.Module):
 
         if cfg.ffn_gate == "phiq_glu":
             self.phiq_act = PhiQRankTransition(h, init_q_in=0.70, init_q_out=0.30, max_visits=mv)
+            self.slog_gate = None
+        elif cfg.ffn_gate == "shifted_log_glu":
+            from .triton_shifted_log_kernel import ShiftedLogGLUGate
+            self.phiq_act = None
+            self.slog_gate = ShiftedLogGLUGate(h, init_q_in=0.65, init_q_out=0.35, max_visits=mv)
         else:
             self.phiq_act = None
+            self.slog_gate = None
 
     def forward(self, x: torch.Tensor, visit_idx: int = 0) -> torch.Tensor:
         g = self.w_gate(x, visit_idx=visit_idx)
         u = self.w_up(x, visit_idx=visit_idx)
         if self.phiq_act is not None:
             gated = self.phiq_act(g, visit_idx=visit_idx) * u
+        elif self.slog_gate is not None:
+            gated = self.slog_gate(g, u, visit_idx=visit_idx)
         elif self.ffn_gate == "octonion_swiglu":
             from .triton_octonion_kernel import HAS_TRITON_OCT, fused_octonion_swiglu
             if HAS_TRITON_OCT and g.is_cuda and (g.shape[-1] % 8 == 0):

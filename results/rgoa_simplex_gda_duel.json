@@ -1,0 +1,120 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "pure6l": [
+    {
+      "name": "Pure6L_KDA",
+      "n_params": 18106672,
+      "val_ce": 6.3337116142114,
+      "val_ppl": 563.2432606972061,
+      "train_s": 68.20857040816918,
+      "tok_s": 18015.331396724738,
+      "peak_vram_mb": 1663.14111328125,
+      "sim_diag_sample": {},
+      "delta_ce": 0.0
+    },
+    {
+      "name": "Pure6L_GDA_Joint",
+      "n_params": 18291040,
+      "val_ce": 6.302289525667827,
+      "val_ppl": 545.820149885359,
+      "train_s": 112.93892770353705,
+      "tok_s": 10880.216635539353,
+      "peak_vram_mb": 2112.67236328125,
+      "sim_diag_sample": {},
+      "delta_ce": -0.03142208854357342
+    },
+    {
+      "name": "Pure6L_SimplexGDA_ODEOnly",
+      "n_params": 18316174,
+      "val_ce": 6.318677018086116,
+      "val_ppl": 554.8384654206714,
+      "train_s": 146.957055805251,
+      "tok_s": 8361.626417097103,
+      "peak_vram_mb": 2143.71240234375,
+      "sim_diag_sample": {
+        "focus_p": [
+          0.4871,
+          0.3036,
+          0.0176,
+          0.2018
+        ],
+        "norm_ent": 0.5408,
+        "rot_mean": 0.252
+      },
+      "delta_ce": -0.015034596125284239
+    },
+    {
+      "name": "Pure6L_SimplexGDA_Full",
+      "n_params": 18641938,
+      "val_ce": 6.3060192465782166,
+      "val_ppl": 547.859707838345,
+      "train_s": 214.4617446018383,
+      "tok_s": 5729.693201374186,
+      "peak_vram_mb": 2283.671875,
+      "sim_diag_sample": {
+        "focus_p": [
+          0.491,
+          0.2243,
+          0.031,
+          0.2447
+        ],
+        "norm_ent": 0.4129,
+        "rot_mean": 0.1972
+      },
+      "delta_ce": -0.0276923676331835
+    }
+  ],
+  "ronv5_8l": [
+    {
+      "name": "RONv5_8L_Depth_KDA+GDA",
+      "n_params": 18543650,
+      "val_ce": 6.149571140607198,
+      "val_ppl": 468.516416025704,
+      "train_s": 567.3502815929241,
+      "tok_s": 2165.85774232799,
+      "peak_vram_mb": 5519.77978515625,
+      "sim_diag_sample": {},
+      "delta_ce": 0.0
+    },
+    {
+      "name": "RONv5_8L_Depth_AllSimGDA",
+      "n_params": 18617673,
+      "val_ce": 6.16899099946022,
+      "val_ppl": 477.70385938460817,
+      "train_s": 632.920544905588,
+      "tok_s": 1941.4759244121212,
+      "peak_vram_mb": 5822.07080078125,
+      "sim_diag_sample": {
+        "focus_p": [
+          0.6223,
+          0.0476,
+          0.0137,
+          0.3118
+        ],
+        "norm_ent": 0.2636,
+        "rot_mean": 0.1718
+      },
+      "delta_ce": 0.019419858853022554
+    },
+    {
+      "name": "RONv5_8L_Depth_AllSimGDAReg",
+      "n_params": 18780555,
+      "val_ce": 6.164037575324376,
+      "val_ppl": 475.3434404621259,
+      "train_s": 699.2912131980993,
+      "tok_s": 1757.2078367469753,
+      "peak_vram_mb": 5922.896484375,
+      "sim_diag_sample": {
+        "focus_p": [
+          0.0094,
+          0.0655,
+          0.013,
+          0.9136
+        ],
+        "norm_ent": 0.0625,
+        "rot_mean": 0.3711
+      },
+      "delta_ce": 0.014466434717178345
+    }
+  ]
+}
