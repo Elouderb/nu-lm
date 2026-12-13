@@ -1,0 +1,42 @@
+{
+  "steps": 600,
+  "ref_base_ce": 6.1836,
+  "results": [
+    {
+      "name": "RONv5_Fused_OctonionGate",
+      "n_params": 15536528,
+      "val_ce": 6.176121950149536,
+      "val_ppl": 481.122516701673,
+      "train_s": 258.97909359959885,
+      "tok_s": 4744.784541951549,
+      "peak_vram_mb": 2921.56591796875,
+      "opt_mb": 60.96865463256836,
+      "mode": "octonion_gate",
+      "delta_vs_base": -0.007478049850464075
+    },
+    {
+      "name": "RONv5_OctGate+SubBit16E",
+      "n_params": 15511856,
+      "val_ce": 6.177104691664378,
+      "val_ppl": 481.59556817815127,
+      "train_s": 331.272956809029,
+      "tok_s": 3709.3278359826218,
+      "peak_vram_mb": 3789.35986328125,
+      "opt_mb": 61.03281784057617,
+      "mode": "stacked_oct",
+      "delta_vs_base": -0.006495308335622063
+    },
+    {
+      "name": "RONv5_OctGate+OctSubBit16E",
+      "n_params": 15511856,
+      "val_ce": 6.186881572008133,
+      "val_ppl": 486.3271628497764,
+      "train_s": 330.9422328006476,
+      "tok_s": 3713.0347178753773,
+      "peak_vram_mb": 3663.880859375,
+      "opt_mb": 61.03281784057617,
+      "mode": "stacked_oct_bank",
+      "delta_vs_base": 0.003281572008132727
+    }
+  ]
+}

@@ -1022,6 +1022,7 @@ class PostTransformer120UQuadBlock(nn.Module):
         mixer_inner: Optional[nn.Module] = None,
         pass2_init: float = 1.0,
         gate_rank: int = 32,
+        use_octonion_gate: bool = False,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -1047,8 +1048,12 @@ class PostTransformer120UQuadBlock(nn.Module):
         hh = h_quad if h_herm is None else h_herm
         self.e_weyl = AlgebraicExpertHead(d_model, h_weyl, spec="weyl_dft", seed=seed, max_visits=max_visits, fused_gate_up=True)
         self.e_herm = AlgebraicExpertHead(d_model, hh, spec="hermitian_phiq", seed=seed + 313, max_visits=max_visits, fused_gate_up=True)
-        self.e_quat = AlgebraicExpertHead(d_model, h_quad, spec="quat", seed=seed + 626, max_visits=max_visits, fused_gate_up=True)
-        self.e_split = AlgebraicExpertHead(d_model, h_quad, spec="split_quat", seed=seed + 939, max_visits=max_visits, fused_gate_up=True)
+        self.e_quat = AlgebraicExpertHead(
+            d_model, h_quad, spec="quat", seed=seed + 626, max_visits=max_visits, fused_gate_up=True, use_octonion_gate=use_octonion_gate
+        )
+        self.e_split = AlgebraicExpertHead(
+            d_model, h_quad, spec="split_quat", seed=seed + 939, max_visits=max_visits, fused_gate_up=True, use_octonion_gate=use_octonion_gate
+        )
 
         # Visit-conditioned Canonical Intertwiners & Exact Adjoint SLN Bridges
         self.b_entry = ExtendedCanonicalBridge(d_model, temporal_mode="none", include_wht=False, max_visits=max_visits)

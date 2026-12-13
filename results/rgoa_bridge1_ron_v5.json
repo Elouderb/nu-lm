@@ -1,0 +1,49 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "arms": {
+    "RONv5_Base+NS5_SG_sharp": {
+      "name": "RONv5_Base+NS5_SG_sharp",
+      "mode": "base",
+      "n_params": 15536528,
+      "val_ce": 6.183618515729904,
+      "val_ppl": 484.7428362269972,
+      "train_s": 253.70121749583632,
+      "tok_s": 4843.4927200149,
+      "peak_vram_mb": 2961.59814453125,
+      "opt_mb": 60.96865463256836
+    },
+    "RONv5+O8_NS_Bridge": {
+      "name": "RONv5+O8_NS_Bridge",
+      "mode": "o8_only",
+      "n_params": 15536528,
+      "val_ce": 6.181530127922694,
+      "val_ppl": 483.73156153260385,
+      "train_s": 401.81583220744506,
+      "tok_s": 3058.117429692538,
+      "peak_vram_mb": 3185.59814453125,
+      "opt_mb": 60.96865463256836
+    },
+    "RONv5+CenterOddRes": {
+      "name": "RONv5+CenterOddRes",
+      "mode": "odd_only",
+      "n_params": 15536528,
+      "val_ce": 6.183221300443013,
+      "val_ppl": 484.5503271985326,
+      "train_s": 320.5455714003183,
+      "tok_s": 3833.46428600442,
+      "peak_vram_mb": 3366.22314453125,
+      "opt_mb": 60.96865463256836
+    },
+    "RONv5+O8_NS+CenterOdd": {
+      "name": "RONv5+O8_NS+CenterOdd",
+      "mode": "o8_and_odd",
+      "n_params": 15536528,
+      "val_ce": 6.178402493397395,
+      "val_ppl": 482.2209894897947,
+      "train_s": 490.4482302046381,
+      "tok_s": 2505.4632157348938,
+      "peak_vram_mb": 3590.22314453125,
+      "opt_mb": 60.96865463256836
+    }
+  }
+}

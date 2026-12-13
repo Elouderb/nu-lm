@@ -1,0 +1,26 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "spd_q": 0.0,
+  "arms": {
+    "RONv5_WhiteKeyKDA(a=0.50)": {
+      "name": "RONv5_WhiteKeyKDA(a=0.50)",
+      "whiten_alpha": 0.5,
+      "n_params": 15536528,
+      "val_ce": 6.189250588417053,
+      "val_ppl": 487.48064564904223,
+      "train_s": 264.3525955956429,
+      "tok_s": 4648.337184778727,
+      "peak_vram_mb": 2980.03759765625
+    },
+    "RONv5_WhiteKeyKDA(a=1.00)": {
+      "name": "RONv5_WhiteKeyKDA(a=1.00)",
+      "whiten_alpha": 1.0,
+      "n_params": 15536528,
+      "val_ce": 6.209645976622899,
+      "val_ppl": 497.5250845944428,
+      "train_s": 256.8271788987331,
+      "tok_s": 4784.540348373782,
+      "peak_vram_mb": 2974.10009765625
+    }
+  }
+}

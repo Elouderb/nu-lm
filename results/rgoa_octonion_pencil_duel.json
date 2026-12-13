@@ -1,0 +1,55 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "arms": {
+    "SwiGLU_Base": {
+      "name": "SwiGLU_Base",
+      "q_mode": null,
+      "n_params": 17694720,
+      "val_ce": 6.426130314668019,
+      "val_ppl": 617.7787073855255,
+      "train_s": 21.710742295254022,
+      "tok_s": 56598.70967510016,
+      "mean_q": NaN
+    },
+    "OctPencil_q0_DualQuat": {
+      "name": "OctPencil_q0_DualQuat",
+      "q_mode": "fixed_0",
+      "n_params": 17694720,
+      "val_ce": 6.450179388125737,
+      "val_ppl": 632.8158022715309,
+      "train_s": 65.17218630295247,
+      "tok_s": 18854.668988515,
+      "mean_q": 0.0
+    },
+    "OctPencil_q1_Octonion": {
+      "name": "OctPencil_q1_Octonion",
+      "q_mode": "fixed_1",
+      "n_params": 17694720,
+      "val_ce": 6.4111283123493195,
+      "val_ppl": 608.5799621057695,
+      "train_s": 64.89827650459483,
+      "tok_s": 18934.24704295499,
+      "mean_q": 1.0
+    },
+    "OctPencil_LearnedDiv": {
+      "name": "OctPencil_LearnedDiv",
+      "q_mode": "learned_div",
+      "n_params": 17695248,
+      "val_ce": 6.44771142800649,
+      "val_ppl": 631.2559637101017,
+      "train_s": 67.52855470357463,
+      "tok_s": 18196.7466265786,
+      "mean_q": 0.795098195473353
+    },
+    "OctPencil_DynamicDiv": {
+      "name": "OctPencil_DynamicDiv",
+      "q_mode": "dynamic_div",
+      "n_params": 17830416,
+      "val_ce": 6.43096336722374,
+      "val_ppl": 620.7716911440868,
+      "train_s": 69.58618820318952,
+      "tok_s": 17658.67669618491,
+      "mean_q": 0.7944788734118143
+    }
+  }
+}

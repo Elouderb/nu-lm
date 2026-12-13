@@ -34,6 +34,7 @@ from .lcsp import LCSPTernaryFFN
 from .operators import OperatorBase
 from .phi_q import phi_q, phi_q_inv_log
 from .residual_gates import PhiQHyperopResidual
+from .triton_octonion_kernel import HAS_TRITON_OCT as _HAS_TRITON_OCT, fused_octonion_swiglu
 from .triton_v5_kernels import fused_herm_phiq_gate
 from .triton_weyl_kernels import HAS_TRITON as _HAS_TRITON_WEYL, fused_dft4_dual_swiglu
 
@@ -145,12 +146,14 @@ class AlgebraicExpertHead(nn.Module):
         seed: int = 42,
         max_visits: int = 1,
         fused_gate_up: bool = False,
+        use_octonion_gate: bool = False,
     ) -> None:
         super().__init__()
         self.d_model = d_model
         self.spec = spec
         self.max_visits = max_visits
         self.fused_gate_up = fused_gate_up
+        self.use_octonion_gate = use_octonion_gate
 
         if spec == "quat_lcsp2":
             self.impl: Optional[nn.Module] = LCSPTernaryFFN(
@@ -215,6 +218,9 @@ class AlgebraicExpertHead(nn.Module):
             uh = self.w_gate_up(x, visit_idx=visit_idx)
             if self.F_mat is not None and _HAS_TRITON_WEYL and uh.is_cuda and (uh.shape[-1] % 32 == 0) and uh.shape[-1] <= 32768:
                 gated = fused_dft4_dual_swiglu(uh)
+                return self.w_down(gated, visit_idx=visit_idx)
+            if self.use_octonion_gate and _HAS_TRITON_OCT and uh.is_cuda and (uh.shape[-1] % 16 == 0):
+                gated = fused_octonion_swiglu(uh)
                 return self.w_down(gated, visit_idx=visit_idx)
             u, h = uh.chunk(2, dim=-1)
         else:

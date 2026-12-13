@@ -99,9 +99,10 @@ class RONConfig:
     v5_h_weyl: Optional[int] = None  # RON-v5 Weyl+DFT hidden dim (None -> auto ~2.625*d_model)
     v5_h_quad: Optional[int] = None  # RON-v5 Quat/Split (and default Herm) hidden dim (None -> auto ~1.3125*d_model)
     v5_h_herm: Optional[int] = None  # Optional override for 2x-executed Herm+PhiQ hidden dim (None -> v5_h_quad)
+    v5_octonion_gate: bool = False   # Opt-in 1-launch fused 8D Hurwitz Octonion-SwiGLU on RON-v5 Quat/Split heads
     ffn_op: str = "dense"            # dense | littlebit | multifact | resbin | kron | compose_ab | compose_adb | phiq_bin | phiq_frozen | phiq_lut | res_latent_silu | res_latent_leaky | res_latent_prelu | res_latent_smooth_prelu
     ffn_bpw: float = 0.25            # target raw BPW for binary operators
-    ffn_gate: str = "swiglu"         # swiglu | phiq_glu
+    ffn_gate: str = "swiglu"         # swiglu | phiq_glu | octonion_swiglu
     moe_experts: int = 1             # 1 = single FFN; >1 = Sparse Sub-Bit MoE
     moe_top_k: int = 2               # active routed experts per token
     moe_shared_experts: int = 0      # optional always-on shared expert (DeepSeek style)
@@ -136,9 +137,10 @@ class RONConfig:
     loop_repeats: int = 2            # for routing_mode="loop": number of passes over looped block group(s)
     loop_pass2_init: float = 1.0     # initial residual scale for pass >= 1 (e.g. 0.1 ReZero-style damping for deep loops)
     max_visits: int = 3              # visit-conditioned operator slots per block
-    # Axis 5: Residual Connection Scaling / Gating (Round 22)
+    # Axis 5: Residual Connection Scaling / Gating (Round 22) + Macro-Depth Kernel-Gram Trajectory Evolution
     residual_mode: str = "plain"     # plain | scaled | sigmoid_gate | phiq_hyperop | phiq_depthfold
     residual_gate_rank: int = 32     # low-rank bottleneck for sigmoid_gate / phiq_hyperop dynamic q
+    depth_trajectory_mode: str = "none"  # none | causal_kgram (Causal Macro-Depth Kernel-Gram evolution for quad_triad!)
     max_ticks: int = 8               # max outer ticks (typically n_layers + 2)
     target_ticks: Optional[float] = None  # None -> n_layers; quadratic budget prevents tick-1 collapse
     ponder_weight: float = 0.02      # quadratic target-tick budget weight (warmed up from 0)
@@ -320,6 +322,18 @@ class RONFeedForward(nn.Module):
         u = self.w_up(x, visit_idx=visit_idx)
         if self.phiq_act is not None:
             gated = self.phiq_act(g, visit_idx=visit_idx) * u
+        elif self.ffn_gate == "octonion_swiglu":
+            from .triton_octonion_kernel import HAS_TRITON_OCT, fused_octonion_swiglu
+            if HAS_TRITON_OCT and g.is_cuda and (g.shape[-1] % 8 == 0):
+                gated = fused_octonion_swiglu(torch.cat((g, u), dim=-1))
+            else:
+                from .octonion_pencil import octonion_pencil_mul
+                h_d = g.shape[-1]
+                gated = octonion_pencil_mul(
+                    F.silu(g).reshape(*g.shape[:-1], h_d // 8, 8),
+                    u.reshape(*u.shape[:-1], h_d // 8, 8),
+                    1.0,
+                ).reshape_as(g) * (1.0 / math.sqrt(8.0))
         else:
             gated = F.silu(g) * u
         return self.w_down(gated, visit_idx=visit_idx)
@@ -924,6 +938,7 @@ class RONModel(nn.Module):
                         mixer_inner=mixer_inner,
                         pass2_init=cfg.loop_pass2_init,
                         gate_rank=cfg.residual_gate_rank,
+                        use_octonion_gate=cfg.v5_octonion_gate,
                     )
                 )
             self.blocks = nn.ModuleList(blks)
@@ -938,6 +953,32 @@ class RONModel(nn.Module):
         else:
             self.depth_fold_mid = None
             self.depth_fold_end = None
+
+        # Optional Causal Macro-Depth Kernel-Gram Evolution for quad_triad loops
+        if cfg.depth_trajectory_mode == "causal_kgram" and cfg.routing_mode == "loop" and cfg.loop_mode == "quad_triad":
+            from .depth_trajectory import KernelGramTrajectoryCondenser, OctonionTrajectoryCondenser
+
+            n_tot_stages = 4 * max(cfg.loop_repeats, 1)
+            self.depth_boundary_condensers: Optional[nn.ModuleDict] = nn.ModuleDict(
+                {
+                    str(k): KernelGramTrajectoryCondenser(
+                        cfg.d_model, n_stages=k, hidden_k=16, init_alpha=0.05, use_phiq=False
+                    )
+                    for k in range(2, n_tot_stages)
+                }
+            )
+            self.depth_decoder_kgram: Optional[nn.Module] = KernelGramTrajectoryCondenser(
+                cfg.d_model, n_stages=n_tot_stages, init_alpha=0.05, use_phiq=True
+            )
+            self.depth_decoder_oct: Optional[nn.Module] = (
+                OctonionTrajectoryCondenser(cfg.d_model, init_alpha=0.05, use_phiq=False)
+                if n_tot_stages == 8
+                else None
+            )
+        else:
+            self.depth_boundary_condensers = None
+            self.depth_decoder_kgram = None
+            self.depth_decoder_oct = None
         self.lm_head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
         # Weight tying
         self.lm_head.weight = self.tok_emb.weight
@@ -1091,6 +1132,10 @@ class RONModel(nn.Module):
             elif lm == "quad_triad":
                 assert L >= 4 and L % 4 == 0, f"loop_mode='quad_triad' requires L % 4 == 0, got {L}"
                 g_sz = L // 4
+                use_traj = self.depth_decoder_kgram is not None
+                h0_traj = h if use_traj else None
+                traj_states: List[torch.Tensor] = []
+                stage_k = 0
                 # 4 independent looped groups (e.g. for L=12: 4 triads of [GQA -> GDA -> MultiResCSA] x R)
                 for g in range(4):
                     lo = g * g_sz
@@ -1099,6 +1144,17 @@ class RONModel(nn.Module):
                         for i in range(lo, hi):
                             h = _run_blk(h, self.blocks[i], rep)
                             ticks_run += 1
+                        if use_traj:
+                            traj_states.append(h)
+                            stage_k += 1
+                            if self.depth_boundary_condensers is not None and str(stage_k) in self.depth_boundary_condensers:
+                                assert h0_traj is not None
+                                h = self.depth_boundary_condensers[str(stage_k)](traj_states, h0_traj)
+                if use_traj and self.depth_decoder_kgram is not None:
+                    assert h0_traj is not None
+                    h = self.depth_decoder_kgram(traj_states, h0_traj)
+                    if self.depth_decoder_oct is not None:
+                        h = self.depth_decoder_oct(traj_states[:-1] + [h], h0_traj)
             elif lm == "middle":
                 if L <= 2:
                     for rep in range(R):

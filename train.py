@@ -1220,6 +1220,63 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             residual_mode="phiq_hyperop",
             residual_gate_rank=64,
         ),
+        # RON-v5 + Causal Macro-Depth Kernel-Gram Evolution (promoted: -0.012..-0.027 nats at +0.6% params, scales with depth & width!)
+        "ron_v5_post120u_512_depth": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,
+            v5_h_quad=1344,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+            depth_trajectory_mode="causal_kgram",
+        ),
+        "ron_v5_post120u_1792_depth": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=9600,
+            v5_h_herm=2400,
+            v5_h_quad=4800,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=128,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=262144,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=64,
+            depth_trajectory_mode="causal_kgram",
+        ),
         # Round 21: 24-Layer Bookend GQA Looping Topology Shootout (d=384, H=6/2 3:1 GQA, 4 MB Engram)
         # Compares Static 24L vs Micro-Loop (12L->24), Full-Core Loop (14L->26),
         # Iso-Compute Twin-Half Loop (14L->24), Upper Reasoning Loop (24L->36), and Deep Twin-Half Loop (24L->44).
@@ -1679,6 +1736,7 @@ def run_experiment(
     ddp_rank: int = 0,
     ddp_world_size: int = 1,
     ddp_local_rank: int = 0,
+    optimizer_name: str = "adamw",
 ) -> Dict[str, float]:
     is_main = ddp_rank == 0
     torch.manual_seed(seed + 1000 * ddp_rank)
@@ -1739,7 +1797,12 @@ def run_experiment(
     if logic_params:
         param_groups.append({"params": logic_params, "lr": lr * 15.0, "weight_decay": 0.0})
 
-    opt = torch.optim.AdamW(param_groups, betas=(0.9, 0.95), fused=(device.type == "cuda"))
+    if optimizer_name == "rgoa_ns" and device.type == "cuda":
+        from optimizers.rgoa.rgoa_ns import RGOANSOptimizer
+
+        opt: torch.optim.Optimizer = RGOANSOptimizer(param_groups, betas=(0.9, 0.95))
+    else:
+        opt = torch.optim.AdamW(param_groups, betas=(0.9, 0.95), fused=(device.type == "cuda"))
     warmup = max(10, min(steps // 10, 500))
     decay_steps = int(round(steps * max(0.0, min(decay_frac, 0.9))))
 
@@ -1760,7 +1823,7 @@ def run_experiment(
     if resume_full_train and loaded_ckpt is not None:
         if "optimizer_state_dict" in loaded_ckpt:
             opt.load_state_dict(loaded_ckpt["optimizer_state_dict"])
-            print("  [resume-train] Restored AdamW optimizer state cleanly.")
+            print(f"  [resume-train] Restored {optimizer_name} optimizer state cleanly.")
         start_step = int(loaded_ckpt.get("step", 0))
         best_val_ce = float(loaded_ckpt.get("best_val_ce", loaded_ckpt.get("val_ce", float("inf"))))
         if "rng_seed_offset" in loaded_ckpt:
@@ -1839,7 +1902,7 @@ def run_experiment(
         static_ce = stats_g["ce_tensor"]
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
-        print("  [accel] CUDA Graph captured (fwd+bwd + fused Triton + fused AdamW)")
+        print(f"  [accel] CUDA Graph captured (fwd+bwd + fused Triton + {optimizer_name})")
 
     t_start = time.perf_counter()
     curve: List[Dict[str, float]] = []
@@ -2009,6 +2072,7 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--grad-accum", type=int, default=2)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--optimizer", type=str, default="adamw", choices=["adamw", "rgoa_ns"], help="Optimizer: fused AdamW or RGOANSOptimizer (4.07 B/p Kronecker NS-6 + Simplex-Gram)")
     parser.add_argument("--eval-every", type=int, default=100)
     parser.add_argument("--eval-batches", type=int, default=16)
     parser.add_argument("--seeds", type=str, default="42", help="Comma-separated seeds, e.g. 42,43,44")
@@ -2138,6 +2202,7 @@ def main() -> None:
                 ddp_rank=ddp_rank,
                 ddp_world_size=ddp_world_size,
                 ddp_local_rank=ddp_local_rank,
+                optimizer_name=args.optimizer,
             )
             results.append(res)
 

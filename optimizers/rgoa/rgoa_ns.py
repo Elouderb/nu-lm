@@ -433,3 +433,42 @@ class RGOANSOptimizer(Optimizer):
             "kron_ns_state_mb": kron_bytes / (1024.0 * 1024.0),
             "bytes_per_param": state_bytes / max(n_params, 1),
         }
+
+    def state_dict(self) -> Dict[str, Any]:
+        sd = super().state_dict()
+        sd["state"] = {
+            k: {sk: (sv.detach().clone() if isinstance(sv, torch.Tensor) else sv) for sk, sv in v.items()}
+            for k, v in sd["state"].items()
+        }
+        sd["rgoa_ns_meta"] = {
+            "global_step": self.global_step,
+            "ns_refreshes_done": self.ns_refreshes_done,
+            "banks": {
+                f"{g_idx}:{str(p_dt)}:{str(g_dt)}": {
+                    bk: (bv.detach().clone() if isinstance(bv, torch.Tensor) else bv)
+                    for bk, bv in bank.items()
+                }
+                for (g_idx, p_dt, g_dt), bank in self._banks.items()
+            },
+        }
+        return sd
+
+    def load_state_dict(self, state_dict: Dict[str, Any]) -> None:
+        meta = state_dict.get("rgoa_ns_meta", None)
+        sd_clean = {
+            k: (
+                {sk: {tk: (tv.detach().clone() if isinstance(tv, torch.Tensor) else tv) for tk, tv in sv.items()} for sk, sv in v.items()}
+                if k == "state"
+                else v
+            )
+            for k, v in state_dict.items()
+            if k != "rgoa_ns_meta"
+        }
+        super().load_state_dict(sd_clean)
+        if meta is not None:
+            self.global_step = int(meta.get("global_step", 0))
+            self.ns_refreshes_done = int(meta.get("ns_refreshes_done", 0))
+            # Clear caches so banks/tables cleanly re-attach to live parameter devices on next step
+            self._flat_caches.clear()
+            self._weyl_caches.clear()
+            self._banks.clear()

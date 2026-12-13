@@ -1,0 +1,38 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "arms": {
+    "RONv5_Base+NS5_SG_sharp": {
+      "name": "RONv5_Base+NS5_SG_sharp",
+      "mode": "base",
+      "n_params": 15536528,
+      "val_ce": 6.184647222359975,
+      "val_ppl": 485.24175097095815,
+      "train_s": 251.2404736909084,
+      "tok_s": 4890.931711551165,
+      "peak_vram_mb": 2961.59814453125,
+      "opt_mb": 60.96865463256836
+    },
+    "RONv5+Fused_CenterOdd": {
+      "name": "RONv5+Fused_CenterOdd",
+      "mode": "odd_only",
+      "n_params": 15536528,
+      "val_ce": 6.19295268257459,
+      "val_ppl": 489.2886896086896,
+      "train_s": 249.88252190034837,
+      "tok_s": 4917.510799294871,
+      "peak_vram_mb": 2923.84814453125,
+      "opt_mb": 60.96865463256836
+    },
+    "RONv5+Fused_O8+CenterOdd": {
+      "name": "RONv5+Fused_O8+CenterOdd",
+      "mode": "o8_and_odd",
+      "n_params": 15536528,
+      "val_ce": 6.184460699558258,
+      "val_ppl": 485.1512507604959,
+      "train_s": 255.377886404749,
+      "tok_s": 4811.693045546129,
+      "peak_vram_mb": 3027.09814453125,
+      "opt_mb": 60.96865463256836
+    }
+  }
+}
