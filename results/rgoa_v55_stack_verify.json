@@ -1,0 +1,28 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "steps": 600,
+  "arms": {
+    "RONv55_Native_Nilp8": {
+      "name": "RONv55_Native_Nilp8",
+      "v5_octonion_gate": false,
+      "n_params": 15639609,
+      "val_ce": 6.16195551554362,
+      "val_ppl": 474.35477658849004,
+      "train_s": 278.05441860156134,
+      "tok_s": 4419.278809450648,
+      "peak_vram_mb": 3293.14501953125,
+      "opt_mb": 61.36187744140625
+    },
+    "RONv55_Nilp8_Plus_Octonion": {
+      "name": "RONv55_Nilp8_Plus_Octonion",
+      "v5_octonion_gate": true,
+      "n_params": 15639609,
+      "val_ce": 6.170234193404515,
+      "val_ppl": 478.2981072358908,
+      "train_s": 279.13100079866126,
+      "tok_s": 4402.234063877198,
+      "peak_vram_mb": 3259.39501953125,
+      "opt_mb": 61.36187744140625
+    }
+  }
+}

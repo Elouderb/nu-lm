@@ -199,6 +199,7 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
     base_hi_bpw = {**base, "ffn_bpw": 1.88}
     presets = {
         "stage1_dense": RONConfig(**base, ffn_op="dense", mixer_type="sdpa"),
+        "stage1_dense_octonion": RONConfig(**base, ffn_op="dense", ffn_gate="octonion_swiglu", mixer_type="sdpa"),
         "stage1_dense_engram": RONConfig(**base, ffn_op="dense", mixer_type="sdpa", use_engram=True),
         "stage1_dense_hybrid_slim": RONConfig(**base, ffn_op="dense", mixer_type="hybrid_slim", local_window=12, combiner_phiq=True),
         "stage2_littlebit": RONConfig(**base, ffn_op="littlebit", mixer_type="sdpa"),
@@ -1220,7 +1221,94 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             residual_mode="phiq_hyperop",
             residual_gate_rank=64,
         ),
-        # RON-v5 + Causal Macro-Depth Kernel-Gram Evolution (promoted: -0.012..-0.027 nats at +0.6% params, scales with depth & width!)
+        # RON-v5 + 1-launch Fused 8D Hurwitz Octonion-SwiGLU on Quat/Split heads (non-depth regime: -0.0075 nats, -40 MB VRAM, 0 extra params)
+        "ron_v5_post120u_512_oct": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,
+            v5_h_quad=1344,
+            v5_octonion_gate=True,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+        ),
+        # RON-v5.5 Champion: RON-v5 + 5D 1-Launch Nilpotent (I - Q(K))^-1 Causal Macro-Depth (4-way Pareto dominant; 75.50 PPL @ 30M tokens!)
+        # Note: v5_octonion_gate stays False inside causal_nilp8 (stack verification: 6.1620 vs 6.1702 with octonion stacked).
+        "ron_v55_post120u_512": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,
+            v5_h_quad=1344,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        "ron_v55_post120u_1792": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=9600,
+            v5_h_herm=2400,
+            v5_h_quad=4800,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=128,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=262144,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="quad_triad",
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=64,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        # Backwards-compatible aliases upgraded from causal_kgram -> 4-way Pareto dominant causal_nilp8
         "ron_v5_post120u_512_depth": RONConfig(
             **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
             block_type="post_transformer_120u",
@@ -1247,7 +1335,7 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             max_visits=2,
             residual_mode="phiq_hyperop",
             residual_gate_rank=32,
-            depth_trajectory_mode="causal_kgram",
+            depth_trajectory_mode="causal_nilp8",
         ),
         "ron_v5_post120u_1792_depth": RONConfig(
             **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
@@ -1275,7 +1363,7 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             max_visits=2,
             residual_mode="phiq_hyperop",
             residual_gate_rank=64,
-            depth_trajectory_mode="causal_kgram",
+            depth_trajectory_mode="causal_nilp8",
         ),
         # Round 21: 24-Layer Bookend GQA Looping Topology Shootout (d=384, H=6/2 3:1 GQA, 4 MB Engram)
         # Compares Static 24L vs Micro-Loop (12L->24), Full-Core Loop (14L->26),
@@ -1845,10 +1933,13 @@ def run_experiment(
         else ""
     )
     moe_str = f" | moe={cfg.moe_experts}xT{cfg.moe_top_k}" if cfg.moe_experts > 1 else ""
+    depth_str = f" | depth={cfg.depth_trajectory_mode}" if cfg.depth_trajectory_mode != "none" else ""
+    gate_str = f" | gate={cfg.ffn_gate}" if cfg.ffn_gate != "swiglu" else ""
+    v5_oct_str = " | v5_oct=1" if cfg.v5_octonion_gate else ""
     if is_main:
         print(f"\n=== [{name}] params={summary['trainable_params']/1e6:.2f}M | "
               f"deployed={summary['deployed_mb']:.2f}MB (ffn={summary['ffn_deployed_mb']:.2f}MB) | "
-              f"ffnBPW={summary['ffn_bpw_raw']:.2f}/{summary['ffn_bpw_total']:.2f}{moe_str}{eng_str} | "
+              f"ffnBPW={summary['ffn_bpw_raw']:.2f}/{summary['ffn_bpw_total']:.2f}{moe_str}{eng_str}{depth_str}{gate_str}{v5_oct_str} | "
               f"mixer={cfg.mixer_type} | route={cfg.routing_mode} | world={ddp_world_size} ===")
 
     tokens_per_step = batch_size * grad_accum * cfg.max_seq_len * ddp_world_size
@@ -2090,6 +2181,9 @@ def main() -> None:
     parser.add_argument("--save-opt", action="store_true", help="Include AdamW optimizer state in saved checkpoints")
     parser.add_argument("--tokenizer", type=str, default=None, choices=["gpt2", "smollm2"], help="Override tokenizer (auto-detected from data-dir/meta.json)")
     parser.add_argument("--rope-base", type=float, default=None, help="Override RoPE theta base (e.g. 500000 for 8K extension)")
+    parser.add_argument("--depth-trajectory-mode", type=str, default=None, choices=["none", "causal_kgram", "causal_nilp8"], help="Override Causal Macro-Depth mode (causal_nilp8 = promoted 5D 1-launch nilpotent resolver)")
+    parser.add_argument("--ffn-gate", type=str, default=None, choices=["swiglu", "phiq_glu", "octonion_swiglu", "shifted_log_glu"], help="Override standard FFN gate (octonion_swiglu = 1-launch fused 8D Hurwitz Octonion-SwiGLU)")
+    parser.add_argument("--v5-octonion-gate", action="store_true", help="Enable 1-launch fused 8D Hurwitz Octonion-SwiGLU on RON-v5 Quat/Split heads (best on non-depth RON-v5)")
     parser.add_argument("--wrap-mola", action="store_true", help="Phase 3: freeze resumed base & wrap FFNs in BF16 OperatorMoLAv2FFN")
     parser.add_argument("--mola-experts", type=int, default=8)
     parser.add_argument("--mola-rank", type=int, default=64)
@@ -2168,6 +2262,14 @@ def main() -> None:
                 cfg = get_preset(pname, args.seq_len, args.d_model, args.n_layers, args.n_heads, args.bpw)
                 if meta_vocab is not None:
                     cfg.vocab_size = int(meta_vocab)
+                elif tokenizer_name == "gpt2" and cfg.vocab_size < 50257:
+                    cfg.vocab_size = 50304
+                if args.depth_trajectory_mode is not None:
+                    cfg.depth_trajectory_mode = args.depth_trajectory_mode
+                if args.ffn_gate is not None:
+                    cfg.ffn_gate = args.ffn_gate
+                if args.v5_octonion_gate:
+                    cfg.v5_octonion_gate = True
             if args.grad_ckpt:
                 cfg.grad_checkpoint = True
             if args.rope_base is not None:
