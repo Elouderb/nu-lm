@@ -1,0 +1,171 @@
+"""Unit tests for all 3 RON-v5.5 forward/backward Triton fusions:
+  1. `triton_res_kernel.py`    : Halley-exp fused PhiQHyperopResidual backward parity (<1e-5 FP32)
+  2. `triton_mixer_kernels.py` : 1-launch Right/Left Affine Scan (GDA/KDA) + Native-GQA MultiResCSA FlashAttention
+  3. `triton_ternary_basis.py` : FusedBasisProjectedTernaryLinearFn (blk=4, blk=8, and d_in=9600 1792-scale shape!)
+"""
+
+from __future__ import annotations
+
+import math
+
+import torch
+import torch.nn.functional as F
+
+from ron.gda import _HoistedRightAffineScanFn
+from ron.heisenberg import _BasisProjectedTernaryLinearFn, build_basis_matrices
+from ron.mixers import _HoistedLeftAffineScanFn
+from ron.phi_q import phi_q, phi_q_inv_log
+from ron.triton_mixer_kernels import (
+    fused_affine_scan_left,
+    fused_affine_scan_right,
+    fused_mres_csa_attn,
+)
+from ron.triton_res_kernel import fused_phiq_hyperop_res_logits
+from ron.triton_ternary_basis import FusedBasisProjectedTernaryLinearFn
+
+
+def test_phiq_halley_exp_bwd_parity() -> None:
+    if not torch.cuda.is_available():
+        print("[SKIP] CUDA not available")
+        return
+    dev = torch.device("cuda")
+    torch.manual_seed(0)
+    h = torch.randn(2, 64, 128, device=dev, requires_grad=True)
+    d = torch.randn(2, 64, 128, device=dev, requires_grad=True)
+    ql = torch.randn(128, device=dev, requires_grad=True)
+    qd = torch.randn(2, 64, 128, device=dev, requires_grad=True)
+    g = torch.tensor([0.7], device=dev, requires_grad=True)
+    go = torch.randn_like(h)
+
+    o1 = fused_phiq_hyperop_res_logits(h, d, ql, qd, g, True)
+    o1.backward(go)
+    g1 = [t.grad.clone() for t in (h, d, ql, qd, g)]
+    for t in (h, d, ql, qd, g):
+        t.grad = None
+
+    q = torch.sigmoid(ql + qd) * 0.94 + 0.03
+    df = g * d
+    u = F.softplus(h) + 0.05
+    v = F.softplus(-h) + 0.05
+    pp = 1.0 + F.softplus(df) - math.log(2.0)
+    pn = 1.0 + F.softplus(-df) - math.log(2.0)
+    o2 = h + (phi_q_inv_log(phi_q(u, q) + phi_q(pp, q), q) - phi_q_inv_log(phi_q(u, q) + (1.0 - q), q)) - (
+        phi_q_inv_log(phi_q(v, q) + phi_q(pn, q), q) - phi_q_inv_log(phi_q(v, q) + (1.0 - q), q)
+    )
+    o2.backward(go)
+    g2 = [t.grad.clone() for t in (h, d, ql, qd, g)]
+
+    fwd_err = float((o1 - o2).abs().max().item())
+    bwd_err = max(float((a - b).abs().max().item()) for a, b in zip(g1, g2))
+    assert fwd_err < 1e-5 and bwd_err < 1e-5, f"PhiQ mismatch: fwd={fwd_err}, bwd={bwd_err}"
+    print(f"[PASS] test_phiq_halley_exp_bwd_parity (fwd={fwd_err:.2e}, bwd={bwd_err:.2e})")
+
+
+def test_triton_affine_scans_and_mres_csa() -> None:
+    if not torch.cuda.is_available():
+        return
+    dev = torch.device("cuda")
+    torch.manual_seed(1)
+
+    # 1. Contractive Right (GDA) & Left (KDA) Affine Scans
+    U = torch.randn(1, 8, 16, 64, 64, device=dev)
+    Q, _ = torch.linalg.qr(U)
+    A = 0.92 * Q
+    D = torch.randn(1, 8, 16, 64, 64, device=dev) * 0.05
+    S0 = torch.randn(1, 8, 64, 64, device=dev) * 0.1
+    ga = torch.randn_like(A)
+    gl = torch.randn_like(S0)
+
+    for tag, fn_f, fn_r in (
+        ("Right", fused_affine_scan_right, _HoistedRightAffineScanFn.apply),
+        ("Left", fused_affine_scan_left, _HoistedLeftAffineScanFn.apply),
+    ):
+        A1, D1, S1 = [t.clone().requires_grad_(True) for t in (A, D, S0)]
+        A2, D2, S2 = [t.clone().requires_grad_(True) for t in (A, D, S0)]
+        sa1, sl1 = fn_f(A1, D1, S1)
+        ((sa1 * ga).sum() + (sl1 * gl).sum()).backward()
+        sa2, sl2 = fn_r(A2, D2, S2)
+        ((sa2 * ga).sum() + (sl2 * gl).sum()).backward()
+        rel_sa = float(((sa1 - sa2).norm() / sa2.norm()).item())
+        rel_dA = float(((A1.grad - A2.grad).norm() / A2.grad.norm()).item())
+        rel_dD = float(((D1.grad - D2.grad).norm() / D2.grad.norm()).item())
+        assert rel_sa < 1e-2 and rel_dA < 1e-2 and rel_dD < 1e-2, f"{tag} scan err: {rel_sa}, {rel_dA}, {rel_dD}"
+        print(f"[PASS] test_affine_scan_{tag} (rel_sa={rel_sa:.2e}, rel_dA={rel_dA:.2e}, rel_dD={rel_dD:.2e})")
+
+    # 2. Native-GQA MultiResCSA FlashAttention (T=256, local_w=16, strides=(8,16))
+    T = 256
+    q = torch.randn(1, 8, T, 64, device=dev, dtype=torch.bfloat16)
+    kf = torch.randn(1, 2, T, 64, device=dev, dtype=torch.bfloat16)
+    vf = torch.randn(1, 2, T, 64, device=dev, dtype=torch.bfloat16)
+    kc = torch.randn(1, 2, 48, 64, device=dev, dtype=torch.bfloat16)
+    vc = torch.randn(1, 2, 48, 64, device=dev, dtype=torch.bfloat16)
+    ce = torch.cat([(torch.arange(32, device=dev) + 1) * 8 - 1, (torch.arange(16, device=dev) + 1) * 16 - 1]).to(torch.int32)
+    cb = torch.randn(8, 48, device=dev) * 0.2
+    go = torch.randn_like(q)
+
+    t1 = [t.clone().requires_grad_(True) for t in (q, kf, vf, kc, vc, cb)]
+    o1 = fused_mres_csa_attn(t1[0], t1[1], t1[2], t1[3], t1[4], ce, t1[5], 16)
+    o1.backward(go)
+
+    t2 = [t.clone().requires_grad_(True) for t in (q, kf, vf, kc, vc, cb)]
+    pos = torch.arange(T, device=dev)
+    diff = pos[:, None] - pos[None, :]
+    lmask = (diff >= 0) & (diff < 16)
+    cmask = pos[:, None] >= ce[None, :]
+    kfg = t2[1].repeat_interleave(4, 1)
+    vfg = t2[2].repeat_interleave(4, 1)
+    kcg = t2[3].repeat_interleave(4, 1)
+    vcg = t2[4].repeat_interleave(4, 1)
+    ll = (torch.matmul(t2[0].float(), kfg.float().transpose(-1, -2)) / 8.0).masked_fill(~lmask, float("-inf"))
+    cl = (torch.matmul(t2[0].float(), kcg.float().transpose(-1, -2)) / 8.0 + t2[5][None, :, None, :]).masked_fill(~cmask, float("-inf"))
+    att = torch.softmax(torch.cat([ll, cl], dim=-1), dim=-1)
+    o2 = (torch.matmul(att[..., :T], vfg.float()) + torch.matmul(att[..., T:], vcg.float())).to(torch.bfloat16)
+    o2.backward(go)
+
+    fe = float((o1.float() - o2.float()).abs().max().item())
+    be = max(float(((a.grad.float() - b.grad.float()).norm() / (b.grad.float().norm() + 1e-8)).item()) for a, b in zip(t1, t2))
+    assert fe < 2e-2 and be < 1.5e-2, f"MResCSA mismatch: fwd={fe}, rel_bwd={be}"
+    print(f"[PASS] test_mres_csa_flash_attn (fwd_max={fe:.2e}, max_rel_bwd={be:.2e})")
+
+
+def test_fused_basis_projected_ternary() -> None:
+    if not torch.cuda.is_available():
+        return
+    dev = torch.device("cuda")
+    torch.manual_seed(2)
+
+    # Test blk=4, blk=8, AND 1792-scale w_down (d_in=9600 -> BLOCK_D=16384)!
+    for tag, d_in, d_out, N, K in (
+        ("blk4_quat", 512, 1344, 2, 4),
+        ("blk8_weyl", 512, 2688, 4, 8),
+        ("blk8_1792_wdn", 9600, 1792, 4, 8),
+    ):
+        blk = 2 * N
+        g_in, g_out = d_in // blk, d_out // blk
+        basis = build_basis_matrices(N, K, kind="weyl" if N == 4 else "hamilton", seed=42, dtype=torch.float32).to(dev)
+        bflat = basis.reshape(K, blk * blk).contiguous()
+        M_rows = 128 if d_in <= 2688 else 64
+        x0 = torch.randn(1, M_rows, d_in, device=dev, dtype=torch.bfloat16)
+        B0 = torch.randn(g_out, K, g_in, device=dev) * 0.05
+        is0 = torch.randn(g_in, device=dev) * 0.2 + 1.0
+        os0 = torch.randn(g_out, device=dev) * 0.2 + 1.0
+        go = torch.randn(1, M_rows, d_out, device=dev, dtype=torch.bfloat16)
+
+        t1 = [t.clone().requires_grad_(True) for t in (x0, B0, is0, os0)]
+        t2 = [t.clone().requires_grad_(True) for t in (x0, B0, is0, os0)]
+        y1 = FusedBasisProjectedTernaryLinearFn.apply(*t1, bflat, blk)
+        y1.backward(go)
+        y2 = _BasisProjectedTernaryLinearFn.apply(*t2, bflat, blk)
+        y2.backward(go)
+
+        rel_f = float(((y1.float() - y2.float()).norm() / (y2.float().norm() + 1e-8)).item())
+        rel_b = max(float(((a.grad.float() - b.grad.float()).norm() / (b.grad.float().norm() + 1e-8)).item()) for a, b in zip(t1, t2))
+        assert rel_f < 1.5e-2 and rel_b < 1.5e-2, f"{tag} mismatch: rel_f={rel_f}, rel_b={rel_b}"
+        print(f"[PASS] test_fused_ternary_{tag} (rel_fwd={rel_f:.2e}, max_rel_bwd={rel_b:.2e})")
+
+
+if __name__ == "__main__":
+    test_phiq_halley_exp_bwd_parity()
+    test_triton_affine_scans_and_mres_csa()
+    test_fused_basis_projected_ternary()
+    print("ALL test_triton_v55_fusions.py PASSED!")

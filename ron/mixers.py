@@ -416,11 +416,15 @@ class KDAMixer(nn.Module):
         else:
             S0_f = torch.zeros(B, H, Dh, Dh, device=x.device, dtype=torch.float32)
 
-        # Hoisted inter-chunk state carry (1 matmul/chunk fwd AND 1 matmul/chunk bwd!):
+        # Hoisted inter-chunk state carry (1-launch register-resident Triton scan fwd+bwd on CUDA!)
         #   S_{n+1} = (exp_g_last[n] * I - k_scaled_t[n] @ W_wy[n]) @ S_n + k_scaled_t[n] @ U_base[n]
         A_kda = exp_g_last * eye_d - torch.matmul(k_scaled_t, W_wy)       # [B, H, N, Dh, Dh]
         D_kda = torch.matmul(k_scaled_t, U_base)                          # [B, H, N, Dh, Dh]
-        S_all, S = _HoistedLeftAffineScanFn.apply(A_kda, D_kda, S0_f)
+        if x.is_cuda and Dh in (32, 64):
+            from .triton_mixer_kernels import fused_affine_scan_left
+            S_all, S = fused_affine_scan_left(A_kda, D_kda, S0_f)
+        else:
+            S_all, S = _HoistedLeftAffineScanFn.apply(A_kda, D_kda, S0_f)
         U_all = U_base - torch.matmul(W_wy, S_all)                        # [B, H, N, C, Dh]
 
         # Compute ALL chunk outputs in ONE batched GPU matmul!

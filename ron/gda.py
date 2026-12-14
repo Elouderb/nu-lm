@@ -368,9 +368,13 @@ def gda_chunk_parallel(
     q_eff = exp_g.unsqueeze(-1) * q_c + torch.matmul(M_Q, A_S)                # [B, H, N, C, Dk]
     chunk_trans = torch.exp(g_end).unsqueeze(-1) * I_Dk + torch.matmul(A_S.transpose(-1, -2), Q_end_w)
 
-    # 3. Lightweight inter-chunk state carry (1 matmul/chunk fwd AND 1 matmul/chunk bwd with hoisted dA!):
+    # 3. Lightweight inter-chunk state carry (1-launch register-resident Triton scan fwd+bwd on CUDA!)
     S0_f = torch.zeros(B, H, Dv, Dk, device=q.device, dtype=torch.float32) if S0 is None else S0.float()
-    S_all, S = _HoistedRightAffineScanFn.apply(chunk_trans, dS_force, S0_f)
+    if q.is_cuda and Dv == Dk and Dk in (32, 64):
+        from .triton_mixer_kernels import fused_affine_scan_right
+        S_all, S = fused_affine_scan_right(chunk_trans, dS_force, S0_f)
+    else:
+        S_all, S = _HoistedRightAffineScanFn.apply(chunk_trans, dS_force, S0_f)
     y_all = y_force + torch.matmul(q_eff, S_all.transpose(-1, -2))            # [B, H, N, C, Dv]
     y = y_all.reshape(B, H, T_pad, Dv)[:, :, :T, :]                           # [B, H, T, Dv]
     return y.to(q.dtype), S.to(q.dtype)

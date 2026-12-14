@@ -40,6 +40,9 @@ if str(ROOT) not in sys.path:
 
 from ron.model import RONConfig, RONModel
 
+if torch.cuda.is_available():
+    torch.set_float32_matmul_precision("high")
+
 
 # ---------------------------------------------------------------------------
 # Fast zero-bottleneck dataset prep (uint16 GPT-2 BPE memmaps)

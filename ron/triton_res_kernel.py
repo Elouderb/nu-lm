@@ -71,6 +71,34 @@ if HAS_TRITON:
         return r
 
     @triton.jit
+    def _halley_inv_log_and_exp(s, q, one_m_q, log_alpha):
+        """Register-resident 2-step Halley returning BOTH r = ln(Phi_q^{-1}(s)) and exp(r) (saves 4 tl.exp in bwd!)."""
+        s_over_q = s / q
+        ell = log_alpha + s_over_q
+        ell_lo = tl.minimum(tl.maximum(ell, -80.0), 0.0)
+        sig_ell = 1.0 / (1.0 + tl.exp(-ell_lo))
+        r_low = s_over_q - sig_ell
+        r_high = tl.log(1.0 + tl.maximum(ell, 0.0)) - log_alpha
+        r = tl.where(ell <= 0.0, r_low, r_high)
+
+        t = one_m_q * tl.exp(tl.minimum(r, 85.0))
+        g = t + q * r - s
+        gp = t + q
+        denom = tl.maximum(gp - 0.5 * g * (t / gp), 1e-30)
+        r = r - g / denom
+
+        e2 = tl.exp(tl.minimum(r, 85.0))
+        t = one_m_q * e2
+        g = t + q * r - s
+        gp = t + q
+        denom = tl.maximum(gp - 0.5 * g * (t / gp), 1e-30)
+        dr = g / denom
+        r_new = r - dr
+        # After step 1, |dr| << 1e-2 so exp(r - dr) == e2 * (1 - dr + 0.5*dr^2) to FP32 precision!
+        e_new = e2 * (1.0 - dr + 0.5 * dr * dr)
+        return r_new, e_new
+
+    @triton.jit
     def _phiq_hyperop_res_fwd_kernel(
         h_ptr,
         d_ptr,
@@ -172,15 +200,10 @@ if HAS_TRITON:
         phi_pn = one_m_q * pn + q * ln_pn
 
         # Recompute all 4 roots in registers (0 bytes saved!)
-        r_up = _halley_inv_log(phi_u + phi_pp, q, one_m_q, log_alpha)
-        r_u1 = _halley_inv_log(phi_u + one_m_q, q, one_m_q, log_alpha)
-        r_vp = _halley_inv_log(phi_v + phi_pn, q, one_m_q, log_alpha)
-        r_v1 = _halley_inv_log(phi_v + one_m_q, q, one_m_q, log_alpha)
-
-        e_up = tl.exp(tl.minimum(r_up, 85.0))
-        e_u1 = tl.exp(tl.minimum(r_u1, 85.0))
-        e_vp = tl.exp(tl.minimum(r_vp, 85.0))
-        e_v1 = tl.exp(tl.minimum(r_v1, 85.0))
+        r_up, e_up = _halley_inv_log_and_exp(phi_u + phi_pp, q, one_m_q, log_alpha)
+        r_u1, e_u1 = _halley_inv_log_and_exp(phi_u + one_m_q, q, one_m_q, log_alpha)
+        r_vp, e_vp = _halley_inv_log_and_exp(phi_v + phi_pn, q, one_m_q, log_alpha)
+        r_v1, e_v1 = _halley_inv_log_and_exp(phi_v + one_m_q, q, one_m_q, log_alpha)
 
         den_up = one_m_q * e_up + q
         den_u1 = one_m_q * e_u1 + q
@@ -352,15 +375,10 @@ if HAS_TRITON:
         phi_pp = one_m_q * pp + q * ln_pp
         phi_pn = one_m_q * pn + q * ln_pn
 
-        r_up = _halley_inv_log(phi_u + phi_pp, q, one_m_q, log_alpha)
-        r_u1 = _halley_inv_log(phi_u + one_m_q, q, one_m_q, log_alpha)
-        r_vp = _halley_inv_log(phi_v + phi_pn, q, one_m_q, log_alpha)
-        r_v1 = _halley_inv_log(phi_v + one_m_q, q, one_m_q, log_alpha)
-
-        e_up = tl.exp(tl.minimum(r_up, 85.0))
-        e_u1 = tl.exp(tl.minimum(r_u1, 85.0))
-        e_vp = tl.exp(tl.minimum(r_vp, 85.0))
-        e_v1 = tl.exp(tl.minimum(r_v1, 85.0))
+        r_up, e_up = _halley_inv_log_and_exp(phi_u + phi_pp, q, one_m_q, log_alpha)
+        r_u1, e_u1 = _halley_inv_log_and_exp(phi_u + one_m_q, q, one_m_q, log_alpha)
+        r_vp, e_vp = _halley_inv_log_and_exp(phi_v + phi_pn, q, one_m_q, log_alpha)
+        r_v1, e_v1 = _halley_inv_log_and_exp(phi_v + one_m_q, q, one_m_q, log_alpha)
 
         den_up = one_m_q * e_up + q
         den_u1 = one_m_q * e_u1 + q

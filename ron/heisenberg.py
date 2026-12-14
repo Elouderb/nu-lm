@@ -368,15 +368,22 @@ class StructuredTernaryLinear(OperatorBase):
         if (
             self._USE_BASIS_PROJECTED_BWD
             and x.is_cuda
-            and torch.is_grad_enabled()
-            and self.g_in <= self.g_out
-            and self.blk >= 8
-            and (x.numel() // self.in_features) >= 256
+            and self.blk in (4, 8)
+            and self.K in (4, 8)
+            and self.in_features <= 16384
+            and (x.numel() // self.in_features) >= 64
         ):
+            from .triton_ternary_basis import HAS_TRITON_TERNARY, FusedBasisProjectedTernaryLinearFn
+
             basis_flat = self.basis_mats.reshape(self.K, self.blk * self.blk)
-            return _BasisProjectedTernaryLinearFn.apply(
-                x, self.B_ternary, self.in_scale[v], self.out_scale[v], basis_flat, self.blk
-            )
+            if HAS_TRITON_TERNARY:
+                return FusedBasisProjectedTernaryLinearFn.apply(
+                    x, self.B_ternary, self.in_scale[v], self.out_scale[v], basis_flat, self.blk
+                )
+            if torch.is_grad_enabled() and self.g_in <= self.g_out and self.blk >= 8:
+                return _BasisProjectedTernaryLinearFn.apply(
+                    x, self.B_ternary, self.in_scale[v], self.out_scale[v], basis_flat, self.blk
+                )
         lead = x.shape[:-1]
         use_tri = _HAS_TRITON_V5 and x.is_cuda and (self.kind in _ALG4_KINDS) and self.blk == 4 and self.K == 4
         use_weyl8 = _HAS_TRITON_WEYL and x.is_cuda and (self.kind == "weyl") and self.blk == 8 and self.K == 8

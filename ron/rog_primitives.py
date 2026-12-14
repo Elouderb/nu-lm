@@ -177,6 +177,39 @@ class MultiResSlidingConvCSA(nn.Module):
         if cos is not None and sin is not None:
             q, k_f = apply_rope(q, k_f, cos, sin)
 
+        # Fast O(T * (local_w + N_c)) native-GQA Triton FlashAttention path (25x faster, zero O(T^2) memory!)
+        if q.is_cuda and dyn_scale is None and hd in (32, 64) and len(self.strides) > 0:
+            from .triton_mixer_kernels import HAS_TRITON_MIXER, fused_mres_csa_attn
+
+            if HAS_TRITON_MIXER:
+                kc_list, vc_list, cb_list = [], [], []
+                n_blks = []
+                for idx, (kc, vc, s) in enumerate(zip(self.k_coarse, self.v_coarse, self.strides)):
+                    n_blk = T // s
+                    if n_blk == 0:
+                        continue
+                    n_blks.append((n_blk, s))
+                    kc_list.append(kc(kt[:, :, : n_blk * s]).transpose(1, 2).view(B, n_blk, Hkv, hd).transpose(1, 2))
+                    vc_list.append(vc(vt[:, :, : n_blk * s]).transpose(1, 2).view(B, n_blk, Hkv, hd).transpose(1, 2))
+                    cb_list.append(self.scale_bias[idx].reshape(H, 1).expand(H, n_blk))
+                if kc_list:
+                    k_c_cat = torch.cat(kc_list, dim=2)
+                    v_c_cat = torch.cat(vc_list, dim=2)
+                    ck = (T, tuple(n_blks), str(x.device))
+                    c_ends = getattr(self, "_cends_cache", {}).get(ck)
+                    if c_ends is None:
+                        c_ends = torch.cat(
+                            [(torch.arange(nb, device=x.device, dtype=torch.int32) + 1) * s - 1 for nb, s in n_blks],
+                            dim=0,
+                        )
+                        if not hasattr(self, "_cends_cache"):
+                            self._cends_cache = {}
+                        self._cends_cache[ck] = c_ends
+                    c_bias = torch.cat(cb_list, dim=1)
+                    out = fused_mres_csa_attn(q, k_f, v_f, k_c_cat, v_c_cat, c_ends, c_bias, self.local_w)
+                    out = out.transpose(1, 2).contiguous().view(B, T, D)
+                    return self.out_proj(out), BlockState()
+
         # Repeat KV heads for GQA
         rep = H // Hkv
         if rep > 1:
