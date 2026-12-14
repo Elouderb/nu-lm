@@ -899,7 +899,7 @@ def main() -> None:
     parser.add_argument("--games-dir", type=str, default=None, help="Optional local directory of synthetic board/card game thinking traces (.jsonl/.jsonl.gz/.parquet/.txt) for --mode common_pile")
     parser.add_argument("--games-ratio", type=float, default=0.0, help="Fraction of tokens drawn from --games-dir in --mode common_pile (e.g., 0.06 in Stage 1, 0.02 in Stage 2)")
     parser.add_argument("--agent-ratio", type=float, default=0.35, help="Fraction of UltraData-SFT-Agent-2609 in --mode agent_sft")
-    parser.add_argument("--tokenizer", type=str, choices=["gpt2", "smollm2"], default="smollm2", help="Tokenizer (smollm2 or gpt2)")
+    parser.add_argument("--tokenizer", type=str, choices=["gpt2", "smollm2", "ron_hankel_v3"], default="smollm2", help="Tokenizer (ron_hankel_v3, smollm2, or gpt2)")
     parser.add_argument("--tokens", type=int, default=50_000_000, help="Target train tokens")
     parser.add_argument("--val-tokens", type=int, default=2_000_000, help="Target validation tokens")
     parser.add_argument("--fw-ratio", type=float, default=0.50, help="Fraction of fineweb-edu-dedup")

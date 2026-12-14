@@ -2182,7 +2182,7 @@ def main() -> None:
     parser.add_argument("--save-dir", type=str, default=None, help="Directory to save best/latest model checkpoints (.pt)")
     parser.add_argument("--save-every", type=int, default=0, help="Save crash-safe _latest.pt (with optimizer) every N steps")
     parser.add_argument("--save-opt", action="store_true", help="Include AdamW optimizer state in saved checkpoints")
-    parser.add_argument("--tokenizer", type=str, default=None, choices=["gpt2", "smollm2"], help="Override tokenizer (auto-detected from data-dir/meta.json)")
+    parser.add_argument("--tokenizer", type=str, default=None, choices=["gpt2", "smollm2", "ron_hankel_v3"], help="Override tokenizer (auto-detected from data-dir/meta.json)")
     parser.add_argument("--rope-base", type=float, default=None, help="Override RoPE theta base (e.g. 500000 for 8K extension)")
     parser.add_argument("--depth-trajectory-mode", type=str, default=None, choices=["none", "causal_kgram", "causal_nilp8"], help="Override Causal Macro-Depth mode (causal_nilp8 = promoted 5D 1-launch nilpotent resolver)")
     parser.add_argument("--ffn-gate", type=str, default=None, choices=["swiglu", "phiq_glu", "octonion_swiglu", "shifted_log_glu"], help="Override standard FFN gate (octonion_swiglu = 1-launch fused 8D Hurwitz Octonion-SwiGLU)")
@@ -2226,7 +2226,7 @@ def main() -> None:
 
     tokenizer_name = args.tokenizer or data_meta.get("tokenizer", "gpt2")
     meta_vocab = data_meta.get("vocab_size")
-    if meta_vocab is None and tokenizer_name == "smollm2":
+    if meta_vocab is None and tokenizer_name in ("smollm2", "ron_hankel_v3"):
         meta_vocab = 49152
     if tokenizer_name != "gpt2":
         print(f"Tokenizer: {tokenizer_name} (vocab_size={meta_vocab})")
