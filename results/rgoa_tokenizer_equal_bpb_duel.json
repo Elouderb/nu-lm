@@ -1,0 +1,430 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "ref_steps": 500,
+  "ref_wall_s": 235.1475595999509,
+  "ref_bytes": 4720182.451027414,
+  "intrinsics": {
+    "SmolLM2_49k": {
+      "name": "SmolLM2_49k",
+      "vocab_size": 49152,
+      "raw_vocab_size": 49152,
+      "roundtrip_exact": true,
+      "enc_mb_s": 9.274977106859508,
+      "train_tokens": 3000301,
+      "train_bytes": 13830047,
+      "train_bpt": 4.609553174831459,
+      "bpt": {
+        "English": 4.865047043954501,
+        "Python": 2.7278888747527787,
+        "Math": 1.9758454106280192
+      },
+      "engram_3g_hit": {
+        "English": 0.25816626945184357,
+        "Python": 0.16390276621334074,
+        "Math": 0.448692152917505
+      }
+    },
+    "RON_RustBPE_49k": {
+      "name": "RON_RustBPE_49k",
+      "vocab_size": 49152,
+      "raw_vocab_size": 49152,
+      "roundtrip_exact": true,
+      "enc_mb_s": 3.2820561116080937,
+      "train_tokens": 2246804,
+      "train_bytes": 13830047,
+      "train_bpt": 6.155431003327393,
+      "bpt": {
+        "English": 6.296619411123228,
+        "Python": 3.5678455813390615,
+        "Math": 3.246031746031746
+      },
+      "engram_3g_hit": {
+        "English": 0.024392455567645993,
+        "Python": 0.005807886020236853,
+        "Math": 0.007931262392597489
+      }
+    },
+    "RON_HankelV3_Uni_49k": {
+      "name": "RON_HankelV3_Uni_49k",
+      "vocab_size": 49152,
+      "raw_vocab_size": 49152,
+      "roundtrip_exact": true,
+      "enc_mb_s": 3.533233485207703,
+      "train_tokens": 3129423,
+      "train_bytes": 13830047,
+      "train_bpt": 4.419360054553188,
+      "bpt": {
+        "English": 4.590433284748907,
+        "Python": 2.4577037700852387,
+        "Math": 1.940688018979834
+      },
+      "engram_3g_hit": {
+        "English": 0.2769546236274639,
+        "Python": 0.2334621836481657,
+        "Math": 0.4379446640316206
+      }
+    },
+    "RON_HankelV3_Uni_32k": {
+      "name": "RON_HankelV3_Uni_32k",
+      "vocab_size": 32768,
+      "raw_vocab_size": 32768,
+      "roundtrip_exact": true,
+      "enc_mb_s": 3.3691250063401554,
+      "train_tokens": 3241393,
+      "train_bytes": 13830047,
+      "train_bpt": 4.266698607666519,
+      "bpt": {
+        "English": 4.459261166173253,
+        "Python": 2.390351677308199,
+        "Math": 1.9269729093050647
+      },
+      "engram_3g_hit": {
+        "English": 0.2874309214753888,
+        "Python": 0.2298112098580274,
+        "Math": 0.43956043956043955
+      }
+    }
+  },
+  "results": {
+    "SmolLM2_49k": {
+      "name": "SmolLM2_49k",
+      "vocab_size": 49152,
+      "n_params": 17471291,
+      "max_steps": 500,
+      "train_s": 235.1475595999509,
+      "tok_s": 4354.712427133408,
+      "bytes_seen_ref_step": 4720182.451027414,
+      "wc_step": 500,
+      "wc_eval": {
+        "English": {
+          "bpb": 1.8121213202566369,
+          "nats_per_tok": 6.110823994355161,
+          "bytes_per_tok": 4.865047043954501,
+          "total_bytes": 69288.0,
+          "total_toks": 14242.0
+        },
+        "Python": {
+          "bpb": 3.270481521979206,
+          "nats_per_tok": 6.18391961297263,
+          "bytes_per_tok": 2.7278888747527787,
+          "total_bytes": 235856.0,
+          "total_toks": 86461.0
+        },
+        "Math": {
+          "bpb": 3.591619912883356,
+          "nats_per_tok": 4.918909069804561,
+          "bytes_per_tok": 1.9758454106280192,
+          "total_bytes": 4908.0,
+          "total_toks": 2484.0
+        },
+        "mean_bpb": 2.891407585039733
+      },
+      "eb_step": 500,
+      "eb_eval": {
+        "English": {
+          "bpb": 1.8121213202566369,
+          "nats_per_tok": 6.110823994355161,
+          "bytes_per_tok": 4.865047043954501,
+          "total_bytes": 69288.0,
+          "total_toks": 14242.0
+        },
+        "Python": {
+          "bpb": 3.270481521979206,
+          "nats_per_tok": 6.18391961297263,
+          "bytes_per_tok": 2.7278888747527787,
+          "total_bytes": 235856.0,
+          "total_toks": 86461.0
+        },
+        "Math": {
+          "bpb": 3.591619912883356,
+          "nats_per_tok": 4.918909069804561,
+          "bytes_per_tok": 1.9758454106280192,
+          "total_bytes": 4908.0,
+          "total_toks": 2484.0
+        },
+        "mean_bpb": 2.891407585039733
+      },
+      "end_eval": {
+        "English": {
+          "bpb": 1.8121213202566369,
+          "nats_per_tok": 6.110823994355161,
+          "bytes_per_tok": 4.865047043954501,
+          "total_bytes": 69288.0,
+          "total_toks": 14242.0
+        },
+        "Python": {
+          "bpb": 3.270481521979206,
+          "nats_per_tok": 6.18391961297263,
+          "bytes_per_tok": 2.7278888747527787,
+          "total_bytes": 235856.0,
+          "total_toks": 86461.0
+        },
+        "Math": {
+          "bpb": 3.591619912883356,
+          "nats_per_tok": 4.918909069804561,
+          "bytes_per_tok": 1.9758454106280192,
+          "total_bytes": 4908.0,
+          "total_toks": 2484.0
+        },
+        "mean_bpb": 2.891407585039733
+      },
+      "opt_mb": 72.62508773803711,
+      "peak_vram_mb": 3339.64599609375
+    },
+    "RON_RustBPE_49k": {
+      "name": "RON_RustBPE_49k",
+      "vocab_size": 49152,
+      "n_params": 17471291,
+      "max_steps": 500,
+      "train_s": 235.2460604966618,
+      "tok_s": 4352.889046635197,
+      "bytes_seen_ref_step": 6303161.34740725,
+      "wc_step": 500,
+      "wc_eval": {
+        "English": {
+          "bpb": 2.0291747776521722,
+          "nats_per_tok": 8.856300833787714,
+          "bytes_per_tok": 6.296619411123228,
+          "total_bytes": 69288.0,
+          "total_toks": 11004.0
+        },
+        "Python": {
+          "bpb": 3.522175708476097,
+          "nats_per_tok": 8.71048882960249,
+          "bytes_per_tok": 3.5678455813390615,
+          "total_bytes": 235856.0,
+          "total_toks": 66106.0
+        },
+        "Math": {
+          "bpb": 3.9380020746071795,
+          "nats_per_tok": 8.860417058228185,
+          "bytes_per_tok": 3.246031746031746,
+          "total_bytes": 4908.0,
+          "total_toks": 1512.0
+        },
+        "mean_bpb": 3.16311752024515
+      },
+      "eb_step": 374,
+      "eb_eval": {
+        "English": {
+          "bpb": 2.058834777978305,
+          "nats_per_tok": 8.985751430410248,
+          "bytes_per_tok": 6.296619411123228,
+          "total_bytes": 69288.0,
+          "total_toks": 11004.0
+        },
+        "Python": {
+          "bpb": 3.558371587666989,
+          "nats_per_tok": 8.800002762882755,
+          "bytes_per_tok": 3.5678455813390615,
+          "total_bytes": 235856.0,
+          "total_toks": 66106.0
+        },
+        "Math": {
+          "bpb": 3.9979526779346917,
+          "nats_per_tok": 8.995304581980227,
+          "bytes_per_tok": 3.246031746031746,
+          "total_bytes": 4908.0,
+          "total_toks": 1512.0
+        },
+        "mean_bpb": 3.205053014526662
+      },
+      "end_eval": {
+        "English": {
+          "bpb": 2.0291747776521722,
+          "nats_per_tok": 8.856300833787714,
+          "bytes_per_tok": 6.296619411123228,
+          "total_bytes": 69288.0,
+          "total_toks": 11004.0
+        },
+        "Python": {
+          "bpb": 3.522175708476097,
+          "nats_per_tok": 8.71048882960249,
+          "bytes_per_tok": 3.5678455813390615,
+          "total_bytes": 235856.0,
+          "total_toks": 66106.0
+        },
+        "Math": {
+          "bpb": 3.9380020746071795,
+          "nats_per_tok": 8.860417058228185,
+          "bytes_per_tok": 3.246031746031746,
+          "total_bytes": 4908.0,
+          "total_toks": 1512.0
+        },
+        "mean_bpb": 3.16311752024515
+      },
+      "opt_mb": 72.62508773803711,
+      "peak_vram_mb": 3339.64599609375
+    },
+    "RON_HankelV3_Uni_49k": {
+      "name": "RON_HankelV3_Uni_49k",
+      "vocab_size": 49152,
+      "n_params": 17471291,
+      "max_steps": 522,
+      "train_s": 245.67425929848105,
+      "tok_s": 4351.518156817375,
+      "bytes_seen_ref_step": 4724543.382480413,
+      "wc_step": 500,
+      "wc_eval": {
+        "English": {
+          "bpb": 1.815969316441592,
+          "nats_per_tok": 5.778134503837799,
+          "bytes_per_tok": 4.590433284748907,
+          "total_bytes": 69288.0,
+          "total_toks": 15094.0
+        },
+        "Python": {
+          "bpb": 3.240821797851544,
+          "nats_per_tok": 5.520903396081739,
+          "bytes_per_tok": 2.4577037700852387,
+          "total_bytes": 235856.0,
+          "total_toks": 95966.0
+        },
+        "Math": {
+          "bpb": 3.577366419124574,
+          "nats_per_tok": 4.812210448036179,
+          "bytes_per_tok": 1.940688018979834,
+          "total_bytes": 4908.0,
+          "total_toks": 2529.0
+        },
+        "mean_bpb": 2.8780525111392365
+      },
+      "eb_step": 522,
+      "eb_eval": {
+        "English": {
+          "bpb": 1.8143271007529143,
+          "nats_per_tok": 5.772909226600138,
+          "bytes_per_tok": 4.590433284748907,
+          "total_bytes": 69288.0,
+          "total_toks": 15094.0
+        },
+        "Python": {
+          "bpb": 3.2402768552643946,
+          "nats_per_tok": 5.519975058898233,
+          "bytes_per_tok": 2.4577037700852387,
+          "total_bytes": 235856.0,
+          "total_toks": 95966.0
+        },
+        "Math": {
+          "bpb": 3.6053398270337893,
+          "nats_per_tok": 4.849839784826578,
+          "bytes_per_tok": 1.940688018979834,
+          "total_bytes": 4908.0,
+          "total_toks": 2529.0
+        },
+        "mean_bpb": 2.886647927683699
+      },
+      "end_eval": {
+        "English": {
+          "bpb": 1.8143271007529143,
+          "nats_per_tok": 5.772909226600138,
+          "bytes_per_tok": 4.590433284748907,
+          "total_bytes": 69288.0,
+          "total_toks": 15094.0
+        },
+        "Python": {
+          "bpb": 3.2402768552643946,
+          "nats_per_tok": 5.519975058898233,
+          "bytes_per_tok": 2.4577037700852387,
+          "total_bytes": 235856.0,
+          "total_toks": 95966.0
+        },
+        "Math": {
+          "bpb": 3.6053398270337893,
+          "nats_per_tok": 4.849839784826578,
+          "bytes_per_tok": 1.940688018979834,
+          "total_bytes": 4908.0,
+          "total_toks": 2529.0
+        },
+        "mean_bpb": 2.886647927683699
+      },
+      "opt_mb": 72.62508773803711,
+      "peak_vram_mb": 3339.64599609375
+    },
+    "RON_HankelV3_Uni_32k": {
+      "name": "RON_HankelV3_Uni_32k",
+      "vocab_size": 32768,
+      "n_params": 13276987,
+      "max_steps": 540,
+      "train_s": 254.21232529636472,
+      "tok_s": 4350.379151407003,
+      "bytes_seen_ref_step": 4718627.324190556,
+      "wc_step": 500,
+      "wc_eval": {
+        "English": {
+          "bpb": 1.8314945504242734,
+          "nats_per_tok": 5.661011019856608,
+          "bytes_per_tok": 4.459261166173253,
+          "total_bytes": 69288.0,
+          "total_toks": 15538.0
+        },
+        "Python": {
+          "bpb": 3.2445544654847702,
+          "nats_per_tok": 5.375790440029826,
+          "bytes_per_tok": 2.390351677308199,
+          "total_bytes": 235856.0,
+          "total_toks": 98670.0
+        },
+        "Math": {
+          "bpb": 3.57148263109037,
+          "nats_per_tok": 4.770343060113422,
+          "bytes_per_tok": 1.9269729093050647,
+          "total_bytes": 4908.0,
+          "total_toks": 2547.0
+        },
+        "mean_bpb": 2.882510548999804
+      },
+      "eb_step": 540,
+      "eb_eval": {
+        "English": {
+          "bpb": 1.825998121440362,
+          "nats_per_tok": 5.644021973921105,
+          "bytes_per_tok": 4.459261166173253,
+          "total_bytes": 69288.0,
+          "total_toks": 15538.0
+        },
+        "Python": {
+          "bpb": 3.256058831011347,
+          "nats_per_tok": 5.394851626665551,
+          "bytes_per_tok": 2.390351677308199,
+          "total_bytes": 235856.0,
+          "total_toks": 98670.0
+        },
+        "Math": {
+          "bpb": 3.6309338046490254,
+          "nats_per_tok": 4.8497505562418715,
+          "bytes_per_tok": 1.9269729093050647,
+          "total_bytes": 4908.0,
+          "total_toks": 2547.0
+        },
+        "mean_bpb": 2.9043302523669112
+      },
+      "end_eval": {
+        "English": {
+          "bpb": 1.825998121440362,
+          "nats_per_tok": 5.644021973921105,
+          "bytes_per_tok": 4.459261166173253,
+          "total_bytes": 69288.0,
+          "total_toks": 15538.0
+        },
+        "Python": {
+          "bpb": 3.256058831011347,
+          "nats_per_tok": 5.394851626665551,
+          "bytes_per_tok": 2.390351677308199,
+          "total_bytes": 235856.0,
+          "total_toks": 98670.0
+        },
+        "Math": {
+          "bpb": 3.6309338046490254,
+          "nats_per_tok": 4.8497505562418715,
+          "bytes_per_tok": 1.9269729093050647,
+          "total_bytes": 4908.0,
+          "total_toks": 2547.0
+        },
+        "mean_bpb": 2.9043302523669112
+      },
+      "opt_mb": 56.62508773803711,
+      "peak_vram_mb": 2983.61474609375
+    }
+  }
+}
