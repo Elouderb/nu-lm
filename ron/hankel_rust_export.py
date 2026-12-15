@@ -113,22 +113,22 @@ def collect_chunk_byte_counts(texts: Sequence[str], max_unique_chunks: int = 350
     return dict(counts)
 
 
-def train_hankel_v3_rust_unigram(
-    texts: Sequence[str],
+def train_hankel_v3_from_chunk_counts(
+    chunk_counts: Dict[bytes, int],
     vocab_size: int = 49152,
-    min_count: int = 2,
+    min_count: int = 3,
     em_iters: int = 2,
+    max_unique_chunks: int = 350_000,
     save_path: Optional[Path] = None,
 ) -> Tokenizer:
-    """Train Space-Cured CCA Hankel V3 vocabulary and export as a Rust `Unigram` `tokenizer.json`!"""
+    """Train Space-Cured CCA Hankel V3 from pre-accumulated chunk byte counts (bounded RAM for 500MB-1GB+ corpora!)."""
     v_target = pad_vocab_64(vocab_size)
     n_special = len(SPECIAL_TOKENS)
     n_base = 256
     num_merges = max(0, v_target - n_special - n_base)
 
-    # 1. Exact algebraic pre-tokenized chunk counts (digits=1 byte so never merged!)
-    chunk_counts = collect_chunk_byte_counts(texts)
-    # Exclude single-byte chunks from merge loop (already in 256-byte base)
+    if len(chunk_counts) > max_unique_chunks:
+        chunk_counts = dict(Counter(chunk_counts).most_common(max_unique_chunks))
     merge_counts = {b: c for b, c in chunk_counts.items() if len(b) >= 2}
 
     # 2. Exact LANG-41 CCA Hankel incremental merge discovery!
@@ -140,7 +140,6 @@ def train_hankel_v3_rust_unigram(
         max_token_bytes=20,
     )
 
-    # Deduplicate (safety) and build exact ByteLevel piece strings
     seen_pieces = set(SPECIAL_TOKENS)
     piece_list: List[str] = list(SPECIAL_TOKENS)
     for b in id_to_bytes:
@@ -149,12 +148,9 @@ def train_hankel_v3_rust_unigram(
             seen_pieces.add(s)
             piece_list.append(s)
 
-    # Pad up to exact target multiple of 64 if corpus ran out of rare merges
     while len(piece_list) < v_target:
-        tok_s = f"<|extra_{len(piece_list)}|>"
-        piece_list.append(tok_s)
+        piece_list.append(f"<|extra_{len(piece_list)}|>")
 
-    # 3. Initial length-prior scores -> 2 fast Rust EM Viterbi passes for exact empirical log P(piece)!
     scores: List[float] = []
     for i, s in enumerate(piece_list):
         if i < n_special or s.startswith("<|extra_"):
@@ -177,9 +173,7 @@ def train_hankel_v3_rust_unigram(
         t.add_special_tokens([AddedToken(st, special=True) for st in SPECIAL_TOKENS])
         return t
 
-    # EM passes on pre-split ByteLevel chunks (Rust batch-encoded in <1s!)
     for _ in range(max(1, em_iters)):
-        # Use a bare Unigram tokenizer without re-running pre_tokenizer since bl_strs are already ByteLevel chunks
         bare = Tokenizer(models.Unigram(list(zip(piece_list, scores)), unk_id=1, byte_fallback=False))
         encs = bare.encode_batch(bl_strs, add_special_tokens=False)
         tok_counts = [0.0] * len(piece_list)
@@ -203,6 +197,24 @@ def train_hankel_v3_rust_unigram(
         save_path.parent.mkdir(parents=True, exist_ok=True)
         tok.save(str(save_path))
     return tok
+
+
+def train_hankel_v3_rust_unigram(
+    texts: Sequence[str],
+    vocab_size: int = 49152,
+    min_count: int = 2,
+    em_iters: int = 2,
+    save_path: Optional[Path] = None,
+) -> Tokenizer:
+    """Train Space-Cured CCA Hankel V3 vocabulary and export as a Rust `Unigram` `tokenizer.json`!"""
+    chunk_counts = collect_chunk_byte_counts(texts)
+    return train_hankel_v3_from_chunk_counts(
+        chunk_counts,
+        vocab_size=vocab_size,
+        min_count=min_count,
+        em_iters=em_iters,
+        save_path=save_path,
+    )
 
 
 def train_rust_bpe_algebraic(
