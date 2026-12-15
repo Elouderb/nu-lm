@@ -1,0 +1,91 @@
+{
+  "seq_len": 512,
+  "arms": {
+    "SmolLM2_49k": {
+      "tokenizer": "smollm2",
+      "ckpt": "checkpoints/duel_edu_smollm2/ron_v55_post120u_512_s42.pt",
+      "step": 900,
+      "ckpt_best_val_ce": 5.839918851852417,
+      "mean_bpb": 2.753436108814436,
+      "suites": {
+        "Edu_Val": {
+          "bpb": 1.6394862729054216,
+          "nats_per_tok": 5.6933760563554285,
+          "bytes_per_tok": 5.009987297950238,
+          "total_bytes": 201156.0,
+          "total_toks": 40151.0
+        },
+        "OOD_Python": {
+          "bpb": 2.7112535899998713,
+          "nats_per_tok": 5.656933050434064,
+          "bytes_per_tok": 3.0101312870931,
+          "total_bytes": 50212.0,
+          "total_toks": 16681.0
+        },
+        "Math_LaTeX": {
+          "bpb": 3.360153671063773,
+          "nats_per_tok": 4.601904090475921,
+          "bytes_per_tok": 1.9758454106280192,
+          "total_bytes": 4908.0,
+          "total_toks": 2484.0
+        },
+        "ChatML_Think": {
+          "bpb": 3.3028509012886773,
+          "nats_per_tok": 6.314011107099817,
+          "bytes_per_tok": 2.757978723404255,
+          "total_bytes": 16592.0,
+          "total_toks": 6016.0
+        }
+      },
+      "samples": {
+        "English": "The scientific method relies on systematic observation and experimentation because the process of the United States has had to be shown in its ongoing environment and all the factors of development.\nThe first 8-13-19-1960-501-2011 (44 65-2018), 15\nThe",
+        "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n```\n\nIn this code, we have explored all the types of data using a file. The_in_1` is `import_by_id` function.\n\n### Step 5\n\n### Step 3: What is the\n\t# Copyright 1, 2,  This function",
+        "Math": "Theorem: For any positive integer n, the sum of the first n integers is a second.\nThe first time was to be taken to have out the entire problem, but that have been working on a way as the first, and the line of the world is to be less energy in the 18th century that has already developed their own, and it will be a few years (or",
+        "ChatML": "<|im_start|>user\nExplain why 2 + 2 = 4 in one sentence.<|im_end|>\n<|im_start|>assistant\n<|think|>\n# See the License for a\n# (e.g., list)\n# Copyright (self.org)\n#\n#\n# See the License for the License.\n#\n#:\n\t\treturn os\n\nclass A{_to(self.int_value, path_int)):\n   "
+      }
+    },
+    "RON_HankelV3_49k": {
+      "tokenizer": "ron_hankel_v3",
+      "ckpt": "checkpoints/duel_edu_hankel_v3/ron_v55_post120u_512_s42.pt",
+      "step": 900,
+      "ckpt_best_val_ce": 5.3766621351242065,
+      "mean_bpb": 2.7173331102015794,
+      "suites": {
+        "Edu_Val": {
+          "bpb": 1.6455179227830279,
+          "nats_per_tok": 5.306467592323329,
+          "bytes_per_tok": 4.652404190855055,
+          "total_bytes": 201156.0,
+          "total_toks": 43237.0
+        },
+        "OOD_Python": {
+          "bpb": 2.6647628981413223,
+          "nats_per_tok": 4.927228600010003,
+          "bytes_per_tok": 2.6675875258991657,
+          "total_bytes": 50212.0,
+          "total_toks": 18823.0
+        },
+        "Math_LaTeX": {
+          "bpb": 3.329356519396451,
+          "nats_per_tok": 4.565239373929363,
+          "bytes_per_tok": 1.9782345828295043,
+          "total_bytes": 4908.0,
+          "total_toks": 2481.0
+        },
+        "ChatML_Think": {
+          "bpb": 3.2296951004855163,
+          "nats_per_tok": 6.1741602471534245,
+          "bytes_per_tok": 2.757978723404255,
+          "total_bytes": 16592.0,
+          "total_toks": 6016.0
+        }
+      },
+      "samples": {
+        "English": "The scientific method relies on systematic observation and experimentation because it is a great way to be more complex, thereby offering their insights into the power and development of education.\n\nSection 9: Understanding Your Sure\n\nNow that we're going to dive into an essential role in learning new words in your journey, remember that our brains can be created.",
+        "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n\n    # the first list of values (1:1),%s: 2000 or 300 (2005)\n    #  0x00 -> (P) 10341'        #  1848.0.0  #",
+        "Math": "Theorem: For any positive integer n, the sum of the first n integers is a number of examples.\nThe following is not that the body includes the child\u2019s use of numbers are associated with a small place of the brain.\nThe 1940s\u2019s website is a major impact on the study by making up for the same time. Avoid the same time that it",
+        "ChatML": "<|im_start|>user\nExplain why 2 + 2 = 4 in one sentence.<|im_end|>\n<|im_start|>assistant\n<|think|>\n#\n# you've\n#  0 to 6 a\n#  #  # [TAL]\n#:  #  #  #  #  #  #    #\n#  #    #  1:      1\n#    #  This program is a list of data"
+      }
+    }
+  }
+}

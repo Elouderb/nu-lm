@@ -103,8 +103,9 @@ class EngramTableStore(nn.Module):
     def _hash_ngrams(self, input_ids: torch.Tensor) -> Tuple[torch.Tensor, ...]:
         """Deterministic causal 2-gram and 3-gram hash indices of shape [B, T]."""
         x0 = input_ids.to(torch.int64)
-        x1 = F.pad(x0[:, :-1], (1, 0), value=0)
-        x2 = F.pad(x0[:, :-2], (2, 0), value=0)
+        T = x0.shape[1]
+        x1 = F.pad(x0[:, :-1], (1, 0), value=0) if T > 1 else torch.zeros_like(x0)
+        x2 = F.pad(x0[:, :-2], (2, 0), value=0) if T > 2 else torch.zeros_like(x0)
 
         indices = []
         mod = self.table_size

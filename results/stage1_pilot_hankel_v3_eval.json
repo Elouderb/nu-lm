@@ -1,0 +1,48 @@
+{
+  "seq_len": 512,
+  "arms": {
+    "Stage1_4.9M_HV3": {
+      "tokenizer": "ron_hankel_v3",
+      "ckpt": "checkpoints/stage1_pilot_hankel_v3/ron_v55_post120u_512_s42.pt",
+      "step": 2400,
+      "ckpt_best_val_ce": 4.9963865876197815,
+      "mean_bpb": 2.579410795042855,
+      "suites": {
+        "Edu_Val": {
+          "bpb": 1.745721954514415,
+          "nats_per_tok": 5.6296056387953115,
+          "bytes_per_tok": 4.652404190855055,
+          "total_bytes": 201156.0,
+          "total_toks": 43237.0
+        },
+        "OOD_Python": {
+          "bpb": 2.713715389710947,
+          "nats_per_tok": 5.017743263311507,
+          "bytes_per_tok": 2.6675875258991657,
+          "total_bytes": 50212.0,
+          "total_toks": 18823.0
+        },
+        "Math_LaTeX": {
+          "bpb": 2.8863238912257176,
+          "nats_per_tok": 3.957749612386166,
+          "bytes_per_tok": 1.9782345828295043,
+          "total_bytes": 4908.0,
+          "total_toks": 2481.0
+        },
+        "ChatML_Think": {
+          "bpb": 2.97188194472034,
+          "nats_per_tok": 5.68130265905502,
+          "bytes_per_tok": 2.757978723404255,
+          "total_bytes": 16592.0,
+          "total_toks": 6016.0
+        }
+      },
+      "samples": {
+        "English": "The scientific method relies on systematic observation and experimentation because the two sides of the value of the\npike-state conditions are the properties that are used in the\nsame case by using the other types of the data.\n\nThe following example:\n\n    f = 0 = 0:\n        b = 3\n\n        b += ",
+        "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n\n    def call_name(a) -> c:\n        def __iter__(self):\n            self.dict = 'b'\n        self._name = 'b'\n\nThe function is very hard to implement an error type in a\nfunction (a) method, which is either the",
+        "Math": "Theorem: For any positive integer n, the sum of the first n integers is a single . The value of the two and its 4A is the correct number of examples called $$r$$ and $$i$$.\n\nThe first two numbers are the same as the distance between 1 and 1, as 5-6 (i) and 7 (i.e. ",
+        "ChatML": "<|im_start|>user\nExplain why 2 + 2 = 4 in one sentence.<|im_end|>\n<|im_start|>assistant\n<|think|>\nThe second part of a certain number of (x: 6 inx) and (x) used to include the 32st of the 2007-03-2229s. The 552m and 440s for 240 m is"
+      }
+    }
+  }
+}
