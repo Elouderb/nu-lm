@@ -820,6 +820,16 @@ def forward_cached(
                 for rep in range(R):
                     for i in range(lo, hi):
                         h = _run(model.blocks[i], h, i, rep)
+        elif lm == "macro_loop":
+            pat = model.cfg.macro_block_pattern
+            g_sz = len(pat) if pat else (L // 4)
+            n_groups = L // g_sz
+            for g in range(n_groups):
+                lo = g * g_sz
+                hi = lo + g_sz
+                for rep in range(R):
+                    for i in range(lo, hi):
+                        h = _run(model.blocks[i], h, i, rep)
         elif lm == "twin":
             mid_lo, mid_hi = L // 2 - 1, L // 2
             h = _run(model.blocks[0], h, 0, 0)

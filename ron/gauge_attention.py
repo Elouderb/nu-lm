@@ -1032,15 +1032,13 @@ class PostTransformer120UQuadBlock(nn.Module):
         self.engram_visit_limit = engram_visit_limit
         seed = 42 + layer_idx * 37
 
-        # Reuse exact Quad-Triad mixer (with SteerableWeylMLAMixer on pos 0 for decoupled Q steering!)
-        pos = layer_idx % 3
-        if pos == 0:
+        # Use SteerableWeylMLAMixer when mixer_inner is None (pos 0 in quad_triad, or "mla" in macro_loop)
+        if mixer_inner is None:
             self.mixer: nn.Module = SteerableWeylMLAMixer(
                 d_model, n_heads, n_kv_heads=n_kv_heads, kv_latent_dim=mla_kv_latent_dim, N=4, K=8
             )
             self._decoupled_q = True
         else:
-            assert mixer_inner is not None
             self.mixer = mixer_inner
             self._decoupled_q = False
 

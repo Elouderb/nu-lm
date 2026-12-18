@@ -282,6 +282,116 @@ class _HoistedLeftAffineScanFn(torch.autograd.Function):
         return dA, dS_next_all, dS
 
 
+def _kda_chunk_parallel_impl(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    log_alpha: torch.Tensor,
+    beta: torch.Tensor,
+    chunk_size: int,
+    S0: Optional[torch.Tensor] = None,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Exact unit-triangular WY chunk-parallel KDA core (returns [B, H, T, Dh] and S_last)."""
+    B, H, T, Dh = q.shape
+    orig_dtype = q.dtype
+    qf = q.float()
+    kf = k.float()
+    vf = v.float()
+    laf = log_alpha.float()
+    bf = beta.float()
+
+    C = chunk_size
+    pad_len = (C - (T % C)) % C
+    if pad_len > 0:
+        qf = F.pad(qf, (0, 0, 0, pad_len))
+        kf = F.pad(kf, (0, 0, 0, pad_len))
+        vf = F.pad(vf, (0, 0, 0, pad_len))
+        laf = F.pad(laf, (0, pad_len), value=0.0)
+        bf = F.pad(bf, (0, pad_len), value=0.0)
+
+    T_pad = qf.shape[2]
+    n_chunks = T_pad // C
+
+    q_c = qf.reshape(B, H, n_chunks, C, Dh)
+    k_c = kf.reshape(B, H, n_chunks, C, Dh)
+    v_c = vf.reshape(B, H, n_chunks, C, Dh)
+    la_c = laf.reshape(B, H, n_chunks, C)
+    bc_c = bf.reshape(B, H, n_chunks, C)
+
+    eye_c, tril_strict, tril_incl, eye_d = _get_kda_masks(C, Dh, q.device)
+
+    g = torch.cumsum(la_c, dim=-1)
+    g_diff = (g.unsqueeze(-1) - g.unsqueeze(-2)).clamp(max=0.0)
+    decay_strict = torch.where(tril_strict, torch.exp(g_diff), torch.zeros_like(g_diff))
+    decay_incl = torch.where(tril_incl, torch.exp(g_diff), torch.zeros_like(g_diff))
+
+    kk = torch.matmul(k_c, k_c.transpose(-1, -2))
+    A_sys = eye_c + (bc_c.unsqueeze(-1) * decay_strict) * kk
+
+    exp_g = torch.exp(g).unsqueeze(-1)
+    rhs_v = bc_c.unsqueeze(-1) * v_c
+    rhs_k = (bc_c.unsqueeze(-1) * exp_g) * k_c
+    rhs_both = torch.cat([rhs_v, rhs_k], dim=-1)
+
+    sol_both = torch.linalg.solve_triangular(A_sys, rhs_both, upper=False, unitriangular=True)
+    U_base, W_wy = sol_both.chunk(2, dim=-1)
+
+    g_last = g[..., -1:]
+    exp_g_last = torch.exp(g_last).unsqueeze(-1)
+    scale_end = torch.exp((g_last - g).clamp(max=0.0)).unsqueeze(-1)
+    k_scaled_t = (scale_end * k_c).transpose(-1, -2)
+
+    S0_f = torch.zeros(B, H, Dh, Dh, device=q.device, dtype=torch.float32) if S0 is None else S0.float()
+
+    A_kda = exp_g_last * eye_d - torch.matmul(k_scaled_t, W_wy)
+    D_kda = torch.matmul(k_scaled_t, U_base)
+    if q.is_cuda and Dh in (32, 64):
+        from .triton_mixer_kernels import fused_affine_scan_left
+        S_all, S = fused_affine_scan_left(A_kda, D_kda, S0_f)
+    else:
+        S_all, S = _HoistedLeftAffineScanFn.apply(A_kda, D_kda, S0_f)
+    U_all = U_base - torch.matmul(W_wy, S_all)
+
+    qk = torch.matmul(q_c, k_c.transpose(-1, -2))
+    out_c = exp_g * torch.matmul(q_c, S_all) + torch.matmul(decay_incl * qk, U_all)
+    out = out_c.reshape(B, H, T_pad, Dh)[:, :, :T, :]
+    return out.to(orig_dtype), S.to(orig_dtype)
+
+
+class _RecomputeKDAChunkFn(torch.autograd.Function):
+    """CUDA-Graph-safe, exact (0.00e+00 parity) activation-recomputing wrapper for KDA chunk-parallel."""
+
+    @staticmethod
+    def forward(ctx, q, k, v, log_alpha, beta, chunk_size: int):
+        ctx.chunk_size = chunk_size
+        ctx.save_for_backward(q, k, v, log_alpha, beta)
+        with torch.no_grad():
+            out, S = _kda_chunk_parallel_impl(q, k, v, log_alpha, beta, chunk_size=chunk_size, S0=None)
+        return out, S
+
+    @staticmethod
+    def backward(ctx, dout, dS):
+        q, k, v, log_alpha, beta = ctx.saved_tensors
+        with torch.enable_grad():
+            q_ = q.detach().requires_grad_(True)
+            k_ = k.detach().requires_grad_(True)
+            v_ = v.detach().requires_grad_(True)
+            la_ = log_alpha.detach().requires_grad_(True)
+            b_ = beta.detach().requires_grad_(True)
+            out, S = _kda_chunk_parallel_impl(q_, k_, v_, la_, b_, chunk_size=ctx.chunk_size, S0=None)
+            outs, grads = [], []
+            if dout is not None:
+                outs.append(out)
+                grads.append(dout)
+            if dS is not None:
+                outs.append(S)
+                grads.append(dS)
+            if not outs:
+                return (None, None, None, None, None, None)
+            res = torch.autograd.grad(outs, (q_, k_, v_, la_, b_), grads, allow_unused=True)
+        return (*res, None)
+
+
 class KDAMixer(nn.Module):
     """Chunked Gated Delta Attention (Kimi Delta Attention style).
 
@@ -346,9 +456,8 @@ class KDAMixer(nn.Module):
         v = self._causal_conv(v, self.v_conv).reshape(B, T, H, Dh).transpose(1, 2)
 
         # L2-normalize q and k per head for guaranteed delta-rule spectral stability
-        q = F.normalize(q.float(), p=2, dim=-1)
-        k = F.normalize(k.float(), p=2, dim=-1)
-        v = v.float()
+        q = F.normalize(q.float(), p=2, dim=-1).to(orig_dtype)
+        k = F.normalize(k.float(), p=2, dim=-1).to(orig_dtype)
 
         # Decay log_alpha <= 0 and write rate beta in (0, 1)
         log_alpha = F.logsigmoid(self.alpha_proj(x).float()).transpose(1, 2)  # [B, H, T]
@@ -360,78 +469,13 @@ class KDAMixer(nn.Module):
             log_alpha = log_alpha * m
             beta = beta * m
 
-        # Pad sequence length to a multiple of chunk_size
-        C = self.chunk_size
-        pad_len = (C - (T % C)) % C
-        if pad_len > 0:
-            q = F.pad(q, (0, 0, 0, pad_len))
-            k = F.pad(k, (0, 0, 0, pad_len))
-            v = F.pad(v, (0, 0, 0, pad_len))
-            log_alpha = F.pad(log_alpha, (0, pad_len), value=0.0)
-            beta = F.pad(beta, (0, pad_len), value=0.0)
-
-        T_pad = q.shape[2]
-        n_chunks = T_pad // C
-
-        # Reshape into [B, H, n_chunks, C, ...] to vectorize ALL intra-chunk work
-        # (cumsum, decay matrices, K@K^T, Q@K^T, AND unit-triangular WY solves)
-        # across every chunk in ONE batched GPU kernel call!
-        q_c = q.reshape(B, H, n_chunks, C, Dh)
-        k_c = k.reshape(B, H, n_chunks, C, Dh)
-        v_c = v.reshape(B, H, n_chunks, C, Dh)
-        la_c = log_alpha.reshape(B, H, n_chunks, C)
-        bc_c = beta.reshape(B, H, n_chunks, C)
-
-        eye_c, tril_strict, tril_incl, eye_d = _get_kda_masks(C, Dh, x.device)
-
-        # Cumulative log-decay inside each chunk: g_t = sum_{m=0}^t ln(alpha_m) <= 0
-        g = torch.cumsum(la_c, dim=-1)  # [B, H, N, C]
-        g_diff = (g.unsqueeze(-1) - g.unsqueeze(-2)).clamp(max=0.0)  # [B, H, N, C, C]
-        decay_strict = torch.where(tril_strict, torch.exp(g_diff), torch.zeros_like(g_diff))
-        decay_incl = torch.where(tril_incl, torch.exp(g_diff), torch.zeros_like(g_diff))
-
-        # Batched unit lower-triangular system across ALL chunks simultaneously:
-        #   (I + M) [U_base | W] = [diag(beta) V | diag(beta * exp(g)) K]
-        # Then for any chunk-start state S_c: U_c = U_base_c - W_c @ S_c (exact!)
-        kk = torch.matmul(k_c, k_c.transpose(-1, -2))  # [B, H, N, C, C]
-        A_sys = eye_c + (bc_c.unsqueeze(-1) * decay_strict) * kk
-
-        exp_g = torch.exp(g).unsqueeze(-1)  # [B, H, N, C, 1]
-        rhs_v = bc_c.unsqueeze(-1) * v_c
-        rhs_k = (bc_c.unsqueeze(-1) * exp_g) * k_c
-        rhs_both = torch.cat([rhs_v, rhs_k], dim=-1)  # [B, H, N, C, 2*Dh]
-
-        sol_both = torch.linalg.solve_triangular(A_sys, rhs_both, upper=False, unitriangular=True)
-        U_base, W_wy = sol_both.chunk(2, dim=-1)  # each [B, H, N, C, Dh]
-
-        # Precompute end-of-chunk decay factors & scaled K^T for the tiny carry loop
-        g_last = g[..., -1:]  # [B, H, N, 1]
-        exp_g_last = torch.exp(g_last).unsqueeze(-1)  # [B, H, N, 1, 1]
-        scale_end = torch.exp((g_last - g).clamp(max=0.0)).unsqueeze(-1)  # [B, H, N, C, 1]
-        k_scaled_t = (scale_end * k_c).transpose(-1, -2)  # [B, H, N, Dh, C]
-
-        # Initialize state (or carry refined state from previous tick if provided)
-        if state is not None and state.delta_state is not None:
-            S0_f = state.delta_state.float()
+        S0 = state.delta_state if (state is not None and state.delta_state is not None) else None
+        if S0 is None and torch.is_grad_enabled() and (q.requires_grad or v.requires_grad):
+            out_h, S = _RecomputeKDAChunkFn.apply(q, k, v, log_alpha, beta, self.chunk_size)
         else:
-            S0_f = torch.zeros(B, H, Dh, Dh, device=x.device, dtype=torch.float32)
+            out_h, S = _kda_chunk_parallel_impl(q, k, v, log_alpha, beta, chunk_size=self.chunk_size, S0=S0)
 
-        # Hoisted inter-chunk state carry (1-launch register-resident Triton scan fwd+bwd on CUDA!)
-        #   S_{n+1} = (exp_g_last[n] * I - k_scaled_t[n] @ W_wy[n]) @ S_n + k_scaled_t[n] @ U_base[n]
-        A_kda = exp_g_last * eye_d - torch.matmul(k_scaled_t, W_wy)       # [B, H, N, Dh, Dh]
-        D_kda = torch.matmul(k_scaled_t, U_base)                          # [B, H, N, Dh, Dh]
-        if x.is_cuda and Dh in (32, 64):
-            from .triton_mixer_kernels import fused_affine_scan_left
-            S_all, S = fused_affine_scan_left(A_kda, D_kda, S0_f)
-        else:
-            S_all, S = _HoistedLeftAffineScanFn.apply(A_kda, D_kda, S0_f)
-        U_all = U_base - torch.matmul(W_wy, S_all)                        # [B, H, N, C, Dh]
-
-        # Compute ALL chunk outputs in ONE batched GPU matmul!
-        qk = torch.matmul(q_c, k_c.transpose(-1, -2))  # [B, H, N, C, C]
-        out_c = exp_g * torch.matmul(q_c, S_all) + torch.matmul(decay_incl * qk, U_all)
-        out = out_c.reshape(B, H, T_pad, Dh)[:, :, :T, :]  # [B, H, T, Dh]
-        out = out.transpose(1, 2).reshape(B, T, D).to(orig_dtype)
+        out = out_h.transpose(1, 2).reshape(B, T, D).to(orig_dtype)
         out = F.rms_norm(out, (D,)) * F.silu(self.o_gate(x))
 
         if state is not None:

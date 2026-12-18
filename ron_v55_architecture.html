@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RON-v5.5 Full-Stack Blueprint — Architecture, Kernels, RGOA-NS v2.6 &amp; RON-Hankel-V3</title>
+<title>RON-v5.6 Full-Stack Blueprint — Mid-CSA Hex-6, Kernels, RGOA-NS v2.6 &amp; RON-Hankel-V3</title>
 <style>
   :root {
     --bg: #090d16;
@@ -252,8 +252,8 @@
   .depth-ribbon .title { font-weight: 800; font-size: 13.5px; color: #f3e8ff; }
   .depth-ribbon .desc { font-size: 12.2px; color: #cbd5e1; }
 
-  /* Quad-Triad Grid */
-  .quad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* Hex-6 Macro-Loop Grid */
+  .quad-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .triad-box {
     border: 1.5px dashed var(--novel-bd);
     border-radius: 14px;
@@ -271,7 +271,7 @@
   }
   .triad-title { font-size: 13.5px; font-weight: 760; color: #f3e8ff; }
   .triad-box.gda-triad .triad-title { color: #cffafe; }
-  .triad-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .triad-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
   .layer-tile {
     border-radius: 10px;
     padding: 10px 8px;
@@ -498,6 +498,7 @@
   @media (max-width: 1120px) {
     .hero-stats { grid-template-columns: repeat(2, 1fr); }
     .quad-grid, .anatomy-grid, .io-row, .cards-grid { grid-template-columns: 1fr; }
+    .triad-strip { grid-template-columns: repeat(3, 1fr); }
     .quartet-grid { grid-template-columns: 1fr 1fr; }
     .pillars-grid { grid-template-columns: 1fr; }
     .phase-grid { grid-template-columns: repeat(3, 1fr); }
@@ -514,31 +515,31 @@
   <!-- HEADER -->
   <header>
     <div>
-      <div class="eyebrow">Recursive Operator Network &middot; Full-Stack Production Blueprint (RON-v5.5)</div>
-      <h1><code>ron_v55_post120u_1792</code> <span>Full Stack</span></h1>
+      <div class="eyebrow">Recursive Operator Network &middot; Full-Stack Production Blueprint (RON-v5.6 Promoted)</div>
+      <h1><code>ron_v56_hex6d_1792</code> <span>Full Stack</span></h1>
       <p class="subtitle">
-        The complete, end-to-end <strong>RON-v5.5</strong> system — uniting a genuine <strong>Post-Transformer <code>120U</code> Quad-Triad</strong> backbone, <strong>5D 1-Launch Nilpotent Causal Macro-Depth (<code>causal_nilp8</code>)</strong>, a full <strong>Fused Fwd+Bwd Triton Kernel Engine</strong>, our custom <strong><code>RGOANSOptimizer v2.6</code></strong> (<code>4.27 B/p</code>), and our custom <strong>Space-Cured <code>RON-Hankel-V3</code> Rust DFA Tokenizer</strong> (<code>49,152</code> vocab) inside a <code>497 MB</code> deployed base footprint (<code>~539 MB</code> w/ Phase-3 MoLA v2).
+        The complete, end-to-end <strong>RON-v5.6</strong> system — upgrading our Post-Transformer <code>120U</code> spine to <strong>2&times; Looped Mid-CSA Hex-6 Macro-Blocks (<code>[MLA &rarr; GDA &rarr; KDA &rarr; CSA &rarr; KDA &rarr; KDA] &times; 2</code>)</strong> (<strong>67% O(1) recurrent, &minus;50% KV cache = <code>1.75 KB/tok</code></strong>), paired with <strong>5D 1-Launch Nilpotent Causal Macro-Depth (<code>causal_nilp8</code>)</strong>, our <strong>Fused Triton + Exact Recompute Kernel Engine</strong>, <strong><code>RGOANSOptimizer v2.6</code></strong> (<code>4.27 B/p</code>), and <strong>Space-Cured <code>RON-Hankel-V3</code></strong> (<code>49,152</code> Rust DFA) inside a <code>567 MB</code> deployed base (<code>~609 MB</code> w/ Phase-3 MoLA v2).
       </p>
     </div>
     <div class="hero-stats">
       <div class="stat-pill">
-        <div class="val">75.50 PPL</div>
-        <div class="sub">vs 84.45 v5 &middot; 87.7 / 96.7 Llama</div>
-        <div class="lbl">30M-Tok RON-v5.5+RGOA</div>
+        <div class="val">&minus;8.9 PPL</div>
+        <div class="sub">&minus;0.055 Math BPB vs Quad-Triad</div>
+        <div class="lbl">9-Arm Hex6D Winner</div>
       </div>
       <div class="stat-pill">
-        <div class="val">497.0 MB</div>
-        <div class="sub">504.7M params &middot; 0.313 BPW FFN</div>
+        <div class="val">567.0 MB</div>
+        <div class="sub">541.4M params &middot; 0.313 BPW FFN</div>
         <div class="lbl">d=1792 Deployed Base</div>
       </div>
       <div class="stat-pill">
-        <div class="val">4,041 tok/s</div>
-        <div class="sub">+60.3% via Fused Triton Kernels</div>
-        <div class="lbl">Local RTX 3070 CG</div>
+        <div class="val">1.75 KB/t</div>
+        <div class="sub">&minus;50% KV vs v5.5 (~56&times; vs MHA)</div>
+        <div class="lbl">67% O(1) Latent State</div>
       </div>
       <div class="stat-pill">
         <div class="val">4.27 B/p</div>
-        <div class="sub">-47% Opt RAM &middot; ~1.35&times; Tok Eff.</div>
+        <div class="sub">&minus;47% Opt RAM &middot; ~1.35&times; Tok Eff.</div>
         <div class="lbl">RGOA-NS v2.6 Opt</div>
       </div>
     </div>
@@ -557,8 +558,8 @@
 
   <!-- SECTION 01: MACRO EXECUTION TOPOLOGY -->
   <section>
-    <h2><span class="num">01</span> End-to-End Macro Execution Flow — Tokenizer &rarr; Quad-Triad Spine + 5D Macro-Depth &rarr; Output</h2>
-    <p class="section-lead">Every stage from raw UTF-8 bytes to logits, highlighting how the new custom tokenizer, 5D causal depth resolvent, and coupled <code>120U</code> Quad-Triad work together.</p>
+    <h2><span class="num">01</span> End-to-End Macro Execution Flow — Tokenizer &rarr; Mid-CSA Hex-6 Macro-Loops + 5D Macro-Depth &rarr; Output</h2>
+    <p class="section-lead">Every stage from raw UTF-8 bytes to logits: <code>2</code> looped 6-block macro-sections (<code>12 &rarr; 24</code> effective layers; scales naturally to <code>4 &times; 6 &times; 2 = 48</code> effective layers at 24 physical blocks) with 67% <code>O(1)</code> recurrent state and evenly spaced attention anchors every 3 blocks.</p>
     <div class="panel">
       <div class="macro-grid">
 
@@ -596,14 +597,14 @@
           <span class="badge b-novel">Entirely Novel &middot; 84.45 &rarr; 75.50 PPL</span>
         </div>
 
-        <!-- 4 Looped Triads -->
+        <!-- 2 Looped Mid-CSA Hex-6 Macro-Blocks -->
         <div class="quad-grid">
 
-          <!-- Triad 0 (KDA) -->
+          <!-- Hex-6 Loop 0 -->
           <div class="triad-box tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 0 (KDA) &mdash; Post-Trans Blocks 0..2 &times;2 (6 Eff.)</span>
-              <span class="badge b-novel">Unified 120U</span>
+              <span class="triad-title">HEX-6 MACRO-LOOP 0 &mdash; Post-Trans Blocks 0..5 &times;2 (12 Effective Layers)</span>
+              <span class="badge b-novel">Mid-CSA Hex6D &middot; 67% O(1) Latent</span>
             </div>
             <div class="triad-strip">
               <div class="layer-tile mla tier-item" data-tier="novel">
@@ -612,59 +613,45 @@
                 <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
-              <div class="layer-tile kda tier-item" data-tier="research">
+              <div class="layer-tile gda tier-item" data-tier="novel">
                 <div class="layer-idx">Block 1</div>
+                <div class="layer-name">Coupled GDA</div>
+                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 2</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
+                <span class="eng-tag">+ Engram</span>
+              </div>
+              <div class="layer-tile csa tier-item" data-tier="research">
+                <div class="layer-idx">Block 3</div>
+                <div class="layer-name">Flash MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 4</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
+                <span class="eng-tag">+ Engram</span>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 5</div>
                 <div class="layer-name">Coupled KDA</div>
                 <div class="layer-sub">4-Alg ⇄ WY Delta</div>
               </div>
-              <div class="layer-tile csa tier-item" data-tier="research">
-                <div class="layer-idx">Block 2</div>
-                <div class="layer-name">Flash MRes-CSA</div>
-                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
-                <span class="eng-tag">+ Engram</span>
-              </div>
             </div>
             <div class="loop-note">
-              <span>&#x21BA; <code>[0 &rarr; 1 &rarr; 2]</code> at <code>v=0</code> then <code>v=1</code> (weight-tied, visit-biased)</span>
-              <span>1-launch affine scan &middot; 25&times; Flash CSA</span>
+              <span>&#x21BA; <code>[0 &rarr; 1 &rarr; 2 &rarr; 3 &rarr; 4 &rarr; 5]</code> at <code>v=0</code> then <code>v=1</code> (weight-tied, visit-biased)</span>
+              <span><code>causal_nilp8</code> taps @ ticks 3, 6, 9, 12 &middot; Exact GDA+KDA recompute</span>
             </div>
           </div>
 
-          <!-- Triad 1 (GDA) -->
+          <!-- Hex-6 Loop 1 -->
           <div class="triad-box gda-triad tier-item" data-tier="novel">
             <div class="triad-head">
-              <span class="triad-title">TRIAD 1 (GDA) &mdash; Post-Trans Blocks 3..5 &times;2 (6 Eff.)</span>
-              <span class="badge b-novel">Non-Commutative ODE</span>
-            </div>
-            <div class="triad-strip">
-              <div class="layer-tile mla tier-item" data-tier="novel">
-                <div class="layer-idx">Block 3</div>
-                <div class="layer-name">Steerable Weyl-MLA</div>
-                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
-              </div>
-              <div class="layer-tile gda tier-item" data-tier="novel">
-                <div class="layer-idx">Block 4</div>
-                <div class="layer-name">Coupled GDA</div>
-                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
-                <span class="eng-tag">+ Engram</span>
-              </div>
-              <div class="layer-tile csa tier-item" data-tier="research">
-                <div class="layer-idx">Block 5</div>
-                <div class="layer-name">Flash MRes-CSA</div>
-                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
-              </div>
-            </div>
-            <div class="loop-note">
-              <span>&#x21BA; <code>[3 &rarr; 4 &rarr; 5]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>Van Loan 4&times;4 matrix-exp &middot; 2.7&times; fused scan</span>
-            </div>
-          </div>
-
-          <!-- Triad 2 (KDA) -->
-          <div class="triad-box tier-item" data-tier="novel">
-            <div class="triad-head">
-              <span class="triad-title">TRIAD 2 (KDA) &mdash; Post-Trans Blocks 6..8 &times;2 (6 Eff.)</span>
-              <span class="badge b-novel">Unified 120U</span>
+              <span class="triad-title">HEX-6 MACRO-LOOP 1 &mdash; Post-Trans Blocks 6..11 &times;2 (12 Effective Layers)</span>
+              <span class="badge b-novel">Mid-CSA Hex6D &middot; &minus;50% KV Cache</span>
             </div>
             <div class="triad-strip">
               <div class="layer-tile mla tier-item" data-tier="novel">
@@ -673,51 +660,37 @@
                 <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
                 <span class="eng-tag">+ Engram</span>
               </div>
-              <div class="layer-tile kda tier-item" data-tier="research">
+              <div class="layer-tile gda tier-item" data-tier="novel">
                 <div class="layer-idx">Block 7</div>
+                <div class="layer-name">Coupled GDA</div>
+                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 8</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
+                <span class="eng-tag">+ Engram</span>
+              </div>
+              <div class="layer-tile csa tier-item" data-tier="research">
+                <div class="layer-idx">Block 9</div>
+                <div class="layer-name">Flash MRes-CSA</div>
+                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 10</div>
+                <div class="layer-name">Coupled KDA</div>
+                <div class="layer-sub">4-Alg ⇄ WY Delta</div>
+                <span class="eng-tag">+ Engram</span>
+              </div>
+              <div class="layer-tile kda tier-item" data-tier="research">
+                <div class="layer-idx">Block 11</div>
                 <div class="layer-name">Coupled KDA</div>
                 <div class="layer-sub">4-Alg ⇄ WY Delta</div>
               </div>
-              <div class="layer-tile csa tier-item" data-tier="research">
-                <div class="layer-idx">Block 8</div>
-                <div class="layer-name">Flash MRes-CSA</div>
-                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
-                <span class="eng-tag">+ Engram</span>
-              </div>
             </div>
             <div class="loop-note">
-              <span>&#x21BA; <code>[6 &rarr; 7 &rarr; 8]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>L6 Bridge: W<sub>wick</sub>=58.8%, I=1.6%</span>
-            </div>
-          </div>
-
-          <!-- Triad 3 (GDA) -->
-          <div class="triad-box gda-triad tier-item" data-tier="novel">
-            <div class="triad-head">
-              <span class="triad-title">TRIAD 3 (GDA) &mdash; Post-Trans Blocks 9..11 &times;2 (6 Eff.)</span>
-              <span class="badge b-novel">Non-Commutative ODE</span>
-            </div>
-            <div class="triad-strip">
-              <div class="layer-tile mla tier-item" data-tier="novel">
-                <div class="layer-idx">Block 9</div>
-                <div class="layer-name">Steerable Weyl-MLA</div>
-                <div class="layer-sub">4-Alg ⇄ d<sub>c</sub>=128</div>
-              </div>
-              <div class="layer-tile gda tier-item" data-tier="novel">
-                <div class="layer-idx">Block 10</div>
-                <div class="layer-name">Coupled GDA</div>
-                <div class="layer-sub">4-Alg ⇄ SO(2) Exp</div>
-                <span class="eng-tag">+ Engram</span>
-              </div>
-              <div class="layer-tile csa tier-item" data-tier="research">
-                <div class="layer-idx">Block 11</div>
-                <div class="layer-name">Flash MRes-CSA</div>
-                <div class="layer-sub">4-Alg ⇄ W16+s8,16</div>
-              </div>
-            </div>
-            <div class="loop-note">
-              <span>&#x21BA; <code>[9 &rarr; 10 &rarr; 11]</code> at <code>v=0</code> then <code>v=1</code></span>
-              <span>O(T) 8K-ready Flash CSA &middot; CUDA Graph</span>
+              <span>&#x21BA; <code>[6 &rarr; 7 &rarr; 8 &rarr; 9 &rarr; 10 &rarr; 11]</code> at <code>v=0</code> then <code>v=1</code> (optional 4-GDA sibling <code>ron_v56_hex6c</code> swaps B4/B10 &rarr; GDA)</span>
+              <span><code>causal_nilp8</code> taps @ ticks 15, 18, 21, 24 &middot; <code>1.75 KB/t</code> KV @ 1792</span>
             </div>
           </div>
 
@@ -861,12 +834,12 @@
         <h3 style="font-size:15px; margin-bottom:12px;">Deployed Footprint (<code>d=1792</code>, <code>V=49,152</code>, 24 Eff. Layers)</h3>
         <div class="bar-group">
           <div class="bar-row">
-            <div class="bar-top"><span><strong>RON-v5.5 Base (<code>ron_v55_post120u_1792</code>)</strong></span><span class="num-cell good">497.0 MB (504.7M)</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:37%; background:linear-gradient(90deg, var(--novel), var(--research));"></div></div>
+            <div class="bar-top"><span><strong>RON-v5.6 Base (<code>ron_v56_hex6d_1792</code>)</strong></span><span class="num-cell good">567.0 MB (541.4M)</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:42%; background:linear-gradient(90deg, var(--novel), var(--research));"></div></div>
           </div>
           <div class="bar-row">
-            <div class="bar-top"><span>RON-v5.5 + Phase-3 BF16 Operator-MoLA v2</span><span class="num-cell" style="color:var(--research);">~539 MB (8&times; r=64)</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:40%; background:var(--research);"></div></div>
+            <div class="bar-top"><span>RON-v5.6 + Phase-3 BF16 Operator-MoLA v2</span><span class="num-cell" style="color:var(--research);">~609 MB (8&times; r=64)</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:45%; background:var(--research);"></div></div>
           </div>
           <div class="bar-row">
             <div class="bar-top"><span>Sub-Bit 4-Algebra FFN Core Alone (1.39B nominal)</span><span class="num-cell good">51.9 MB (0.313 BPW)</span></div>
@@ -884,43 +857,37 @@
             <tr>
               <th>Benchmark / Axis</th>
               <th>Baseline</th>
-              <th>RON-v5.5 Stack</th>
+              <th>RON-v5.6 Stack</th>
               <th>Gain</th>
             </tr>
           </thead>
           <tbody>
             <tr class="win">
+              <td><strong>9-Arm Macro-Loop Duel</strong><br/><span style="color:var(--muted);font-size:11px;">Mid-CSA <code>Hex6D</code> vs <code>Quad-Triad</code> (Stage-1)</span></td>
+              <td class="num-cell">263.0 PPL &middot; 2.779 BPB</td>
+              <td class="num-cell good">254.1 PPL &middot; 2.754 BPB</td>
+              <td class="num-cell good">&minus;8.9 PPL &middot; &minus;50% KV</td>
+            </tr>
+            <tr class="win">
               <td><strong>30M-Tok Pretrain Duel</strong><br/><span style="color:var(--muted);font-size:11px;">512-dim 12&rarr;24 vs BF16 Llamas</span></td>
               <td class="num-cell">87.7 (8L) / 96.7 (24L)</td>
-              <td class="num-cell good">75.50 PPL</td>
+              <td class="num-cell good">75.50 PPL (v5.5)</td>
               <td class="num-cell good">&minus;12.2 / &minus;21.2 PPL</td>
             </tr>
             <tr class="win">
-              <td><strong>5D Causal Macro-Depth</strong><br/><span style="color:var(--muted);font-size:11px;"><code>causal_nilp8</code> over RON-v5</span></td>
-              <td class="num-cell">84.45 PPL (v5)</td>
-              <td class="num-cell good">75.50 PPL (v5.5)</td>
-              <td class="num-cell good">&minus;8.95 PPL</td>
+              <td><strong>Fused Triton + Recompute</strong><br/><span style="color:var(--muted);font-size:11px;">MResCSA 25&times; &middot; Scans 2.7&times; &middot; 0.00e+00 GDA/KDA</span></td>
+              <td class="num-cell">2,521 tok/s &middot; 6.9 GB</td>
+              <td class="num-cell good">4,041 tok/s &middot; &minus;1.2 GB</td>
+              <td class="num-cell good">+60.3% spd &middot; 0 diff</td>
             </tr>
             <tr class="win">
-              <td><strong>Fused Triton Fwd+Bwd</strong><br/><span style="color:var(--muted);font-size:11px;">RTX 3070 CUDA Graph (63.7M)</span></td>
-              <td class="num-cell">2,521 tok/s (B=1)</td>
-              <td class="num-cell good">4,041 tok/s (B=2)</td>
-              <td class="num-cell good">+60.3% speed</td>
-            </tr>
-            <tr class="win">
-              <td><strong>Optimizer (<code>RGOA-NS v2.6</code>)</strong><br/><span style="color:var(--muted);font-size:11px;">RON-v5.5 CUDA Graph vs AdamW</span></td>
+              <td><strong>Optimizer (<code>RGOA-NS v2.6</code>)</strong><br/><span style="color:var(--muted);font-size:11px;">CUDA Graph vs AdamW &amp; Muon</span></td>
               <td class="num-cell">8.00 B/p AdamW</td>
               <td class="num-cell good">4.27 B/p RGOA-NS</td>
               <td class="num-cell good">&minus;116 PPL &middot; &minus;47% RAM</td>
             </tr>
             <tr class="win">
-              <td><strong>Optimizer vs Muon (Dense)</strong><br/><span style="color:var(--muted);font-size:11px;">Equal wall-clock @ 62.8s</span></td>
-              <td class="num-cell">Muon TF32 (6.91 B/p)</td>
-              <td class="num-cell good">RGOA-NS v2.6</td>
-              <td class="num-cell good">&minus;161.8 PPL &middot; 2.19&times; spd</td>
-            </tr>
-            <tr class="win">
-              <td><strong>Tokenizer (<code>RON-Hankel-V3</code>)</strong><br/><span style="color:var(--muted);font-size:11px;">Full-stack 63M RON-v5.5 duel vs SmolLM2</span></td>
+              <td><strong>Tokenizer (<code>RON-Hankel-V3</code>)</strong><br/><span style="color:var(--muted);font-size:11px;">Full-stack 63M duel vs SmolLM2</span></td>
               <td class="num-cell">2.7534 BPB &middot; 3,184 tok/s</td>
               <td class="num-cell good">2.7173 BPB &middot; 3,360 tok/s</td>
               <td class="num-cell good">&minus;0.036 BPB &middot; +5.5% spd</td>
@@ -1316,7 +1283,7 @@
           <div class="phase-name">Operator-MoLA v2</div>
           <div class="phase-tok">10B tok @ 4K ctx</div>
           <div class="phase-cost">~4.5h &middot; ~$100</div>
-          <div class="phase-desc">Freeze <code>504.7M</code> (<code>497 MB</code>) base with exact <code>0.00e+00</code> wrap; train 8&times; rank-64 BF16 Lie-Shift experts + <code>H<sub>256</sub></code> Fredkin router on Code/Math/Docs &rarr; <code>~539 MB</code>.</div>
+          <div class="phase-desc">Freeze <code>541.4M</code> (<code>567 MB</code>) base with exact <code>0.00e+00</code> wrap; train 8&times; rank-64 BF16 Lie-Shift experts + <code>H<sub>256</sub></code> Fredkin router on Code/Math/Docs &rarr; <code>~609 MB</code>.</div>
         </div>
 
         <div class="phase-card t-common tier-item" data-tier="common">
@@ -1344,7 +1311,7 @@
   </section>
 
   <footer>
-    <span>Flagship: <code>ron_v55_post120u_1792</code> (<code>504.7M</code> / <code>497.0 MB</code> base / <code>~539 MB</code> w/ MoLA v2) &middot; Optimizer: <code>RGOANSOptimizer v2.6</code> (<code>4.27 B/p</code>) &middot; Tokenizer: <code>ron_hankel_v3</code> (<code>49,152</code> Rust DFA)</span>
+    <span>Flagship: <code>ron_v56_hex6d_1792</code> (<code>541.4M</code> / <code>567.0 MB</code> base / <code>~609 MB</code> w/ MoLA v2 &middot; <code>1.75 KB/t</code> KV) &middot; Optimizer: <code>RGOANSOptimizer v2.6</code> (<code>4.27 B/p</code>) &middot; Tokenizer: <code>ron_hankel_v3</code> (<code>49,152</code> Rust DFA)</span>
     <span>Click any tier pill in the sticky filter bar above to isolate Entirely Novel vs. Known Research vs. General LLM components</span>
   </footer>
 

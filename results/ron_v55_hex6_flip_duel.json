@@ -1,0 +1,284 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "steps": 800,
+  "tokens_per_arm": 1638400,
+  "ref_quadtriad_wall_s": 427.94,
+  "arms": {
+    "Hex6C_MGKCGK_Fast": {
+      "name": "Hex6C_MGKCGK_Fast",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "csa",
+        "gda",
+        "kda"
+      ],
+      "params_m": 66.12,
+      "deployed_mb": 88.85,
+      "val_ce": 5.5433,
+      "val_ppl": 255.52,
+      "wc_val_ce": 5.8368,
+      "wc_val_ppl": 342.7,
+      "wc_step": 427,
+      "mean_bpb": 2.7571,
+      "suite_bpbs": {
+        "Edu_Val": 1.8647,
+        "OOD_Python": 2.9171,
+        "Math_LaTeX": 3.0743,
+        "ChatML_Think": 3.1723
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5528,
+        "nll_second": 5.6808,
+        "copy_gain_nats": -0.128
+      },
+      "tok_s": 516.4,
+      "step_ms": 3965.81,
+      "train_s": 3172.65,
+      "peak_vram_mb": 1418.2,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 4,
+        "n_kda": 4,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 138.75,
+          "val_ce": 6.2443,
+          "tok_s": 2952.0
+        },
+        {
+          "step": 400,
+          "train_s": 390.98,
+          "val_ce": 5.8561,
+          "tok_s": 2095.3
+        },
+        {
+          "step": 600,
+          "train_s": 2835.16,
+          "val_ce": 5.6434,
+          "tok_s": 433.4
+        },
+        {
+          "step": 800,
+          "train_s": 3172.65,
+          "val_ce": 5.5433,
+          "tok_s": 516.4
+        }
+      ]
+    },
+    "Hex6C_Flip_MKGCKG": {
+      "name": "Hex6C_Flip_MKGCKG",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "kda",
+        "gda",
+        "csa",
+        "kda",
+        "gda"
+      ],
+      "params_m": 66.12,
+      "deployed_mb": 88.85,
+      "val_ce": 5.5422,
+      "val_ppl": 255.24,
+      "wc_val_ce": 5.9273,
+      "wc_val_ppl": 375.15,
+      "wc_step": 365,
+      "mean_bpb": 2.753,
+      "suite_bpbs": {
+        "Edu_Val": 1.866,
+        "OOD_Python": 2.9086,
+        "Math_LaTeX": 3.0594,
+        "ChatML_Think": 3.178
+      },
+      "copy_retrieval": {
+        "nll_first": 5.551,
+        "nll_second": 5.6808,
+        "copy_gain_nats": -0.1298
+      },
+      "tok_s": 1486.7,
+      "step_ms": 1377.51,
+      "train_s": 1102.01,
+      "peak_vram_mb": 1434.1,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 4,
+        "n_kda": 4,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 159.89,
+          "val_ce": 6.2721,
+          "tok_s": 2561.7
+        },
+        {
+          "step": 400,
+          "train_s": 526.7,
+          "val_ce": 5.8732,
+          "tok_s": 1555.4
+        },
+        {
+          "step": 600,
+          "train_s": 860.85,
+          "val_ce": 5.6469,
+          "tok_s": 1427.4
+        },
+        {
+          "step": 800,
+          "train_s": 1102.01,
+          "val_ce": 5.5422,
+          "tok_s": 1486.7
+        }
+      ]
+    },
+    "Hex6D_MGKCKK": {
+      "name": "Hex6D_MGKCKK",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "csa",
+        "kda",
+        "kda"
+      ],
+      "params_m": 65.99,
+      "deployed_mb": 88.61,
+      "val_ce": 5.5377,
+      "val_ppl": 254.09,
+      "wc_val_ce": 5.6792,
+      "wc_val_ppl": 292.7,
+      "wc_step": 549,
+      "mean_bpb": 2.7544,
+      "suite_bpbs": {
+        "Edu_Val": 1.8667,
+        "OOD_Python": 2.9086,
+        "Math_LaTeX": 3.0578,
+        "ChatML_Think": 3.1844
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5749,
+        "nll_second": 5.6874,
+        "copy_gain_nats": -0.1125
+      },
+      "tok_s": 2686.4,
+      "step_ms": 762.37,
+      "train_s": 609.9,
+      "peak_vram_mb": 1449.5,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 2,
+        "n_kda": 6,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 172.79,
+          "val_ce": 6.2636,
+          "tok_s": 2370.5
+        },
+        {
+          "step": 400,
+          "train_s": 321.16,
+          "val_ce": 5.8585,
+          "tok_s": 2550.7
+        },
+        {
+          "step": 600,
+          "train_s": 464.85,
+          "val_ce": 5.6401,
+          "tok_s": 2643.4
+        },
+        {
+          "step": 800,
+          "train_s": 609.9,
+          "val_ce": 5.5377,
+          "tok_s": 2686.4
+        }
+      ]
+    },
+    "Hex6D_Flip_MKGCKK": {
+      "name": "Hex6D_Flip_MKGCKK",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "kda",
+        "gda",
+        "csa",
+        "kda",
+        "kda"
+      ],
+      "params_m": 65.99,
+      "deployed_mb": 88.61,
+      "val_ce": 5.5529,
+      "val_ppl": 257.98,
+      "wc_val_ce": 5.7982,
+      "wc_val_ppl": 329.7,
+      "wc_step": 466,
+      "mean_bpb": 2.7517,
+      "suite_bpbs": {
+        "Edu_Val": 1.8666,
+        "OOD_Python": 2.9083,
+        "Math_LaTeX": 3.0962,
+        "ChatML_Think": 3.1358
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5406,
+        "nll_second": 5.6735,
+        "copy_gain_nats": -0.1329
+      },
+      "tok_s": 1514.3,
+      "step_ms": 1352.42,
+      "train_s": 1081.94,
+      "peak_vram_mb": 1469.5,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 2,
+        "n_kda": 6,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 128.27,
+          "val_ce": 6.2757,
+          "tok_s": 3193.2
+        },
+        {
+          "step": 400,
+          "train_s": 363.01,
+          "val_ce": 5.8694,
+          "tok_s": 2256.7
+        },
+        {
+          "step": 600,
+          "train_s": 582.36,
+          "val_ce": 5.6553,
+          "tok_s": 2110.0
+        },
+        {
+          "step": 800,
+          "train_s": 1081.94,
+          "val_ce": 5.5529,
+          "tok_s": 1514.3
+        }
+      ]
+    }
+  }
+}

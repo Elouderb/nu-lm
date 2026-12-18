@@ -1253,7 +1253,128 @@ def get_preset(name: str, seq_len: int, d_model: int, n_layers: int, n_heads: in
             residual_mode="phiq_hyperop",
             residual_gate_rank=32,
         ),
-        # RON-v5.5 Champion: RON-v5 + 5D 1-Launch Nilpotent (I - Q(K))^-1 Causal Macro-Depth (4-way Pareto dominant; 75.50 PPL @ 30M tokens!)
+        # RON-v5.6 Flagship Champion (9-Arm Macro-Loop Duel Winner):
+        # 2x Looped Mid-CSA Hex-6 Macro-Blocks: [MLA -> GDA -> KDA -> CSA -> KDA -> KDA] x 2 (12 -> 24 eff. layers)
+        # Beats Quad-Triad by -8.9 PPL, -0.024 Mean BPB, -0.055 Math BPB, -0.020 OOD Python BPB, & better CopyGain
+        # while cutting long-context KV cache in HALF (1.75 vs 3.50 KB/tok @ d=1792, ~56x smaller than 24L MHA)!
+        "ron_v56_hex6d_512": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,
+            v5_h_quad=1344,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="macro_loop",
+            macro_block_pattern=("mla", "gda", "kda", "csa", "kda", "kda"),
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        "ron_v56_hex6d_1792": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=9600,
+            v5_h_herm=2400,
+            v5_h_quad=4800,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=128,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=262144,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="macro_loop",
+            macro_block_pattern=("mla", "gda", "kda", "csa", "kda", "kda"),
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=64,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        # RON-v5.6 4-GDA Co-Champion Sibling: [MLA -> GDA -> KDA -> CSA -> GDA -> KDA] x 2 (best Mean BPB 2.7517, best CopyGain -0.1059)
+        "ron_v56_hex6c_512": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=2688,
+            v5_h_herm=672,
+            v5_h_quad=1344,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=64,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=65536,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="macro_loop",
+            macro_block_pattern=("mla", "gda", "kda", "csa", "gda", "kda"),
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=32,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        "ron_v56_hex6c_1792": RONConfig(
+            **{**base, "vocab_size": 49152, "d_model": 1792, "n_layers": 12, "n_heads": 28, "n_kv_heads": 4, "max_seq_len": max(seq_len, 2048)},
+            block_type="post_transformer_120u",
+            v5_h_weyl=9600,
+            v5_h_herm=2400,
+            v5_h_quad=4800,
+            mixer_type="ron_v4_quad_mla",
+            mla_kv_latent_dim=128,
+            kda_chunk_size=64,
+            gda_chunk_size=32,
+            gda_shared_rot_plane=True,
+            mres_local_w=16,
+            mres_strides=(8, 16),
+            use_engram=True,
+            engram_tensorized=False,
+            engram_dim=64,
+            engram_table_size=262144,
+            engram_lean_gate=True,
+            engram_layers=[0, 2, 4, 6, 8, 10],
+            routing_mode="loop",
+            loop_mode="macro_loop",
+            macro_block_pattern=("mla", "gda", "kda", "csa", "gda", "kda"),
+            loop_repeats=2,
+            loop_pass2_init=1.0,
+            max_visits=2,
+            residual_mode="phiq_hyperop",
+            residual_gate_rank=64,
+            depth_trajectory_mode="causal_nilp8",
+        ),
+        # RON-v5.5 Quad-Triad Reference: RON-v5 + 5D 1-Launch Nilpotent (I - Q(K))^-1 Causal Macro-Depth (75.50 PPL @ 30M tokens)
         # Note: v5_octonion_gate stays False inside causal_nilp8 (stack verification: 6.1620 vs 6.1702 with octonion stacked).
         "ron_v55_post120u_512": RONConfig(
             **{**base, "vocab_size": 49152, "d_model": 512, "n_layers": 12, "n_heads": 8, "n_kv_heads": 2, "max_seq_len": max(seq_len, 512)},
@@ -2185,6 +2306,7 @@ def main() -> None:
     parser.add_argument("--tokenizer", type=str, default=None, choices=["gpt2", "smollm2", "ron_hankel_v3"], help="Override tokenizer (auto-detected from data-dir/meta.json)")
     parser.add_argument("--rope-base", type=float, default=None, help="Override RoPE theta base (e.g. 500000 for 8K extension)")
     parser.add_argument("--depth-trajectory-mode", type=str, default=None, choices=["none", "causal_kgram", "causal_nilp8"], help="Override Causal Macro-Depth mode (causal_nilp8 = promoted 5D 1-launch nilpotent resolver)")
+    parser.add_argument("--macro-block-pattern", type=str, default=None, help="Optional comma-separated macro-loop mixer pattern (e.g. mla,gda,kda,csa,kda,kda); sets loop_mode=macro_loop")
     parser.add_argument("--ffn-gate", type=str, default=None, choices=["swiglu", "phiq_glu", "octonion_swiglu", "shifted_log_glu"], help="Override standard FFN gate (octonion_swiglu = 1-launch fused 8D Hurwitz Octonion-SwiGLU)")
     parser.add_argument("--v5-octonion-gate", action="store_true", help="Enable 1-launch fused 8D Hurwitz Octonion-SwiGLU on RON-v5 Quat/Split heads (best on non-depth RON-v5)")
     parser.add_argument("--wrap-mola", action="store_true", help="Phase 3: freeze resumed base & wrap FFNs in BF16 OperatorMoLAv2FFN")
@@ -2269,6 +2391,9 @@ def main() -> None:
                     cfg.vocab_size = 50304
                 if args.depth_trajectory_mode is not None:
                     cfg.depth_trajectory_mode = args.depth_trajectory_mode
+                if args.macro_block_pattern is not None:
+                    cfg.loop_mode = "macro_loop"
+                    cfg.macro_block_pattern = tuple(s.strip().lower() for s in args.macro_block_pattern.split(",") if s.strip())
                 if args.ffn_gate is not None:
                     cfg.ffn_gate = args.ffn_gate
                 if args.v5_octonion_gate:

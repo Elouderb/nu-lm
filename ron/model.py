@@ -133,7 +133,8 @@ class RONConfig:
 
     # Axis 4: Dynamic Block Routing / Synchronous Looping & Visit-Conditioned Ops
     routing_mode: str = "static"     # static | loop | dynamic
-    loop_mode: str = "middle"        # middle | micro | upper | twin | twin_full  (used when routing_mode=="loop")
+    loop_mode: str = "middle"        # middle | micro | upper | twin | twin_full | quad_triad | macro_loop
+    macro_block_pattern: Optional[Tuple[str, ...]] = None  # For loop_mode="macro_loop", e.g. ("mla","gda","kda","csa")
     loop_repeats: int = 2            # for routing_mode="loop": number of passes over looped block group(s)
     loop_pass2_init: float = 1.0     # initial residual scale for pass >= 1 (e.g. 0.1 ReZero-style damping for deep loops)
     max_visits: int = 3              # visit-conditioned operator slots per block
@@ -158,7 +159,7 @@ class RONConfig:
         if self.routing_mode != "loop":
             return L
         R = max(self.loop_repeats, 1)
-        if self.loop_mode in ("micro", "twin_full", "quad_triad"):
+        if self.loop_mode in ("micro", "twin_full", "quad_triad", "macro_loop"):
             return L * R
         if self.loop_mode == "twin":
             return 4 + max(L - 4, 0) * R
@@ -904,14 +905,16 @@ class RONModel(nn.Module):
             h_weyl = cfg.v5_h_weyl if cfg.v5_h_weyl is not None else 2 * h_quad
             n_kv = cfg.n_heads if cfg.n_kv_heads is None else cfg.n_kv_heads
             blks: List[nn.Module] = []
+            pat = tuple(cfg.macro_block_pattern) if cfg.macro_block_pattern is not None else None
             for i in range(cfg.n_layers):
-                pos = i % 3
-                triad = i // 3
                 mixer_inner: Optional[nn.Module] = None
-                if pos == 1:
-                    if triad % 2 == 0:
+                if pat is not None:
+                    m_kind = pat[i % len(pat)].lower()
+                    if m_kind == "mla":
+                        mixer_inner = None
+                    elif m_kind == "kda":
                         mixer_inner = KDAMixer(cfg.d_model, cfg.n_heads, chunk_size=cfg.kda_chunk_size)
-                    else:
+                    elif m_kind == "gda":
                         mixer_inner = GDAMixer(
                             cfg.d_model,
                             cfg.n_heads,
@@ -920,14 +923,39 @@ class RONModel(nn.Module):
                             shared_rot_plane=cfg.gda_shared_rot_plane,
                             dropout=cfg.dropout,
                         )
-                elif pos == 2:
-                    mixer_inner = MultiResSlidingConvCSA(
-                        cfg.d_model,
-                        cfg.n_heads,
-                        n_kv_heads=n_kv,
-                        local_w=cfg.mres_local_w,
-                        strides=cfg.mres_strides,
-                    )
+                    elif m_kind == "csa":
+                        mixer_inner = MultiResSlidingConvCSA(
+                            cfg.d_model,
+                            cfg.n_heads,
+                            n_kv_heads=n_kv,
+                            local_w=cfg.mres_local_w,
+                            strides=cfg.mres_strides,
+                        )
+                    else:
+                        raise ValueError(f"Unknown macro_block_pattern mixer kind: {m_kind!r}")
+                else:
+                    pos = i % 3
+                    triad = i // 3
+                    if pos == 1:
+                        if triad % 2 == 0:
+                            mixer_inner = KDAMixer(cfg.d_model, cfg.n_heads, chunk_size=cfg.kda_chunk_size)
+                        else:
+                            mixer_inner = GDAMixer(
+                                cfg.d_model,
+                                cfg.n_heads,
+                                chunk_size=cfg.gda_chunk_size,
+                                mode="joint",
+                                shared_rot_plane=cfg.gda_shared_rot_plane,
+                                dropout=cfg.dropout,
+                            )
+                    elif pos == 2:
+                        mixer_inner = MultiResSlidingConvCSA(
+                            cfg.d_model,
+                            cfg.n_heads,
+                            n_kv_heads=n_kv,
+                            local_w=cfg.mres_local_w,
+                            strides=cfg.mres_strides,
+                        )
                 eng_inj = EngramInjector(cfg.d_model, cfg.engram_dim, lean=cfg.engram_lean_gate) if (i in engram_set) else None
                 blks.append(
                     PostTransformer120UQuadBlock(
@@ -962,11 +990,23 @@ class RONModel(nn.Module):
             self.depth_fold_mid = None
             self.depth_fold_end = None
 
-        # Optional Causal Macro-Depth Kernel-Gram / 5D Nilpotent Depth-8 Evolution for quad_triad loops
-        if cfg.depth_trajectory_mode in ("causal_kgram", "causal_nilp8") and cfg.routing_mode == "loop" and cfg.loop_mode == "quad_triad":
+        # Optional Causal Macro-Depth Kernel-Gram / 5D Nilpotent Depth-8 Evolution for quad_triad & macro_loop
+        if (
+            cfg.depth_trajectory_mode in ("causal_kgram", "causal_nilp8")
+            and cfg.routing_mode == "loop"
+            and cfg.loop_mode in ("quad_triad", "macro_loop")
+        ):
             from .depth_trajectory import KernelGramTrajectoryCondenser, OctonionTrajectoryCondenser
 
-            n_tot_stages = 4 * max(cfg.loop_repeats, 1)
+            if cfg.loop_mode == "quad_triad":
+                n_tot_stages = 4 * max(cfg.loop_repeats, 1)
+            else:
+                total_eff = cfg.n_layers * max(cfg.loop_repeats, 1)
+                if total_eff % 8 == 0:
+                    n_tot_stages = 8
+                else:
+                    g_sz = len(cfg.macro_block_pattern) if cfg.macro_block_pattern else 3
+                    n_tot_stages = (cfg.n_layers // g_sz) * max(cfg.loop_repeats, 1)
             self.depth_boundary_condensers: Optional[nn.ModuleDict] = nn.ModuleDict(
                 {
                     str(k): KernelGramTrajectoryCondenser(
@@ -1174,6 +1214,40 @@ class RONModel(nn.Module):
                         h = self.depth_decoder_kgram(traj_states, h0_traj)
                         if self.depth_decoder_oct is not None:
                             h = self.depth_decoder_oct(traj_states[:-1] + [h], h0_traj)
+            elif lm == "macro_loop":
+                assert self.cfg.macro_block_pattern is not None and len(self.cfg.macro_block_pattern) > 0, (
+                    "loop_mode='macro_loop' requires non-empty macro_block_pattern"
+                )
+                g_sz = len(self.cfg.macro_block_pattern)
+                assert L >= g_sz and L % g_sz == 0, f"loop_mode='macro_loop' requires L % {g_sz} == 0, got {L}"
+                n_groups = L // g_sz
+                total_eff = L * R
+                use_traj = (self.depth_decoder_kgram is not None) or (self.depth_decoder_nilp8 is not None)
+                tap_every = (total_eff // 8) if (use_traj and total_eff % 8 == 0) else g_sz
+                h0_traj = h if use_traj else None
+                traj_states_m: List[torch.Tensor] = []
+                stage_k = 0
+                for g in range(n_groups):
+                    lo = g * g_sz
+                    hi = lo + g_sz
+                    for rep in range(R):
+                        for i in range(lo, hi):
+                            h = _run_blk(h, self.blocks[i], rep)
+                            ticks_run += 1
+                            if use_traj and (ticks_run % tap_every == 0):
+                                traj_states_m.append(h)
+                                stage_k += 1
+                                if self.depth_boundary_condensers is not None and str(stage_k) in self.depth_boundary_condensers:
+                                    assert h0_traj is not None
+                                    h = self.depth_boundary_condensers[str(stage_k)](traj_states_m, h0_traj)
+                if use_traj:
+                    if self.depth_decoder_nilp8 is not None:
+                        h = self.depth_decoder_nilp8(traj_states_m)
+                    elif self.depth_decoder_kgram is not None:
+                        assert h0_traj is not None
+                        h = self.depth_decoder_kgram(traj_states_m, h0_traj)
+                        if self.depth_decoder_oct is not None:
+                            h = self.depth_decoder_oct(traj_states_m[:-1] + [h], h0_traj)
             elif lm == "middle":
                 if L <= 2:
                     for rep in range(R):

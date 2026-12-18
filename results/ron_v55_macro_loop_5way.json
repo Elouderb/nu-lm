@@ -1,0 +1,351 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "steps": 800,
+  "tokens_per_arm": 1638400,
+  "batch_size": 2,
+  "grad_accum": 2,
+  "seq_len": 512,
+  "lr": 0.0015,
+  "arms": {
+    "QuadTriad_3x4": {
+      "name": "QuadTriad_3x4",
+      "loop_mode": "quad_triad",
+      "pattern": [
+        "mla",
+        "kda/gda",
+        "csa"
+      ],
+      "params_m": 63.13,
+      "deployed_mb": 83.15,
+      "val_ce": 5.572,
+      "val_ppl": 262.96,
+      "wc_val_ce": 5.572,
+      "wc_val_ppl": 262.96,
+      "wc_step": 800,
+      "mean_bpb": 2.7788,
+      "suite_bpbs": {
+        "Edu_Val": 1.8697,
+        "OOD_Python": 2.929,
+        "Math_LaTeX": 3.1131,
+        "ChatML_Think": 3.2035
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5641,
+        "nll_second": 5.6897,
+        "copy_gain_nats": -0.1256
+      },
+      "tok_s": 3828.6,
+      "step_ms": 534.92,
+      "train_s": 427.94,
+      "peak_vram_mb": 1376.5,
+      "kv_1792": {
+        "n_mla": 4,
+        "n_csa": 4,
+        "n_gda": 2,
+        "n_kda": 2,
+        "rec_frac": 0.333,
+        "kv_kb_per_tok_1792": 3.5
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 107.25,
+          "val_ce": 6.2747,
+          "tok_s": 3819.3
+        },
+        {
+          "step": 400,
+          "train_s": 218.66,
+          "val_ce": 5.8746,
+          "tok_s": 3746.4
+        },
+        {
+          "step": 600,
+          "train_s": 322.5,
+          "val_ce": 5.6634,
+          "tok_s": 3810.3
+        },
+        {
+          "step": 800,
+          "train_s": 427.94,
+          "val_ce": 5.572,
+          "tok_s": 3828.6
+        }
+      ]
+    },
+    "Quad4_MGKC": {
+      "name": "Quad4_MGKC",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "csa"
+      ],
+      "params_m": 64.62,
+      "deployed_mb": 86.0,
+      "val_ce": 5.5488,
+      "val_ppl": 256.93,
+      "wc_val_ce": 5.6303,
+      "wc_val_ppl": 278.74,
+      "wc_step": 642,
+      "mean_bpb": 2.7649,
+      "suite_bpbs": {
+        "Edu_Val": 1.8688,
+        "OOD_Python": 2.9312,
+        "Math_LaTeX": 3.0999,
+        "ChatML_Think": 3.1597
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5648,
+        "nll_second": 5.6646,
+        "copy_gain_nats": -0.0998
+      },
+      "tok_s": 3093.1,
+      "step_ms": 662.12,
+      "train_s": 529.69,
+      "peak_vram_mb": 1411.3,
+      "kv_1792": {
+        "n_mla": 3,
+        "n_csa": 3,
+        "n_gda": 3,
+        "n_kda": 3,
+        "rec_frac": 0.5,
+        "kv_kb_per_tok_1792": 2.625
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 113.44,
+          "val_ce": 6.2643,
+          "tok_s": 3610.7
+        },
+        {
+          "step": 400,
+          "train_s": 245.58,
+          "val_ce": 5.8733,
+          "tok_s": 3335.7
+        },
+        {
+          "step": 600,
+          "train_s": 398.5,
+          "val_ce": 5.6519,
+          "tok_s": 3083.6
+        },
+        {
+          "step": 800,
+          "train_s": 529.69,
+          "val_ce": 5.5488,
+          "tok_s": 3093.1
+        }
+      ]
+    },
+    "Hex6A_MGKGKC": {
+      "name": "Hex6A_MGKGKC",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "gda",
+        "kda",
+        "csa"
+      ],
+      "params_m": 66.12,
+      "deployed_mb": 88.85,
+      "val_ce": 5.5496,
+      "val_ppl": 257.13,
+      "wc_val_ce": 5.8193,
+      "wc_val_ppl": 336.73,
+      "wc_step": 452,
+      "mean_bpb": 2.7705,
+      "suite_bpbs": {
+        "Edu_Val": 1.8658,
+        "OOD_Python": 2.9334,
+        "Math_LaTeX": 3.1081,
+        "ChatML_Think": 3.1747
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5592,
+        "nll_second": 5.6953,
+        "copy_gain_nats": -0.1361
+      },
+      "tok_s": 1707.7,
+      "step_ms": 1199.29,
+      "train_s": 959.43,
+      "peak_vram_mb": 1451.2,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 4,
+        "n_kda": 4,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 120.11,
+          "val_ce": 6.2933,
+          "tok_s": 3410.1
+        },
+        {
+          "step": 400,
+          "train_s": 345.09,
+          "val_ce": 5.8742,
+          "tok_s": 2373.9
+        },
+        {
+          "step": 600,
+          "train_s": 679.3,
+          "val_ce": 5.6552,
+          "tok_s": 1808.9
+        },
+        {
+          "step": 800,
+          "train_s": 959.43,
+          "val_ce": 5.5496,
+          "tok_s": 1707.7
+        }
+      ]
+    },
+    "Hex6B_MGKKKC": {
+      "name": "Hex6B_MGKKKC",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "kda",
+        "kda",
+        "csa"
+      ],
+      "params_m": 65.99,
+      "deployed_mb": 88.61,
+      "val_ce": 5.5388,
+      "val_ppl": 254.37,
+      "wc_val_ce": 5.5893,
+      "wc_val_ppl": 267.56,
+      "wc_step": 690,
+      "mean_bpb": 2.7779,
+      "suite_bpbs": {
+        "Edu_Val": 1.8654,
+        "OOD_Python": 2.9226,
+        "Math_LaTeX": 3.0974,
+        "ChatML_Think": 3.2263
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5286,
+        "nll_second": 5.6726,
+        "copy_gain_nats": -0.1439
+      },
+      "tok_s": 3175.5,
+      "step_ms": 644.93,
+      "train_s": 515.94,
+      "peak_vram_mb": 1468.6,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 2,
+        "n_kda": 6,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 108.94,
+          "val_ce": 6.2572,
+          "tok_s": 3759.9
+        },
+        {
+          "step": 400,
+          "train_s": 239.84,
+          "val_ce": 5.8531,
+          "tok_s": 3415.6
+        },
+        {
+          "step": 600,
+          "train_s": 369.57,
+          "val_ce": 5.6403,
+          "tok_s": 3324.9
+        },
+        {
+          "step": 800,
+          "train_s": 515.94,
+          "val_ce": 5.5388,
+          "tok_s": 3175.5
+        }
+      ]
+    },
+    "Hex6C_MGKCGK": {
+      "name": "Hex6C_MGKCGK",
+      "loop_mode": "macro_loop",
+      "pattern": [
+        "mla",
+        "gda",
+        "kda",
+        "csa",
+        "gda",
+        "kda"
+      ],
+      "params_m": 66.12,
+      "deployed_mb": 88.85,
+      "val_ce": 5.5386,
+      "val_ppl": 254.32,
+      "wc_val_ce": 5.7985,
+      "wc_val_ppl": 329.82,
+      "wc_step": 450,
+      "mean_bpb": 2.7517,
+      "suite_bpbs": {
+        "Edu_Val": 1.8655,
+        "OOD_Python": 2.9096,
+        "Math_LaTeX": 3.0649,
+        "ChatML_Think": 3.1666
+      },
+      "copy_retrieval": {
+        "nll_first": 5.5725,
+        "nll_second": 5.6785,
+        "copy_gain_nats": -0.1059
+      },
+      "tok_s": 1922.5,
+      "step_ms": 1065.29,
+      "train_s": 852.23,
+      "peak_vram_mb": 1485.9,
+      "kv_1792": {
+        "n_mla": 2,
+        "n_csa": 2,
+        "n_gda": 4,
+        "n_kda": 4,
+        "rec_frac": 0.667,
+        "kv_kb_per_tok_1792": 1.75
+      },
+      "curve": [
+        {
+          "step": 200,
+          "train_s": 123.17,
+          "val_ce": 6.2785,
+          "tok_s": 3325.5
+        },
+        {
+          "step": 400,
+          "train_s": 368.5,
+          "val_ce": 5.8663,
+          "tok_s": 2223.1
+        },
+        {
+          "step": 600,
+          "train_s": 610.29,
+          "val_ce": 5.6398,
+          "tok_s": 2013.5
+        },
+        {
+          "step": 800,
+          "train_s": 852.23,
+          "val_ce": 5.5386,
+          "tok_s": 1922.5
+        }
+      ]
+    }
+  }
+}

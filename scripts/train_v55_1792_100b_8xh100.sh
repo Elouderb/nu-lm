@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # =============================================================================
-# RON-v5.5 (`ron_v55_post120u_1792`, 504.7M params / 497 MB deployed)
-# Full Stack: 5D Causal_Nilp8 + Fused Triton Kernels + RGOA-NS v2.6 + RON-Hankel-V3
+# RON-v5.6 (`ron_v56_hex6d_1792`, 541.4M params / 567.0 MB deployed)
+# Full Stack: 2x Looped Mid-CSA Hex-6 [MLA->GDA->KDA->CSA->KDA->KDA]x2 (-50% KV)
+#           + 5D Causal_Nilp8 + Fused Triton & Recompute Kernels + RGOA-NS v2.6 + RON-Hankel-V3
 # Full 5-Phase 100B Run | 1x 8x H100 SXM5 (80 GB)
 #
 # Optional 75B RGOA-equivalent pretrain budget:
 #   P1_STEPS=26226 bash scripts/train_v55_1792_100b_8xh100.sh
+# Optional 4-GDA co-champion sibling:
+#   PRESET=ron_v56_hex6c_1792 bash scripts/train_v55_1792_100b_8xh100.sh
 # Resume seamlessly from Canary checkpoint:
-#   RESUME_FLAT=checkpoints/canary_v55_1792/ron_v55_post120u_1792_s42_latest.pt bash scripts/train_v55_1792_100b_8xh100.sh
+#   RESUME_FLAT=checkpoints/canary_v56_1792/ron_v56_hex6d_1792_s42_latest.pt bash scripts/train_v55_1792_100b_8xh100.sh
 # =============================================================================
 set -euo pipefail
 
 export TRITON_DEFAULT_FP_FUSION=1
 export PYTHONUNBUFFERED=1
 
-PRESET="${PRESET:-ron_v55_post120u_1792}"
+PRESET="${PRESET:-ron_v56_hex6d_1792}"
 TOKENIZER="${TOKENIZER:-ron_hankel_v3}"
 OPTIMIZER="${OPTIMIZER:-rgoa_ns}"
 P1_STEPS="${P1_STEPS:-38147}"  # 38147 = 80B tok @ 2.097M tok/step (use 26226 for 55B -> 75B total)
