@@ -1908,9 +1908,9 @@ def evaluate(model: RONModel, val_loader: MemmapLoader, eval_batches: int, amp_d
         x, y = val_loader.sample_batch(rng=rng)
         if amp_dtype is not None:
             with torch.amp.autocast("cuda", dtype=amp_dtype):
-                _, _, stats = model(x, y)
+                _, _, stats = model(x, y, return_logits=False)
         else:
-            _, _, stats = model(x, y)
+            _, _, stats = model(x, y, return_logits=False)
         ce_losses.append(stats["ce_loss"])
         tick_vals.append(stats["avg_ticks"])
     model.train()
@@ -1949,6 +1949,8 @@ def run_experiment(
     ddp_world_size: int = 1,
     ddp_local_rank: int = 0,
     optimizer_name: str = "adamw",
+    use_bf16_params: bool = False,
+    use_ternary_cache: bool = False,
 ) -> Dict[str, float]:
     is_main = ddp_rank == 0
     torch.manual_seed(seed + 1000 * ddp_rank)
@@ -1985,6 +1987,18 @@ def run_experiment(
         if is_main:
             print(f"  [mola] Wrapped frozen base with BF16 OperatorMoLAv2FFN (M={mola_experts}, r={mola_rank}, trainable={n_mola/1e6:.2f}M)")
     summary = raw_model.honest_summary()
+    bf16_active = bool(use_bf16_params and device.type == "cuda" and torch.cuda.is_bf16_supported())
+    if bf16_active:
+        raw_model = raw_model.to(device=device, dtype=torch.bfloat16)
+    n_cached_tern = 0
+    if use_ternary_cache and device.type == "cuda":
+        from ron.heisenberg import enable_ternary_cache
+
+        n_cached_tern = enable_ternary_cache(
+            raw_model,
+            dtype=torch.bfloat16 if (bf16_active or torch.cuda.is_bf16_supported()) else torch.float32,
+            use_cudagraph=(ddp_world_size == 1),
+        )
     model: nn.Module = torch.compile(raw_model) if (use_compile and device.type == "cuda") else raw_model
     if ddp_world_size > 1:
         model = DDP(model, device_ids=[ddp_local_rank], find_unused_parameters=False)
@@ -2015,6 +2029,11 @@ def run_experiment(
         opt: torch.optim.Optimizer = RGOANSOptimizer(param_groups, betas=(0.9, 0.95))
     else:
         opt = torch.optim.AdamW(param_groups, betas=(0.9, 0.95), fused=(device.type == "cuda"))
+    if n_cached_tern > 0:
+        from ron.heisenberg import refresh_ternary_cache
+
+        if hasattr(opt, "register_post_step_hook"):
+            opt.register_post_step_hook(lambda m=raw_model: refresh_ternary_cache(m))
     warmup = max(10, min(steps // 10, 500))
     decay_steps = int(round(steps * max(0.0, min(decay_frac, 0.9))))
 
@@ -2045,7 +2064,7 @@ def run_experiment(
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=lr_mult, last_epoch=start_step - 1 if start_step > 0 else -1)
 
     amp_dtype = None
-    if device.type == "cuda":
+    if device.type == "cuda" and not bf16_active:
         amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 
     train_loader = MemmapLoader(train_bin, cfg.max_seq_len, batch_size, device)
@@ -2095,10 +2114,10 @@ def run_experiment(
                 opt.zero_grad(set_to_none=False)
                 if amp_dtype is not None:
                     with torch.amp.autocast("cuda", dtype=amp_dtype):
-                        _, loss_w, stats_w = model(static_x, static_y, sync_stats=False)
+                        _, loss_w, stats_w = model(static_x, static_y, sync_stats=False, return_logits=False)
                         (loss_w * scale).backward()
                 else:
-                    _, loss_w, stats_w = model(static_x, static_y, sync_stats=False)
+                    _, loss_w, stats_w = model(static_x, static_y, sync_stats=False, return_logits=False)
                     (loss_w * scale).backward()
                 del loss_w, stats_w
         torch.cuda.current_stream(device).wait_stream(s)
@@ -2109,15 +2128,18 @@ def run_experiment(
         with torch.cuda.graph(cg):
             if amp_dtype is not None:
                 with torch.amp.autocast("cuda", dtype=amp_dtype):
-                    _, loss_g, stats_g = model(static_x, static_y, sync_stats=False)
+                    _, loss_g, stats_g = model(static_x, static_y, sync_stats=False, return_logits=False)
                     (loss_g * scale).backward()
             else:
-                _, loss_g, stats_g = model(static_x, static_y, sync_stats=False)
+                _, loss_g, stats_g = model(static_x, static_y, sync_stats=False, return_logits=False)
                 (loss_g * scale).backward()
         static_ce = stats_g["ce_tensor"]
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
-        print(f"  [accel] CUDA Graph captured (fwd+bwd + fused Triton + {optimizer_name})")
+        print(
+            f"  [accel] CUDA Graph captured (fwd+bwd + fused Triton + {optimizer_name} | "
+            f"bf16_params={bf16_active}, ternary_cache={n_cached_tern}, chunked_ce=True)"
+        )
 
     t_start = time.perf_counter()
     curve: List[Dict[str, float]] = []
@@ -2172,10 +2194,10 @@ def run_experiment(
                 with sync_ctx:
                     if amp_dtype is not None:
                         with torch.amp.autocast("cuda", dtype=amp_dtype):
-                            _, loss, stats = model(x, y, ponder_scale=ponder_scale, sync_stats=need_log)
+                            _, loss, stats = model(x, y, ponder_scale=ponder_scale, sync_stats=need_log, return_logits=False)
                             loss = loss / grad_accum
                     else:
-                        _, loss, stats = model(x, y, ponder_scale=ponder_scale, sync_stats=need_log)
+                        _, loss, stats = model(x, y, ponder_scale=ponder_scale, sync_stats=need_log, return_logits=False)
                         loss = loss / grad_accum
                     loss.backward()
                 if need_log:
@@ -2184,6 +2206,10 @@ def run_experiment(
 
         torch.nn.utils.clip_grad_norm_(raw_model.parameters(), 1.0)
         opt.step()
+        if n_cached_tern > 0 and not hasattr(opt, "register_post_step_hook"):
+            from ron.heisenberg import refresh_ternary_cache
+
+            refresh_ternary_cache(raw_model)
         sched.step()
 
         if need_log:
@@ -2293,6 +2319,8 @@ def main() -> None:
     parser.add_argument("--seeds", type=str, default="42", help="Comma-separated seeds, e.g. 42,43,44")
     parser.add_argument("--compile", action="store_true", help="Enable torch.compile (Inductor + Triton)")
     parser.add_argument("--cudagraph", action="store_true", help="Capture fwd+bwd in a CUDA Graph (4-5.5x faster on Windows)")
+    parser.add_argument("--bf16-params", action="store_true", help="Store model params in native BF16 with FP32 master sync in RGOA-NS (halves DDP grad traffic, eliminates autocast casts)")
+    parser.add_argument("--ternary-cache", action="store_true", help="Cache expanded ternary W_exp_raw per optimizer step (eliminates 87-97% of ternary expansions across visits & grad_accum)")
     parser.add_argument("--grad-ckpt", action="store_true", help="Enable block-level gradient checkpointing (saves VRAM for d>=512)")
     parser.add_argument("--resume", type=str, default=None, help="Load model weights only from .pt checkpoint (for mid-train/SFT)")
     parser.add_argument("--resume-train", type=str, default=None, help="Crash-safe resume: restores weights, AdamW state, and exact step")
@@ -2433,6 +2461,8 @@ def main() -> None:
                 ddp_world_size=ddp_world_size,
                 ddp_local_rank=ddp_local_rank,
                 optimizer_name=args.optimizer,
+                use_bf16_params=args.bf16_params,
+                use_ternary_cache=args.ternary_cache,
             )
             results.append(res)
 

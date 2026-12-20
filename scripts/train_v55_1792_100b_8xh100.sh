@@ -53,10 +53,10 @@ if [[ ! -f data/agent_sft_1.5b_hv3/meta.json ]]; then
     --tokens 1500000000 --val-tokens 10000000 --agent-ratio 0.35 --out-dir data/agent_sft_1.5b_hv3
 fi
 
-# Phase 1: 80B tokens WSD FLAT @ 2048 ctx (RGOA-NS v2.6 + torch.compile)
+# Phase 1: 80B tokens WSD FLAT @ 2048 ctx (RGOA-NS v2.6 + Tier-1 BF16/TernaryCache/ChunkedCE + torch.compile)
 torchrun --standalone --nproc_per_node=8 train.py \
   --preset "${PRESET}" ${RESUME_ARGS} \
-  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile \
+  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile --bf16-params --ternary-cache \
   --data-dir data/cp_stage1_80b_hv3 \
   --seq-len 2048 --batch-size 16 --grad-accum 8 \
   --steps "${P1_STEPS}" --lr 6e-4 --schedule wsd --decay-frac 0.0 \
@@ -66,7 +66,7 @@ torchrun --standalone --nproc_per_node=8 train.py \
 # Phase 2a: 10B Cooldown @ 2048 ctx
 torchrun --standalone --nproc_per_node=8 train.py \
   --preset "${PRESET}" \
-  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile \
+  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile --bf16-params --ternary-cache \
   --resume "checkpoints/ron_v55_1792_p1_80b/${PRESET}_s42_latest.pt" \
   --data-dir data/cp_stage2_20b_hv3 \
   --seq-len 2048 --batch-size 16 --grad-accum 8 \
@@ -77,7 +77,7 @@ torchrun --standalone --nproc_per_node=8 train.py \
 # Phase 2b: 10B 8K Context Extension (ABF-RoPE base=500,000, O(T) Flash MultiResCSA)
 torchrun --standalone --nproc_per_node=8 train.py \
   --preset "${PRESET}" \
-  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile \
+  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile --bf16-params --ternary-cache \
   --resume "checkpoints/ron_v55_1792_p2a_90b/${PRESET}_s42.pt" \
   --data-dir data/cp_stage2_20b_hv3 \
   --seq-len 8192 --rope-base 500000 --batch-size 4 --grad-accum 8 --grad-ckpt \
@@ -88,7 +88,7 @@ torchrun --standalone --nproc_per_node=8 train.py \
 # Phase 3: 10B Frozen-Base BF16 Operator-MoLA v2 (8x rank-64 Lie-Shift + H_256 Triadic Router)
 torchrun --standalone --nproc_per_node=8 train.py \
   --preset "${PRESET}" \
-  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile \
+  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile --bf16-params --ternary-cache \
   --resume "checkpoints/ron_v55_1792_p2b_100b_8k/${PRESET}_s42.pt" \
   --wrap-mola --mola-experts 8 --mola-rank 64 \
   --data-dir data/cp_stage3_10b_hv3 \
@@ -100,7 +100,7 @@ torchrun --standalone --nproc_per_node=8 train.py \
 # Phase 4: Masked Multi-Turn Chat + Agent Tool-Calling SFT
 torchrun --standalone --nproc_per_node=8 train.py \
   --preset "${PRESET}" \
-  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile \
+  --tokenizer "${TOKENIZER}" --optimizer "${OPTIMIZER}" --compile --bf16-params --ternary-cache \
   --resume "checkpoints/ron_v55_1792_p3_mola/${PRESET}_s42.pt" \
   --data-dir data/agent_sft_1.5b_hv3 \
   --seq-len 4096 --rope-base 500000 --batch-size 4 --grad-accum 4 \
