@@ -536,6 +536,64 @@ class _FusedAffineScanFn(torch.autograd.Function):
         return dA, dD, dS0, None
 
 
+def affine_scan_fwd_raw(
+    A: torch.Tensor, D: torch.Tensor, S0: torch.Tensor, is_right: bool
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Raw (no-autograd) 1-launch Triton affine scan forward for custom analytical backwards."""
+    B, H, N, Dh, _ = A.shape
+    BH = B * H
+    Af = A.float().contiguous()
+    Df = D.float().contiguous()
+    Sf = S0.float().contiguous()
+    S_all = torch.empty_like(Af)
+    S_last = torch.empty((B, H, Dh, Dh), device=Af.device, dtype=torch.float32)
+    _affine_scan_fwd_kernel[(BH,)](
+        Af, Df, Sf, S_all, S_last,
+        N,
+        N * Dh * Dh,
+        Dh * Dh,
+        Dh * Dh,
+        IS_RIGHT=is_right,
+        DH=Dh,
+        num_warps=4 if Dh <= 32 else 8,
+    )
+    return S_all, S_last
+
+
+def affine_scan_bwd_raw(
+    A: torch.Tensor,
+    S_all: torch.Tensor,
+    dS_all: Optional[torch.Tensor],
+    dS_last: Optional[torch.Tensor],
+    is_right: bool,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Raw (no-autograd) 1-launch Triton affine scan backward for custom analytical backwards."""
+    Af = A.float().contiguous()
+    Sf = S_all.float().contiguous()
+    B, H, N, Dh, _ = Af.shape
+    BH = B * H
+    has_all = dS_all is not None
+    has_last = dS_last is not None
+    dS_all_c = dS_all.float().contiguous() if has_all else Sf
+    dS_last_c = dS_last.float().contiguous() if has_last else Af[:, :, 0]
+    dA = torch.empty_like(Af)
+    dD = torch.empty_like(Af)
+    dS0 = torch.empty((B, H, Dh, Dh), device=Af.device, dtype=torch.float32)
+    _affine_scan_bwd_kernel[(BH,)](
+        Af, Sf, dS_all_c, dS_last_c, dA, dD, dS0,
+        N,
+        N * Dh * Dh,
+        Dh * Dh,
+        Dh * Dh,
+        HAS_DS_ALL=has_all,
+        HAS_DS_LAST=has_last,
+        IS_RIGHT=is_right,
+        DH=Dh,
+        num_warps=4 if Dh <= 32 else 8,
+    )
+    return dA, dD, dS0
+
+
 def fused_affine_scan_right(A: torch.Tensor, D: torch.Tensor, S0: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
     """1-launch Triton right affine scan `S_{n+1} = S_n @ A_n + D_n` (for `GDAMixer`)."""
     Dh = int(A.shape[-1])

@@ -162,14 +162,16 @@ if HAS_TRITON_TERNARY:
         Basis_ptr,     # [K, B2] fp32
         dB_ptr,        # [g_out, K, g_in]
         dOutScale_ptr, # [g_out] fp32
+        W_out_ptr,     # [g_out * BLK, g_in * BLK] row-major W_exp_scaled (fused!)
         g_out,
         g_in,
         K: tl.constexpr,
         BLK: tl.constexpr,
         B2: tl.constexpr,
         TILE_GI: tl.constexpr,
+        EMIT_W: tl.constexpr,
     ):
-        """1 CTA per output group `go`: 100% coalesced 128-col loads from G_raw -> dB_ternary & exact dout_scale!"""
+        """1 CTA per output group `go`: 100% coalesced 128-col loads from G_raw -> dB_ternary, dout_scale, AND W_exp_scaled!"""
         go = tl.program_id(0)
         d_in = g_in * BLK
         scale = tl.load(Scale_ptr).to(tl.float32)
@@ -192,6 +194,9 @@ if HAS_TRITON_TERNARY:
             g_rc = tl.load(g_ptrs, mask=c_m[None, :], other=0.0).to(tl.float32)
             g_blk = tl.reshape(tl.permute(tl.reshape(g_rc, (BLK, TILE_GI, BLK)), (1, 0, 2)), (TILE_GI, B2))
 
+            if EMIT_W:
+                w_acc = tl.zeros((TILE_GI, B2), dtype=tl.float32)
+
             for kk in tl.static_range(K):
                 bk = tl.load(Basis_ptr + kk * B2 + b2_offs).to(tl.float32)
                 db_raw = tl.sum(g_blk * bk[None, :], axis=1)  # [TILE_GI]
@@ -202,6 +207,14 @@ if HAS_TRITON_TERNARY:
 
                 dout_acc = dout_acc + tl.sum(tl.where(gi_m, w_q * db_raw, 0.0), axis=0)
                 tl.store(dB_ptr + b_off, (db_raw * out_sc).to(dB_ptr.dtype.element_ty), mask=gi_m)
+                if EMIT_W:
+                    w_acc = w_acc + w_q[:, None] * bk[None, :]
+
+            if EMIT_W:
+                w_acc = w_acc * out_sc
+                w_rc = tl.reshape(tl.permute(tl.reshape(w_acc, (TILE_GI, BLK, BLK)), (1, 0, 2)), (BLK, TILE_GI * BLK))
+                w_ptrs = W_out_ptr + (go * BLK + r_offs[:, None]) * d_in + c_offs[None, :]
+                tl.store(w_ptrs, w_rc.to(W_out_ptr.dtype.element_ty), mask=c_m[None, :])
 
         tl.store(dOutScale_ptr + go, dout_acc)
 
@@ -291,18 +304,27 @@ def fused_G_basis_project_bwd(
     out_scale: torch.Tensor,
     basis_flat: torch.Tensor,
     blk: int,
-) -> Tuple[torch.Tensor, torch.Tensor]:
+    emit_w_dtype: Optional[torch.dtype] = None,
+):
     g_out, K, g_in = B_ternary.shape
     B2 = blk * blk
     dB = torch.empty_like(B_ternary)
     dout_scale = torch.empty((g_out,), device=B_ternary.device, dtype=torch.float32)
+    emit_w = emit_w_dtype is not None
+    W_out = (
+        torch.empty((g_out * blk, g_in * blk), device=B_ternary.device, dtype=emit_w_dtype)
+        if emit_w
+        else G_raw
+    )
     TILE_GI = 32 if blk == 4 else 16
     _G_basis_project_bwd_kernel[(g_out,)](
         G_raw.contiguous(), B_ternary.contiguous(), scale, out_scale.contiguous(), basis_flat.contiguous(),
-        dB, dout_scale,
-        g_out, g_in, K=K, BLK=blk, B2=B2, TILE_GI=TILE_GI,
+        dB, dout_scale, W_out,
+        g_out, g_in, K=K, BLK=blk, B2=B2, TILE_GI=TILE_GI, EMIT_W=emit_w,
         num_warps=4,
     )
+    if emit_w:
+        return dB, dout_scale.to(out_scale.dtype), W_out
     return dB, dout_scale.to(out_scale.dtype)
 
 
@@ -348,9 +370,11 @@ class FusedBasisProjectedTernaryLinearFn(torch.autograd.Function):
         # Recompute xs (1 launch, ~5us) to keep zero-xs VRAM footprint
         xs, _ = fused_rmsnorm_blockscale_fwd(x_2d, in_scale, blk)
         G_raw = torch.matmul(gy_2d.T, xs)  # [d_out, d_in]
-        dB_ternary, dout_scale = fused_G_basis_project_bwd(G_raw, B_ternary, scale, out_scale, basis_flat, blk)
+        # Fused single-pass dB + dout_scale + W_exp_scaled (eliminates 248 redundant expand launches!)
+        dB_ternary, dout_scale, W_exp_scaled = fused_G_basis_project_bwd(
+            G_raw, B_ternary, scale, out_scale, basis_flat, blk, emit_w_dtype=dtype
+        )
 
-        W_exp_scaled = fused_ternary_expand_weyl(B_ternary, scale, out_scale, basis_flat, blk, dtype)
         dxs = torch.matmul(gy_2d, W_exp_scaled)
         dx_2d, din_scale = fused_rmsnorm_blockscale_bwd(dxs, x_2d, r_inv, in_scale, blk)
 

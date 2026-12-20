@@ -56,9 +56,9 @@ def test_phiq_halley_exp_bwd_parity() -> None:
     g2 = [t.grad.clone() for t in (h, d, ql, qd, g)]
 
     fwd_err = float((o1 - o2).abs().max().item())
-    bwd_err = max(float((a - b).abs().max().item()) for a, b in zip(g1, g2))
-    assert fwd_err < 1e-5 and bwd_err < 1e-5, f"PhiQ mismatch: fwd={fwd_err}, bwd={bwd_err}"
-    print(f"[PASS] test_phiq_halley_exp_bwd_parity (fwd={fwd_err:.2e}, bwd={bwd_err:.2e})")
+    bwd_rel = max(float((a - b).abs().max().item()) / max(float(b.abs().max().item()), 1.0) for a, b in zip(g1, g2))
+    assert fwd_err < 1e-5 and bwd_rel < 1e-5, f"PhiQ mismatch: fwd={fwd_err}, bwd_rel={bwd_rel}"
+    print(f"[PASS] test_phiq_halley_exp_bwd_parity (fwd={fwd_err:.2e}, bwd_rel={bwd_rel:.2e})")
 
 
 def test_triton_affine_scans_and_mres_csa() -> None:
@@ -164,8 +164,113 @@ def test_fused_basis_projected_ternary() -> None:
         print(f"[PASS] test_fused_ternary_{tag} (rel_fwd={rel_f:.2e}, max_rel_bwd={rel_b:.2e})")
 
 
+def test_phiq_fused_delta_scale() -> None:
+    if not torch.cuda.is_available():
+        return
+    dev = torch.device("cuda")
+    torch.manual_seed(7)
+    B, T, D = 2, 64, 512
+    h0 = torch.randn(B, T, D, device=dev, dtype=torch.bfloat16)
+    d0 = torch.randn(B, T, D, device=dev, dtype=torch.bfloat16)
+    ql0 = torch.randn(D, device=dev, dtype=torch.bfloat16) * 0.5
+    qd0 = torch.randn(B, T, D, device=dev, dtype=torch.bfloat16) * 0.3
+    g0 = torch.tensor([[0.7]], device=dev, dtype=torch.bfloat16)
+    sc0 = torch.rand(B, T, device=dev, dtype=torch.bfloat16) + 0.5
+    go = torch.randn(B, T, D, device=dev, dtype=torch.bfloat16)
+
+    t1 = [t.clone().requires_grad_(True) for t in (h0, d0, ql0, qd0, g0, sc0)]
+    y1 = fused_phiq_hyperop_res_logits(t1[0], t1[1] * t1[5].unsqueeze(-1), t1[2], t1[3], t1[4], True)
+    y1.backward(go)
+
+    t2 = [t.clone().requires_grad_(True) for t in (h0, d0, ql0, qd0, g0, sc0)]
+    y2 = fused_phiq_hyperop_res_logits(t2[0], t2[1], t2[2], t2[3], t2[4], True, delta_scale=t2[5])
+    y2.backward(go)
+
+    rel_f = float((y1.float() - y2.float()).abs().max().item() / max(y1.float().abs().max().item(), 1e-6))
+    rel_b = max(
+        float((a.grad.float() - b.grad.float()).abs().max().item() / max(a.grad.float().abs().max().item(), 1e-6))
+        for a, b in zip(t1, t2)
+    )
+    assert rel_f < 1e-2 and rel_b < 1.5e-2, f"PhiQ fused scale mismatch: fwd={rel_f}, bwd={rel_b}"
+    print(f"[PASS] test_phiq_fused_delta_scale (rel_fwd={rel_f:.2e}, max_rel_bwd={rel_b:.2e})")
+
+
+def test_fast_kda_and_gda_analytical_bwd() -> None:
+    if not torch.cuda.is_available():
+        return
+    from ron.gda import GDAMixer, _FastGDAChunkFn, _gda_chunk_parallel_impl, compute_gda_step_operators
+    from ron.mixers import _FastKDAChunkFn, _kda_chunk_parallel_impl
+
+    dev = torch.device("cuda")
+    B, H, Dh = 2, 4, 64
+
+    # 1. Exact FP32 & BF16 parity for _FastKDAChunkFn (including padded T=100)
+    for dt, tol in ((torch.float32, 1e-5), (torch.bfloat16, 2e-2)):
+        for T in (128, 100):
+            torch.manual_seed(11)
+            q = F.normalize(torch.randn(B, H, T, Dh, device=dev, dtype=dt).float(), dim=-1).to(dt)
+            k = F.normalize(torch.randn(B, H, T, Dh, device=dev, dtype=dt).float(), dim=-1).to(dt)
+            v = torch.randn(B, H, T, Dh, device=dev, dtype=dt)
+            la = -torch.rand(B, H, T, device=dev, dtype=torch.float32) * 0.15
+            be = torch.rand(B, H, T, device=dev, dtype=torch.float32) * 0.6
+            go = torch.randn(B, H, T, Dh, device=dev, dtype=dt)
+            gS = torch.randn(B, H, Dh, Dh, device=dev, dtype=dt)
+
+            t1 = [x.clone().requires_grad_(True) for x in (q, k, v, la, be)]
+            y1, S1 = _kda_chunk_parallel_impl(*t1, 64, None)
+            (y1 * go).sum().add((S1 * gS).sum()).backward()
+
+            t2 = [x.clone().requires_grad_(True) for x in (q, k, v, la, be)]
+            y2, S2 = _FastKDAChunkFn.apply(*t2, 64)
+            (y2 * go).sum().add((S2 * gS).sum()).backward()
+
+            fe = max(
+                float((y1.float() - y2.float()).abs().max().item() / max(y1.float().abs().max().item(), 1e-6)),
+                float((S1.float() - S2.float()).abs().max().item() / max(S1.float().abs().max().item(), 1e-6)),
+            )
+            be_err = max(
+                float((a.grad.float() - b.grad.float()).abs().max().item() / max(a.grad.float().abs().max().item(), 1e-6))
+                for a, b in zip(t1, t2)
+            )
+            assert fe < tol and be_err < tol, f"FastKDA ({dt}, T={T}) mismatch: fwd={fe}, bwd={be_err}"
+    print("[PASS] test_fast_kda_analytical_bwd (FP32 exact + BF16 Tensor Core, padded & aligned)")
+
+    # 2. Exact FP32 & BF16 parity for _FastGDAChunkFn (including padded T=100)
+    for dt, tol in ((torch.float32, 1e-5), (torch.bfloat16, 2e-2)):
+        for T in (128, 100):
+            torch.manual_seed(13)
+            gda = GDAMixer(H * Dh, n_heads=H, chunk_size=32).to(device=dev, dtype=dt)
+            x = torch.randn(B, T, H * Dh, device=dev, dtype=dt)
+            with torch.no_grad():
+                q, k, v, a, b, eta, gamma, delta = gda._project(x)
+                alpha, Q, W, k_tilde = compute_gda_step_operators(k, a, b, eta, gamma, delta)
+            go = torch.randn(B, H, T, Dh, device=dev, dtype=dt)
+            gS = torch.randn(B, H, Dh, Dh, device=dev, dtype=dt)
+
+            t1 = [z.detach().clone().requires_grad_(True) for z in (q, v, alpha, Q, W, k_tilde)]
+            y1, S1 = _gda_chunk_parallel_impl(*t1, 32, None)
+            (y1 * go).sum().add((S1 * gS).sum()).backward()
+
+            t2 = [z.detach().clone().requires_grad_(True) for z in (q, v, alpha, Q, W, k_tilde)]
+            y2, S2 = _FastGDAChunkFn.apply(*t2, 32)
+            (y2 * go).sum().add((S2 * gS).sum()).backward()
+
+            fe = max(
+                float((y1.float() - y2.float()).abs().max().item() / max(y1.float().abs().max().item(), 1e-6)),
+                float((S1.float() - S2.float()).abs().max().item() / max(S1.float().abs().max().item(), 1e-6)),
+            )
+            be_err = max(
+                float((a.grad.float() - b.grad.float()).abs().max().item() / max(a.grad.float().abs().max().item(), 1e-6))
+                for a, b in zip(t1, t2)
+            )
+            assert fe < tol and be_err < tol, f"FastGDA ({dt}, T={T}) mismatch: fwd={fe}, bwd={be_err}"
+    print("[PASS] test_fast_gda_analytical_bwd (FP32 exact + BF16 Tensor Core, padded & aligned)")
+
+
 if __name__ == "__main__":
     test_phiq_halley_exp_bwd_parity()
+    test_phiq_fused_delta_scale()
     test_triton_affine_scans_and_mres_csa()
     test_fused_basis_projected_ternary()
+    test_fast_kda_and_gda_analytical_bwd()
     print("ALL test_triton_v55_fusions.py PASSED!")

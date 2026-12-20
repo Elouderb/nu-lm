@@ -138,14 +138,23 @@ class PhiQHyperopResidual(nn.Module):
         self.q_logits = nn.Parameter(new_q, requires_grad=self.q_logits.requires_grad)
         self.max_visits = new_max_visits
 
-    def forward(self, h: torch.Tensor, delta: torch.Tensor, visit_idx: int = 0) -> torch.Tensor:
+    def forward(
+        self,
+        h: torch.Tensor,
+        delta: torch.Tensor,
+        visit_idx: int = 0,
+        delta_scale: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         v = min(visit_idx, self.max_visits - 1)
         if self.q_down is not None:
             h_n = F.rms_norm(h, (self.d_model,))
             q_dyn = self.q_up(F.silu(self.q_down(h_n)))
-            return fused_phiq_hyperop_res_logits(h, delta, self.q_logits[v], q_dyn, self.gamma[v], log_carrier=True)
+            return fused_phiq_hyperop_res_logits(
+                h, delta, self.q_logits[v], q_dyn, self.gamma[v], log_carrier=True, delta_scale=delta_scale
+            )
+        d_eff = delta if delta_scale is None else delta * delta_scale.unsqueeze(-1)
         q = torch.sigmoid(self.q_logits[v].float()) * 0.94 + 0.03  # strictly in (0.03, 0.97)
-        return fused_phiq_hyperop_res(h, delta, q, self.gamma[v], log_carrier=True)
+        return fused_phiq_hyperop_res(h, d_eff, q, self.gamma[v], log_carrier=True)
 
 
 class PhiQDepthFold(nn.Module):

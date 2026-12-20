@@ -1146,10 +1146,10 @@ class PostTransformer120UQuadBlock(nn.Module):
                     "edge_hq": self.edge_hq.last_diag,
                 }
 
-        # 4. Unified Construction A Phi_q Spatio-Temporal Composition
+        # 4. Unified Construction A Phi_q Spatio-Temporal Composition (fused delta_scale -> 0 extra HBM passes!)
         y = w[..., 0:1] * z_w
-        y = self.comp_gates[0](y, w[..., 1:2] * m_1, visit_idx=visit_idx)
-        y = self.comp_gates[1](y, w[..., 2:3] * f_2, visit_idx=visit_idx)
-        y = self.comp_gates[2](y, w[..., 3:4] * z_q, visit_idx=visit_idx)
-        y = self.comp_gates[3](y, w[..., 4:5] * z_sq, visit_idx=visit_idx)
+        y = self.comp_gates[0](y, m_1, visit_idx=visit_idx, delta_scale=w[..., 1])
+        y = self.comp_gates[1](y, f_2, visit_idx=visit_idx, delta_scale=w[..., 2])
+        y = self.comp_gates[2](y, z_q, visit_idx=visit_idx, delta_scale=w[..., 3])
+        y = self.comp_gates[3](y, z_sq, visit_idx=visit_idx, delta_scale=w[..., 4])
         return self.out_res(h, y, visit_idx=visit_idx), state

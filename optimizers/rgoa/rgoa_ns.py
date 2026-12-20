@@ -237,6 +237,23 @@ class RGOANSOptimizer(Optimizer):
         return bank
 
     @torch.no_grad()
+    def zero_grad(self, set_to_none: bool = True) -> None:
+        """Fast vectorized zero_grad using torch._foreach_zero_ when set_to_none=False (CUDA-Graph path)."""
+        if set_to_none:
+            for g in self.param_groups:
+                for p in g["params"]:
+                    p.grad = None
+            return
+        buckets: Dict[Tuple[torch.device, torch.dtype], List[torch.Tensor]] = {}
+        for g in self.param_groups:
+            for p in g["params"]:
+                if p.grad is not None:
+                    key = (p.grad.device, p.grad.dtype)
+                    buckets.setdefault(key, []).append(p.grad)
+        for grads in buckets.values():
+            torch._foreach_zero_(grads)
+
+    @torch.no_grad()
     def step(self, closure: Optional[Callable[[], torch.Tensor]] = None) -> Optional[torch.Tensor]:
         """Single-pass Zero-Probe Kronecker NS-5 step (ZERO extra backward passes!)."""
         loss = None

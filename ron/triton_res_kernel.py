@@ -273,9 +273,11 @@ if HAS_TRITON:
         ql_ptr,
         qdyn_ptr,
         gamma_ptr,
+        scale_ptr,
         out_ptr,
         n_elements,
         D: tl.constexpr,
+        HAS_SCALE: tl.constexpr,
         LOG_CARRIER: tl.constexpr,
         BLOCK: tl.constexpr,
     ):
@@ -289,12 +291,18 @@ if HAS_TRITON:
         ql = tl.load(ql_ptr + col, mask=m, other=0.0).to(tl.float32)
         qd = tl.load(qdyn_ptr + offs, mask=m, other=0.0).to(tl.float32)
         gamma = tl.load(gamma_ptr).to(tl.float32)
+        if HAS_SCALE:
+            row = offs // D
+            sc = tl.load(scale_ptr + row, mask=m, other=1.0).to(tl.float32)
+            eff_gamma = gamma * sc
+        else:
+            eff_gamma = gamma
 
         q = 0.94 * _sigmoid(ql + qd) + 0.03
         one_m_q = 1.0 - q
         log_alpha = tl.log(one_m_q) - tl.log(q)
 
-        df = gamma * d
+        df = eff_gamma * d
         sp_h, sp_nh = _softplus_pair(h)
         sp_df, sp_ndf = _softplus_pair(df)
         u = sp_h + 0.05
@@ -330,13 +338,16 @@ if HAS_TRITON:
         ql_ptr,
         qdyn_ptr,
         gamma_ptr,
+        scale_ptr,
         gout_ptr,
         dh_ptr,
         dd_ptr,
         dqdyn_ptr,
         dgamma_buf_ptr,
+        dscale_buf_ptr,
         n_elements,
         D: tl.constexpr,
+        HAS_SCALE: tl.constexpr,
         LOG_CARRIER: tl.constexpr,
         BLOCK: tl.constexpr,
     ):
@@ -351,13 +362,21 @@ if HAS_TRITON:
         qd = tl.load(qdyn_ptr + offs, mask=m, other=0.0).to(tl.float32)
         gout = tl.load(gout_ptr + offs, mask=m, other=0.0).to(tl.float32)
         gamma = tl.load(gamma_ptr).to(tl.float32)
+        if HAS_SCALE:
+            # When D % BLOCK == 0 (all standard models), every lane in the CTA shares 1 row!
+            row = (pid * BLOCK) // D
+            sc = tl.load(scale_ptr + row).to(tl.float32)
+            eff_gamma = gamma * sc
+        else:
+            sc = 1.0
+            eff_gamma = gamma
 
         sig_q = _sigmoid(ql + qd)
         q = 0.94 * sig_q + 0.03
         one_m_q = 1.0 - q
         log_alpha = tl.log(one_m_q) - tl.log(q)
 
-        df = gamma * d
+        df = eff_gamma * d
         sp_h, sp_nh = _softplus_pair(h)
         sp_df, sp_ndf = _softplus_pair(df)
         u = sp_h + 0.05
@@ -408,7 +427,7 @@ if HAS_TRITON:
         sig_df = _sigmoid(df)
         dh = gout + du * sig_h - dv * (1.0 - sig_h)
         ddf = dpp * sig_df - dpn * (1.0 - sig_df)
-        dd = ddf * gamma
+        dd = ddf * eff_gamma
 
         dq = (
             dq_dir
@@ -424,8 +443,13 @@ if HAS_TRITON:
         tl.store(dd_ptr + offs, dd, mask=m)
         tl.store(dqdyn_ptr + offs, dq_raw, mask=m)
 
-        dg_elem = tl.where(m, ddf * d, 0.0)
-        tl.store(dgamma_buf_ptr + pid, tl.sum(dg_elem, axis=0))
+        ddf_d = tl.where(m, ddf * d, 0.0)
+        ddf_d_sum = tl.sum(ddf_d, axis=0)
+        if HAS_SCALE:
+            tl.store(dgamma_buf_ptr + pid, ddf_d_sum * sc)
+            tl.store(dscale_buf_ptr + pid, ddf_d_sum * gamma)
+        else:
+            tl.store(dgamma_buf_ptr + pid, ddf_d_sum)
 
 
 class _FusedPhiQHyperopResFn(torch.autograd.Function):
@@ -447,7 +471,7 @@ class _FusedPhiQHyperopResFn(torch.autograd.Function):
         n = h_c.numel()
 
         out = torch.empty_like(h_c)
-        BLOCK = 512
+        BLOCK = 128
         grid = (triton.cdiv(n, BLOCK),)
         _phiq_hyperop_res_fwd_kernel[grid](
             h_c,
@@ -458,6 +482,7 @@ class _FusedPhiQHyperopResFn(torch.autograd.Function):
             n,
             LOG_CARRIER=log_carrier,
             BLOCK=BLOCK,
+            num_warps=2,
         )
 
         # Save in compact BF16 on CUDA (6 bytes/elem total vs ~112 bytes/elem eager!)
@@ -476,7 +501,7 @@ class _FusedPhiQHyperopResFn(torch.autograd.Function):
         h_s, d_s, q_s, g_s = ctx.saved_tensors
         go_c = grad_out.contiguous()
         n = h_s.numel()
-        BLOCK = 512
+        BLOCK = 128
         n_blocks = triton.cdiv(n, BLOCK)
         grid = (n_blocks,)
 
@@ -498,6 +523,7 @@ class _FusedPhiQHyperopResFn(torch.autograd.Function):
             n,
             LOG_CARRIER=ctx.log_carrier,
             BLOCK=BLOCK,
+            num_warps=2,
         )
 
         # Unbroadcast dq if q was broadcast (e.g. static per-channel q [D] vs dynamic [B, T, D])
@@ -520,6 +546,7 @@ class _FusedPhiQHyperopResLogitsFn(torch.autograd.Function):
         q_logits_v: torch.Tensor,
         q_dyn: torch.Tensor,
         gamma: torch.Tensor,
+        delta_scale: torch.Tensor | None,
         log_carrier: bool,
     ) -> torch.Tensor:
         orig_dtype = h.dtype
@@ -529,47 +556,72 @@ class _FusedPhiQHyperopResLogitsFn(torch.autograd.Function):
         ql_c = q_logits_v.contiguous()
         qd_c = q_dyn.contiguous()
         g_c = gamma.reshape(1).contiguous()
+        has_scale = delta_scale is not None
+        sc_c = delta_scale.reshape(-1).contiguous() if has_scale else g_c
         n = h_c.numel()
 
         out = torch.empty_like(h_c)
-        BLOCK = 512
+        BLOCK = 128
         grid = (triton.cdiv(n, BLOCK),)
         _phiq_hyperop_res_logits_fwd_kernel[grid](
-            h_c, d_c, ql_c, qd_c, g_c, out, n, D=D, LOG_CARRIER=log_carrier, BLOCK=BLOCK
+            h_c, d_c, ql_c, qd_c, g_c, sc_c, out, n,
+            D=D, HAS_SCALE=has_scale, LOG_CARRIER=log_carrier, BLOCK=BLOCK, num_warps=2,
         )
 
         save_dt = torch.bfloat16 if orig_dtype in (torch.bfloat16, torch.float16) else orig_dtype
-        ctx.save_for_backward(h_c.to(save_dt), d_c.to(save_dt), ql_c.float(), qd_c.to(save_dt), g_c.float())
+        ctx.save_for_backward(
+            h_c.to(save_dt),
+            d_c.to(save_dt),
+            ql_c.float(),
+            qd_c.to(save_dt),
+            g_c.float(),
+            sc_c.float() if has_scale else torch.empty(0, device=h.device, dtype=torch.float32),
+        )
         ctx.orig_dtype = orig_dtype
         ctx.ql_dtype = q_logits_v.dtype
         ctx.qd_dtype = q_dyn.dtype
         ctx.gamma_dtype = gamma.dtype
         ctx.gamma_shape = gamma.shape
+        ctx.scale_dtype = delta_scale.dtype if has_scale else None
+        ctx.scale_shape = delta_scale.shape if has_scale else None
+        ctx.has_scale = has_scale
         ctx.D = D
         ctx.log_carrier = log_carrier
         return out
 
     @staticmethod
     def backward(ctx, grad_out: torch.Tensor):
-        h_s, d_s, ql_s, qd_s, g_s = ctx.saved_tensors
+        h_s, d_s, ql_s, qd_s, g_s, sc_s = ctx.saved_tensors
         go_c = grad_out.contiguous()
         n = h_s.numel()
-        BLOCK = 512
+        BLOCK = 128
         n_blocks = triton.cdiv(n, BLOCK)
         grid = (n_blocks,)
+        has_scale = ctx.has_scale
 
         dh = torch.empty_like(h_s, dtype=ctx.orig_dtype)
         dd = torch.empty_like(d_s, dtype=ctx.orig_dtype)
         dqd = torch.empty_like(qd_s, dtype=ctx.qd_dtype)
         dgamma_buf = torch.empty((n_blocks,), device=h_s.device, dtype=torch.float32)
+        if has_scale:
+            dscale_buf = torch.empty((n_blocks,), device=h_s.device, dtype=torch.float32)
+            sc_arg = sc_s
+        else:
+            dscale_buf = g_s
+            sc_arg = g_s
 
         _phiq_hyperop_res_logits_bwd_kernel[grid](
-            h_s, d_s, ql_s, qd_s, g_s, go_c, dh, dd, dqd, dgamma_buf,
-            n, D=ctx.D, LOG_CARRIER=ctx.log_carrier, BLOCK=BLOCK,
+            h_s, d_s, ql_s, qd_s, g_s, sc_arg, go_c, dh, dd, dqd, dgamma_buf, dscale_buf,
+            n, D=ctx.D, HAS_SCALE=has_scale, LOG_CARRIER=ctx.log_carrier, BLOCK=BLOCK, num_warps=2,
         )
         dql = dqd.view(-1, ctx.D).sum(dim=0, dtype=torch.float32).to(ctx.ql_dtype)
         dgamma = dgamma_buf.sum().reshape(ctx.gamma_shape).to(ctx.gamma_dtype)
-        return dh, dd, dql, dqd, dgamma, None
+        if has_scale:
+            n_rows = n // ctx.D
+            dscale = dscale_buf.view(n_rows, ctx.D // BLOCK).sum(dim=1).view(ctx.scale_shape).to(ctx.scale_dtype)
+        else:
+            dscale = None
+        return dh, dd, dql, dqd, dgamma, dscale, None
 
 
 def fused_phiq_hyperop_res_logits(
@@ -579,12 +631,14 @@ def fused_phiq_hyperop_res_logits(
     q_dyn: torch.Tensor,
     gamma: torch.Tensor,
     log_carrier: bool = True,
+    delta_scale: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Fused Phi_q hyperoperation residual taking raw (q_logits_v, q_dyn) directly (eliminates 6 fwd + 6 bwd ops!)."""
-    if HAS_TRITON and h.is_cuda:
-        return _FusedPhiQHyperopResLogitsFn.apply(h, delta, q_logits_v, q_dyn, gamma, log_carrier)
+    """Fused Phi_q hyperoperation residual taking raw (q_logits_v, q_dyn) and optional per-token delta_scale."""
+    if HAS_TRITON and h.is_cuda and (delta_scale is None or (h.shape[-1] % 128 == 0)):
+        return _FusedPhiQHyperopResLogitsFn.apply(h, delta, q_logits_v, q_dyn, gamma, delta_scale, log_carrier)
+    d_eff = delta if delta_scale is None else delta * delta_scale.unsqueeze(-1)
     q = torch.sigmoid(q_logits_v + q_dyn.float()) * 0.94 + 0.03
-    return fused_phiq_hyperop_res(h, delta, q, gamma, log_carrier=log_carrier)
+    return fused_phiq_hyperop_res(h, d_eff, q, gamma, log_carrier=log_carrier)
 
 
 def fused_phiq_hyperop_res(
