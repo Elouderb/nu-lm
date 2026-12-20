@@ -276,6 +276,27 @@ def fused_rmsnorm_blockscale_bwd(
     return dx, din_scale
 
 
+def fused_ternary_expand_weyl_into(
+    B_ternary: torch.Tensor,
+    scale: torch.Tensor,
+    out_scale: torch.Tensor,
+    basis_flat: torch.Tensor,
+    blk: int,
+    W_out: torch.Tensor,
+) -> torch.Tensor:
+    """In-place ternary basis expansion into a persistent buffer (CUDA-Graph safe!)."""
+    g_out, K, g_in = B_ternary.shape
+    B2 = blk * blk
+    TILE_GI = 32 if blk == 4 else 16
+    grid = (g_out, triton.cdiv(g_in, TILE_GI))
+    _ternary_expand_weyl_kernel[grid](
+        B_ternary.contiguous(), scale, out_scale.contiguous(), basis_flat.contiguous(), W_out,
+        g_out, g_in, K=K, BLK=blk, B2=B2, TILE_GI=TILE_GI,
+        num_warps=4,
+    )
+    return W_out
+
+
 def fused_ternary_expand_weyl(
     B_ternary: torch.Tensor,
     scale: torch.Tensor,
@@ -285,16 +306,8 @@ def fused_ternary_expand_weyl(
     out_dtype: torch.dtype,
 ) -> torch.Tensor:
     g_out, K, g_in = B_ternary.shape
-    B2 = blk * blk
     W_out = torch.empty((g_out * blk, g_in * blk), device=B_ternary.device, dtype=out_dtype)
-    TILE_GI = 32 if blk == 4 else 16
-    grid = (g_out, triton.cdiv(g_in, TILE_GI))
-    _ternary_expand_weyl_kernel[grid](
-        B_ternary.contiguous(), scale, out_scale.contiguous(), basis_flat.contiguous(), W_out,
-        g_out, g_in, K=K, BLK=blk, B2=B2, TILE_GI=TILE_GI,
-        num_warps=4,
-    )
-    return W_out
+    return fused_ternary_expand_weyl_into(B_ternary, scale, out_scale, basis_flat, blk, W_out)
 
 
 def fused_G_basis_project_bwd(
@@ -379,3 +392,62 @@ class FusedBasisProjectedTernaryLinearFn(torch.autograd.Function):
         dx_2d, din_scale = fused_rmsnorm_blockscale_bwd(dxs, x_2d, r_inv, in_scale, blk)
 
         return dx_2d.reshape_as(x), dB_ternary, din_scale, dout_scale, None, None
+
+
+class FusedCachedTernaryLinearFn(torch.autograd.Function):
+    """Per-step cached-expansion ternary linear (eliminates redundant NormOneOps + expand across visits & ga!).
+
+    Expects `w_exp_raw` ([d_out, d_in], expanded with unit out_scale) and `scale_cached` ([1], fp32)
+    refreshed in-place once after each optimizer step (100% CUDA-Graph safe!).
+    """
+
+    @staticmethod
+    def forward(
+        ctx,
+        x: torch.Tensor,
+        B_ternary: torch.Tensor,
+        in_scale: torch.Tensor,
+        out_scale: torch.Tensor,
+        basis_flat: torch.Tensor,
+        w_exp_raw: torch.Tensor,
+        scale_cached: torch.Tensor,
+        blk: int,
+    ) -> torch.Tensor:
+        lead = x.shape[:-1]
+        d_in = x.shape[-1]
+        g_out = B_ternary.shape[0]
+        d_out = g_out * blk
+        x_2d = x.reshape(-1, d_in)
+        dtype = x.dtype
+
+        xs, r_inv = fused_rmsnorm_blockscale_fwd(x_2d, in_scale, blk)
+        y_raw = torch.nn.functional.linear(xs, w_exp_raw)
+        y_2d = (y_raw.view(-1, g_out, blk) * out_scale.to(dtype).view(1, g_out, 1)).reshape(-1, d_out)
+
+        ctx.save_for_backward(x, r_inv, B_ternary, scale_cached, in_scale, out_scale, basis_flat, w_exp_raw)
+        ctx.blk = blk
+        return y_2d.reshape(*lead, d_out)
+
+    @staticmethod
+    def backward(ctx, grad_y: torch.Tensor):
+        x, r_inv, B_ternary, scale_cached, in_scale, out_scale, basis_flat, w_exp_raw = ctx.saved_tensors
+        blk = ctx.blk
+        d_in = x.shape[-1]
+        g_out = B_ternary.shape[0]
+        d_out = g_out * blk
+        dtype = x.dtype
+
+        x_2d = x.reshape(-1, d_in)
+        gy_2d = grad_y.reshape(-1, d_out).to(dtype)
+
+        xs, _ = fused_rmsnorm_blockscale_fwd(x_2d, in_scale, blk)
+        G_raw = torch.matmul(gy_2d.T, xs)  # [d_out, d_in]
+        # Cached w_exp_raw -> EMIT_W=False (zero extra HBM weight write in bwd!)
+        dB_ternary, dout_scale = fused_G_basis_project_bwd(
+            G_raw, B_ternary, scale_cached, out_scale, basis_flat, blk, emit_w_dtype=None
+        )
+        gy_scaled = (gy_2d.view(-1, g_out, blk) * out_scale.to(dtype).view(1, g_out, 1)).reshape(-1, d_out)
+        dxs = torch.matmul(gy_scaled, w_exp_raw)
+        dx_2d, din_scale = fused_rmsnorm_blockscale_bwd(dxs, x_2d, r_inv, in_scale, blk)
+
+        return dx_2d.reshape_as(x), dB_ternary, din_scale, dout_scale, None, None, None, None

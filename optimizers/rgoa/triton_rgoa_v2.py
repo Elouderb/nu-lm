@@ -119,7 +119,8 @@ if HAS_TRITON_V2:
         denom = tl.sqrt(v2_new) + eps_eff
         p_new = p_val * wd_m - lr_eff * (d_raw / denom)
         if P_IS_BF16:
-            tl.store(p_base + offs, p_new.to(tl.bfloat16), mask=mask)
+            u_rand_p = tl.rand(rng_seed + tid * 65537 + 1337, offs)
+            tl.store(p_base + offs, _sr_bf16_v2(p_new, u_rand_p), mask=mask)
         else:
             tl.store(p_base + offs, p_new, mask=mask)
 
@@ -227,7 +228,8 @@ if HAS_TRITON_V2:
 
         p_new = p_val * wd_mult_2d - lr_eff * upd
         if P_IS_BF16:
-            tl.store(p_base + offs, p_new.to(tl.bfloat16))
+            u_rand_p = tl.rand(rng_seed + mid * 65537 + 1337, offs)
+            tl.store(p_base + offs, _sr_bf16_v2(p_new, u_rand_p))
         else:
             tl.store(p_base + offs, p_new)
 

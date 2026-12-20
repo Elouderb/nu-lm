@@ -361,7 +361,43 @@ class StructuredTernaryLinear(OperatorBase):
         self.in_scale = nn.Parameter(torch.ones(max_visits, self.g_in))
         self.out_scale = nn.Parameter(torch.ones(max_visits, self.g_out))
 
+        # Optional per-step persistent expanded-weight cache (CUDA-Graph safe, refreshed in-place after opt.step())
+        self._w_exp_raw: Optional[torch.Tensor] = None
+        self._scale_cache: Optional[torch.Tensor] = None
+        self._ones_out_cache: Optional[torch.Tensor] = None
+
     _USE_BASIS_PROJECTED_BWD: bool = True
+
+    def enable_step_cache(self, dtype: torch.dtype = torch.bfloat16) -> bool:
+        """Allocate persistent (W_exp_raw, scale) buffers for per-step cached ternary expansion."""
+        from .triton_ternary_basis import HAS_TRITON_TERNARY
+
+        if not (HAS_TRITON_TERNARY and self.B_ternary.is_cuda and self.blk in (4, 8) and self.K in (4, 8) and self.in_features <= 16384):
+            return False
+        dev = self.B_ternary.device
+        self._w_exp_raw = torch.empty((self.out_features, self.in_features), device=dev, dtype=dtype)
+        self._scale_cache = torch.empty((1,), device=dev, dtype=torch.float32)
+        self._ones_out_cache = torch.ones((self.g_out,), device=dev, dtype=torch.float32)
+        self.refresh_step_cache()
+        return True
+
+    @torch.no_grad()
+    def refresh_step_cache(self) -> None:
+        """Re-expand B_ternary into persistent _w_exp_raw in-place (call once right after opt.step())."""
+        if self._w_exp_raw is None:
+            return
+        from .triton_ternary_basis import _ternary_scale_gpu, fused_ternary_expand_weyl_into
+
+        self._scale_cache.copy_(_ternary_scale_gpu(self.B_ternary))
+        basis_flat = self.basis_mats.reshape(self.K, self.blk * self.blk)
+        fused_ternary_expand_weyl_into(
+            self.B_ternary, self._scale_cache, self._ones_out_cache, basis_flat, self.blk, self._w_exp_raw
+        )
+
+    def disable_step_cache(self) -> None:
+        self._w_exp_raw = None
+        self._scale_cache = None
+        self._ones_out_cache = None
 
     def forward(self, x: torch.Tensor, visit_idx: int = 0) -> torch.Tensor:
         v = min(visit_idx, self.max_visits - 1)
@@ -373,10 +409,23 @@ class StructuredTernaryLinear(OperatorBase):
             and self.in_features <= 16384
             and (x.numel() // self.in_features) >= 64
         ):
-            from .triton_ternary_basis import HAS_TRITON_TERNARY, FusedBasisProjectedTernaryLinearFn
+            from .triton_ternary_basis import (
+                HAS_TRITON_TERNARY,
+                FusedBasisProjectedTernaryLinearFn,
+                FusedCachedTernaryLinearFn,
+            )
 
             basis_flat = self.basis_mats.reshape(self.K, self.blk * self.blk)
             if HAS_TRITON_TERNARY:
+                if (
+                    self._w_exp_raw is not None
+                    and self._w_exp_raw.dtype == x.dtype
+                    and self._w_exp_raw.device == x.device
+                ):
+                    return FusedCachedTernaryLinearFn.apply(
+                        x, self.B_ternary, self.in_scale[v], self.out_scale[v],
+                        basis_flat, self._w_exp_raw, self._scale_cache, self.blk,
+                    )
                 return FusedBasisProjectedTernaryLinearFn.apply(
                     x, self.B_ternary, self.in_scale[v], self.out_scale[v], basis_flat, self.blk
                 )
@@ -795,3 +844,56 @@ class RecurrentHAAKDAMixer(nn.Module):
         y = y.to(orig_dtype).transpose(1, 2).contiguous().reshape(B, T, D)
         gate = F.silu(self.o_gate(x))
         return self.o_proj(F.rms_norm(y, (D,)) * gate), BlockState(delta_state=S_last.detach())
+
+
+def enable_ternary_cache(
+    model: nn.Module,
+    dtype: torch.dtype = torch.bfloat16,
+    use_cudagraph: bool = True,
+) -> int:
+    """Enable per-step in-place cached ternary weight expansion on all eligible StructuredTernaryLinear layers."""
+    cached = []
+    for m in model.modules():
+        if isinstance(m, StructuredTernaryLinear) and m.enable_step_cache(dtype=dtype):
+            cached.append(m)
+    model._ternary_cache_modules = cached  # type: ignore[attr-defined]
+    model._ternary_cache_graph = None  # type: ignore[attr-defined]
+    if use_cudagraph and cached and cached[0].B_ternary.is_cuda:
+        s = torch.cuda.Stream()
+        s.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(s):
+            for m in cached:
+                m.refresh_step_cache()
+        torch.cuda.current_stream().wait_stream(s)
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g):
+            for m in cached:
+                m.refresh_step_cache()
+        model._ternary_cache_graph = g  # type: ignore[attr-defined]
+    return len(cached)
+
+
+@torch.no_grad()
+def refresh_ternary_cache(model: nn.Module) -> None:
+    """Refresh all cached ternary weight expansions in-place (call once right after opt.step())."""
+    g = getattr(model, "_ternary_cache_graph", None)
+    if g is not None:
+        g.replay()
+        return
+    mods = getattr(model, "_ternary_cache_modules", None)
+    if mods is None:
+        mods = [m for m in model.modules() if isinstance(m, StructuredTernaryLinear) and m._w_exp_raw is not None]
+        model._ternary_cache_modules = mods  # type: ignore[attr-defined]
+    for m in mods:
+        m.refresh_step_cache()
+
+
+def disable_ternary_cache(model: nn.Module) -> None:
+    """Disable and free per-step cached ternary weight expansion buffers."""
+    for m in model.modules():
+        if isinstance(m, StructuredTernaryLinear):
+            m.disable_step_cache()
+    if hasattr(model, "_ternary_cache_modules"):
+        model._ternary_cache_modules = []  # type: ignore[attr-defined]
+    if hasattr(model, "_ternary_cache_graph"):
+        model._ternary_cache_graph = None  # type: ignore[attr-defined]

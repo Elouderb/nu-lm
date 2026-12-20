@@ -867,6 +867,69 @@ class RONBlock(nn.Module):
         return h, state
 
 
+class _ChunkedLinearCrossEntropyFn(torch.autograd.Function):
+    """Exact, CUDA-Graph-safe chunked `lm_head + cross_entropy` (zero full [B*T, V] logits materialization!)."""
+
+    @staticmethod
+    def forward(
+        ctx,
+        h: torch.Tensor,
+        weight: torch.Tensor,
+        targets: torch.Tensor,
+        chunk_size: int = 256,
+    ) -> torch.Tensor:
+        orig_shape = h.shape
+        D = orig_shape[-1]
+        h_2d = h.reshape(-1, D)
+        t_1d = targets.reshape(-1)
+        N = h_2d.shape[0]
+        w_dt = weight.to(h_2d.dtype)
+
+        with torch.no_grad():
+            loss_sum = torch.zeros((), device=h.device, dtype=torch.float32)
+            valid_sum = torch.zeros((), device=h.device, dtype=torch.float32)
+            for i in range(0, N, chunk_size):
+                j = min(i + chunk_size, N)
+                logits_c = F.linear(h_2d[i:j], w_dt).float()
+                t_c = t_1d[i:j]
+                loss_sum = loss_sum + F.cross_entropy(logits_c, t_c, ignore_index=-100, reduction="sum")
+                valid_sum = valid_sum + (t_c != -100).float().sum()
+            inv_valid = 1.0 / valid_sum.clamp(min=1.0)
+            loss = loss_sum * inv_valid
+
+        ctx.save_for_backward(h_2d, weight, t_1d, inv_valid)
+        ctx.orig_shape = orig_shape
+        ctx.chunk_size = chunk_size
+        return loss
+
+    @staticmethod
+    def backward(ctx, grad_loss: torch.Tensor):
+        h_2d, weight, t_1d, inv_valid = ctx.saved_tensors
+        N, D = h_2d.shape
+        chunk_size = ctx.chunk_size
+        h_dt = h_2d.dtype
+        w_dt = weight.to(h_dt)
+        scale = grad_loss.float() * inv_valid
+
+        dh_2d = torch.empty_like(h_2d)
+        dw = torch.zeros_like(w_dt)
+        for i in range(0, N, chunk_size):
+            j = min(i + chunk_size, N)
+            h_c = h_2d[i:j]
+            t_c = t_1d[i:j]
+            logits_c = F.linear(h_c, w_dt).float()
+            probs_c = F.softmax(logits_c, dim=-1)
+            valid_f = (t_c != -100).float()
+            t_safe = t_c.clamp(min=0)
+            probs_c.scatter_add_(1, t_safe.unsqueeze(1), (-valid_f).unsqueeze(1))
+            probs_c.mul_((scale * valid_f).unsqueeze(1))
+            dlogits_c = probs_c.to(h_dt)
+            dh_2d[i:j] = torch.matmul(dlogits_c, w_dt)
+            dw.addmm_(dlogits_c.T, h_c)
+
+        return dh_2d.view(ctx.orig_shape), dw.to(weight.dtype), None, None
+
+
 class RONModel(nn.Module):
     """Full Recursive Operator Network Language Model."""
 
@@ -1062,7 +1125,8 @@ class RONModel(nn.Module):
         targets: Optional[torch.Tensor] = None,
         ponder_scale: float = 1.0,
         sync_stats: bool = True,
-    ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, float]]:
+        return_logits: bool = True,
+    ) -> Tuple[Optional[torch.Tensor], Optional[torch.Tensor], Dict[str, float]]:
         B, T = input_ids.shape
         h = self.tok_emb(input_ids)
         cos, sin = self._get_rope(T, h.device, h.dtype)
@@ -1284,6 +1348,18 @@ class RONModel(nn.Module):
             stats["moe_max_load"] = float(torch.stack(moe_loads).max().item())
 
         h = F.rms_norm(h, (self.cfg.d_model,))
+        if targets is not None and not return_logits and h.is_cuda and self.lm_head.bias is None:
+            logits = None
+            ce = _ChunkedLinearCrossEntropyFn.apply(h, self.lm_head.weight, targets, 256)
+            loss = ce + aux_loss
+            if sync_stats:
+                stats["ce_loss"] = float(ce.detach().item())
+                stats["aux_loss"] = float(aux_loss.detach().item())
+            else:
+                stats["ce_tensor"] = ce.detach()
+                stats["aux_tensor"] = aux_loss.detach()
+            return logits, loss, stats
+
         logits = self.lm_head(h)
 
         loss = None

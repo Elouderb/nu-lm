@@ -29,6 +29,7 @@ import torch.nn.functional as F
 from benchmarks.rgoa.bench_hankel_tokenizer_gpu import eval_exact_bpb
 from benchmarks.rgoa.bench_macro_loop_5way import eval_long_range_copy_gain
 from benchmarks.rgoa.run_ron_v55_30m import R50_REF, component_param_breakdown, det_val_ce, make_rgoa_opt
+from ron.heisenberg import enable_ternary_cache, refresh_ternary_cache
 from ron.model import RONModel
 from ron.tokenizer import get_tokenizer
 from train import get_preset
@@ -60,6 +61,8 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1.2e-3)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--no-bf16-params", action="store_true", help="Disable native BF16 params (fall back to FP32 autocast)")
+    parser.add_argument("--no-ternary-cache", action="store_true", help="Disable per-step cached ternary W_exp_raw")
     args = parser.parse_args()
 
     device = torch.device("cuda")
@@ -94,8 +97,10 @@ def main() -> None:
 
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
+    use_bf16_params = not args.no_bf16_params
+    use_ternary_cache = not args.no_ternary_cache
     cfg = get_preset(args.preset, seq_len=seq_len, d_model=512, n_layers=12, n_heads=8, bpw=0.25)
-    model = RONModel(cfg).to(device)
+    model = RONModel(cfg).to(device=device, dtype=torch.bfloat16 if use_bf16_params else torch.float32)
     s = model.honest_summary()
     bk = component_param_breakdown(model)
     opt = make_rgoa_opt(model, lr=args.lr)
@@ -131,6 +136,11 @@ def main() -> None:
         elapsed_prev = float(ck.get("elapsed_s", 0.0))
         print(f"  [resume] Restored step={start_step} (elapsed={elapsed_prev/60:.1f} min)", flush=True)
 
+    n_cached_tern = 0
+    if use_ternary_cache:
+        n_cached_tern = enable_ternary_cache(model, dtype=torch.bfloat16, use_cudagraph=True)
+        opt.register_post_step_hook(lambda m=model: refresh_ternary_cache(m))
+
     # Capture fwd+bwd in static CUDA Graph
     model.train()
     torch.autograd.graph.set_warn_on_accumulate_grad_stream_mismatch(False)
@@ -145,21 +155,33 @@ def main() -> None:
         with torch.cuda.stream(stream):
             for _ in range(3):
                 opt.zero_grad(set_to_none=False)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                    _, loss_w, _ = model(static_x, static_y, sync_stats=False)
+                if use_bf16_params:
+                    _, loss_w, _ = model(static_x, static_y, sync_stats=False, return_logits=False)
                     (loss_w * scale).backward()
+                else:
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                        _, loss_w, _ = model(static_x, static_y, sync_stats=False, return_logits=False)
+                        (loss_w * scale).backward()
         torch.cuda.current_stream(device).wait_stream(stream)
         torch.cuda.synchronize(device)
 
         cg = torch.cuda.CUDAGraph()
         opt.zero_grad(set_to_none=False)
         with torch.cuda.graph(cg):
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                _, loss_g, stats_g = model(static_x, static_y, sync_stats=False)
+            if use_bf16_params:
+                _, loss_g, stats_g = model(static_x, static_y, sync_stats=False, return_logits=False)
                 (loss_g * scale).backward()
+            else:
+                with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                    _, loss_g, stats_g = model(static_x, static_y, sync_stats=False, return_logits=False)
+                    (loss_g * scale).backward()
         static_ce = stats_g["ce_tensor"]
         torch.cuda.synchronize(device)
-        print("  [accel] CUDA Graph captured cleanly (fwd+bwd + Fused Triton + GDA/KDA Recompute + RGOA-NS v2.6)!", flush=True)
+        print(
+            f"  [accel] CUDA Graph captured cleanly (bf16_params={use_bf16_params}, "
+            f"ternary_cache={n_cached_tern}, chunked_ce=True, RGOA-NS v2.6)!",
+            flush=True,
+        )
     except Exception as exc:
         cg = None
         print(f"  [accel] CUDA Graph skipped ({type(exc).__name__}: {str(exc)[:120]}); running eager BF16", flush=True)
@@ -198,9 +220,13 @@ def main() -> None:
             else:
                 x = torch.from_numpy(bx).to(device, non_blocking=True)
                 y = torch.from_numpy(by).to(device, non_blocking=True)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                    _, loss_e, st_e = model(x, y, sync_stats=False)
+                if use_bf16_params:
+                    _, loss_e, st_e = model(x, y, sync_stats=False, return_logits=False)
                     (loss_e * scale).backward()
+                else:
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                        _, loss_e, st_e = model(x, y, sync_stats=False, return_logits=False)
+                        (loss_e * scale).backward()
                 if want_log:
                     ce_acc += float(st_e["ce_tensor"].item()) * scale
             toks += bs * seq_len

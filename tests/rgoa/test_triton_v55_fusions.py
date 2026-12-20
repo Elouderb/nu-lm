@@ -267,10 +267,65 @@ def test_fast_kda_and_gda_analytical_bwd() -> None:
     print("[PASS] test_fast_gda_analytical_bwd (FP32 exact + BF16 Tensor Core, padded & aligned)")
 
 
+def test_cached_ternary_and_chunked_ce() -> None:
+    if not torch.cuda.is_available():
+        return
+    from ron.heisenberg import StructuredTernaryLinear, enable_ternary_cache, refresh_ternary_cache
+    from ron.model import _ChunkedLinearCrossEntropyFn
+
+    dev = torch.device("cuda")
+    torch.manual_seed(17)
+
+    # 1. Bit-exact parity of per-step cached ternary linear (including CUDA-Graphed refresh)
+    lin = StructuredTernaryLinear(512, 2688, N=4, K=8, kind="weyl", max_visits=2).to(device=dev, dtype=torch.bfloat16)
+    x0 = torch.randn(2, 128, 512, device=dev, dtype=torch.bfloat16)
+    go = torch.randn(2, 128, 2688, device=dev, dtype=torch.bfloat16)
+
+    x1 = x0.clone().requires_grad_(True)
+    y1 = lin(x1, visit_idx=1)
+    y1.backward(go)
+    g1 = [x1.grad.clone(), lin.B_ternary.grad.clone(), lin.in_scale.grad.clone(), lin.out_scale.grad.clone()]
+
+    lin.zero_grad()
+    n_c = enable_ternary_cache(lin, dtype=torch.bfloat16, use_cudagraph=True)
+    assert n_c == 1
+    refresh_ternary_cache(lin)
+    x2 = x0.clone().requires_grad_(True)
+    y2 = lin(x2, visit_idx=1)
+    y2.backward(go)
+    g2 = [x2.grad.clone(), lin.B_ternary.grad.clone(), lin.in_scale.grad.clone(), lin.out_scale.grad.clone()]
+
+    fe = float((y1.float() - y2.float()).abs().max().item())
+    be = max(float((a.float() - b.float()).abs().max().item()) for a, b in zip(g1, g2))
+    assert fe < 1e-5 and be < 1e-5, f"CachedTernary mismatch: fwd={fe}, bwd={be}"
+    print(f"[PASS] test_cached_ternary_linear (fwd={fe:.2e}, bwd={be:.2e})")
+
+    # 2. Exact parity of _ChunkedLinearCrossEntropyFn (including ignore_index=-100)
+    h0 = torch.randn(2, 512, 512, device=dev, dtype=torch.bfloat16)
+    w0 = torch.randn(4096, 512, device=dev, dtype=torch.bfloat16)
+    t = torch.randint(0, 4096, (2, 512), device=dev)
+    t[0, :7] = -100
+
+    h1, w1 = h0.clone().requires_grad_(True), w0.clone().requires_grad_(True)
+    l1 = F.cross_entropy(F.linear(h1, w1).float().view(-1, 4096), t.view(-1), ignore_index=-100)
+    l1.backward()
+
+    h2, w2 = h0.clone().requires_grad_(True), w0.clone().requires_grad_(True)
+    l2 = _ChunkedLinearCrossEntropyFn.apply(h2, w2, t, 256)
+    l2.backward()
+
+    le = float((l1 - l2).abs().item() / max(abs(float(l1.item())), 1e-6))
+    dh_e = float((h1.grad.float() - h2.grad.float()).abs().max().item() / max(h1.grad.float().abs().max().item(), 1e-6))
+    dw_e = float((w1.grad.float() - w2.grad.float()).abs().max().item() / max(w1.grad.float().abs().max().item(), 1e-6))
+    assert le < 1e-4 and dh_e < 2e-2 and dw_e < 2e-2, f"ChunkedCE mismatch: l={le}, dh={dh_e}, dw={dw_e}"
+    print(f"[PASS] test_chunked_linear_ce (loss={le:.2e}, dh={dh_e:.2e}, dw={dw_e:.2e})")
+
+
 if __name__ == "__main__":
     test_phiq_halley_exp_bwd_parity()
     test_phiq_fused_delta_scale()
     test_triton_affine_scans_and_mres_csa()
     test_fused_basis_projected_ternary()
     test_fast_kda_and_gda_analytical_bwd()
+    test_cached_ternary_and_chunked_ce()
     print("ALL test_triton_v55_fusions.py PASSED!")

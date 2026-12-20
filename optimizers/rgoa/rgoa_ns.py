@@ -125,6 +125,7 @@ class RGOANSOptimizer(Optimizer):
         gram_source: str = "momentum",
         bf16_sr_state: bool = True,
         ieee_dot: bool = False,
+        master_weights: bool = True,
     ) -> None:
         if lr < 0.0:
             raise ValueError(f"Invalid lr: {lr}")
@@ -154,6 +155,7 @@ class RGOANSOptimizer(Optimizer):
             gram_source=gram_source,
             bf16_sr_state=bf16_sr_state,
             ieee_dot=ieee_dot,
+            master_weights=master_weights,
         )
         super().__init__(params, defaults)
         self._flat_caches: Dict[Tuple[int, torch.dtype, torch.dtype], MultiTensorFlatCache] = {}
@@ -172,6 +174,11 @@ class RGOANSOptimizer(Optimizer):
         )
         self.global_step: int = 0
         self.ns_refreshes_done: int = 0
+        self._post_step_hooks: List[Callable[[], None]] = []
+
+    def register_post_step_hook(self, fn: Callable[[], None]) -> None:
+        """Register a zero-arg callback invoked after each optimizer step (e.g., refresh_ternary_cache)."""
+        self._post_step_hooks.append(fn)
 
     def _kron_block_size(self, p: torch.Tensor, group: Dict[str, Any]) -> int:
         """Select largest compatible Kronecker tile size (`64` -> automatic `32` fallback -> `0` flat)."""
@@ -197,11 +204,15 @@ class RGOANSOptimizer(Optimizer):
     def _init_param_state(self, p: torch.Tensor, group: Dict[str, Any]) -> Dict[str, Any]:
         st = self.state[p]
         if len(st) > 0:
+            if p.dtype == torch.bfloat16 and bool(group.get("master_weights", True)) and "master" not in st:
+                st["master"] = p.detach().float().clone()
             return st
         st_dtype = torch.bfloat16 if bool(group["bf16_sr_state"]) else torch.float32
         st["step"] = 0
         st["v1"] = torch.zeros_like(p, dtype=st_dtype)
         st["v2"] = torch.zeros_like(p, dtype=st_dtype)
+        if p.dtype == torch.bfloat16 and bool(group.get("master_weights", True)):
+            st["master"] = p.detach().float().clone()
         return st
 
     def _get_or_init_bank(
@@ -282,9 +293,12 @@ class RGOANSOptimizer(Optimizer):
             ieee_dot = bool(group["ieee_dot"])
 
             flat_buckets: Dict[Tuple[torch.dtype, torch.dtype], List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, int]]] = {}
-            kron_buckets: Dict[Tuple[torch.dtype, torch.dtype, int], List[Tuple[torch.nn.Parameter, torch.Tensor, Dict[str, Any]]]] = {}
+            kron_buckets: Dict[Tuple[torch.dtype, torch.dtype, int], List[Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]]] = {}
+            bf16_sync_dst: List[torch.Tensor] = []
+            bf16_sync_src: List[torch.Tensor] = []
 
             step_common: Optional[int] = None
+            use_master = bool(group.get("master_weights", True))
             for p in group["params"]:
                 if p.grad is None:
                     continue
@@ -295,12 +309,17 @@ class RGOANSOptimizer(Optimizer):
                 if step_common is None:
                     step_common = int(st["step"])
 
-                assert HAS_TRITON_V2 and p.is_cuda and p.data.is_contiguous() and g_det.is_contiguous()
+                p_upd = st["master"] if (use_master and p.dtype == torch.bfloat16 and "master" in st) else p.data
+                if p_upd is not p.data:
+                    bf16_sync_dst.append(p.data)
+                    bf16_sync_src.append(p_upd)
+
+                assert HAS_TRITON_V2 and p.is_cuda and p_upd.is_contiguous() and g_det.is_contiguous()
                 if p_blk > 0:
-                    kron_buckets.setdefault((p.dtype, g_det.dtype, p_blk), []).append((p, g_det, st))
+                    kron_buckets.setdefault((p_upd.dtype, g_det.dtype, p_blk), []).append((p_upd, g_det, st))
                 else:
                     wdf = 1 if (wd != 0.0 and p.ndim >= 2) else 0
-                    flat_buckets.setdefault((p.dtype, g_det.dtype), []).append((p.data, g_det, st["v1"], st["v2"], wdf))
+                    flat_buckets.setdefault((p_upd.dtype, g_det.dtype), []).append((p_upd, g_det, st["v1"], st["v2"], wdf))
 
             t_now = step_common or self.global_step
             rng_base = (self.global_step * 2654435761 + g_idx * 1000003) & 0x7FFFFFFF
@@ -418,8 +437,8 @@ class RGOANSOptimizer(Optimizer):
                     bank["active"].fill_(1)
 
                 launch_items = [
-                    (p.data, g_det, st["v1"], st["v2"], int(p.shape[0]), int(p.numel() // p.shape[0]))
-                    for p, g_det, st in k_list
+                    (p_upd, g_det, st["v1"], st["v2"], int(p_upd.shape[0]), int(p_upd.numel() // p_upd.shape[0]))
+                    for p_upd, g_det, st in k_list
                 ]
                 wcache = self._weyl_caches.get(wk)
                 if wcache is None:
@@ -442,6 +461,13 @@ class RGOANSOptimizer(Optimizer):
                     ieee_dot=ieee_dot,
                     rng_seed=(rng_base ^ 0x517CC1B7) & 0x7FFFFFFF,
                 )
+
+            # Sync updated FP32 master weights back to BF16 model parameters in ONE batched call!
+            if bf16_sync_dst:
+                torch._foreach_copy_(bf16_sync_dst, bf16_sync_src)
+
+        for hook in self._post_step_hooks:
+            hook()
 
         return loss
 

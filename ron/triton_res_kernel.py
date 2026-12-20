@@ -292,8 +292,9 @@ if HAS_TRITON:
         qd = tl.load(qdyn_ptr + offs, mask=m, other=0.0).to(tl.float32)
         gamma = tl.load(gamma_ptr).to(tl.float32)
         if HAS_SCALE:
-            row = offs // D
-            sc = tl.load(scale_ptr + row, mask=m, other=1.0).to(tl.float32)
+            # When D % BLOCK == 0 (all standard models), every lane in the CTA shares 1 row!
+            row = (pid * BLOCK) // D
+            sc = tl.load(scale_ptr + row).to(tl.float32)
             eff_gamma = gamma * sc
         else:
             eff_gamma = gamma

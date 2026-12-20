@@ -89,8 +89,37 @@ def test_rgoa_ns_v26_hybrid_64_32_and_checkpoint() -> None:
     print(f"[PASS] test_rgoa_ns_v26_hybrid_64_32_and_checkpoint (banks={blks}, bpp={opt.memory_summary()['bytes_per_param']:.3f} B/p)")
 
 
+def test_rgoa_ns_bf16_params_and_hooks() -> None:
+    if not torch.cuda.is_available():
+        print("[SKIP] CUDA not available")
+        return
+    dev = torch.device("cuda")
+    for use_master in (True, False):
+        torch.manual_seed(19)
+        p2d = torch.nn.Parameter(torch.randn(256, 256, device=dev, dtype=torch.bfloat16))
+        p1d = torch.nn.Parameter(torch.randn(256, device=dev, dtype=torch.bfloat16))
+        opt = RGOANSOptimizer([p2d, p1d], lr=3e-3, ns_cadence=4, master_weights=use_master)
+        hook_calls = [0]
+        opt.register_post_step_hook(lambda: hook_calls.__setitem__(0, hook_calls[0] + 1))
+        p2d_init = p2d.detach().clone()
+        for _ in range(5):
+            opt.zero_grad(set_to_none=False)
+            p2d.grad = torch.randn_like(p2d) * 0.1
+            p1d.grad = torch.randn_like(p1d) * 0.1
+            opt.step()
+        assert hook_calls[0] == 5
+        assert torch.isfinite(p2d).all() and torch.isfinite(p1d).all()
+        assert (p2d - p2d_init).abs().max().item() > 1e-3
+        if use_master:
+            assert "master" in opt.state[p2d] and opt.state[p2d]["master"].dtype == torch.float32
+        else:
+            assert "master" not in opt.state[p2d]
+        print(f"[PASS] test_rgoa_ns_bf16_params_and_hooks (master_weights={use_master}, bpp={opt.memory_summary()['bytes_per_param']:.3f} B/p)")
+
+
 if __name__ == "__main__":
     test_coupled_ns_inv_sqrt_accuracy_vs_eigh()
     test_rgoa_ns_optimizer_step_and_memory()
     test_rgoa_ns_v26_hybrid_64_32_and_checkpoint()
+    test_rgoa_ns_bf16_params_and_hooks()
     print("ALL test_rgoa_ns.py PASSED!")
