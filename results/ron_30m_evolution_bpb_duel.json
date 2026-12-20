@@ -1,0 +1,62 @@
+{
+  "RON-v5_30M (SmolLM2)": {
+    "tokenizer": "smollm2",
+    "mean_bpb": 2.1517,
+    "suites": {
+      "Edu_Val": 1.2669,
+      "OOD_Python": 2.0263,
+      "Math_LaTeX": 2.6697,
+      "ChatML_Think": 2.6437
+    },
+    "copy_retrieval": {
+      "nll_first": 4.9342,
+      "nll_second": 5.1029,
+      "copy_gain_nats": -0.1687
+    },
+    "samples": {
+      "English": "The scientific method relies on systematic observation and experimentation because of its properties, but the most accurate approach is based on data structure.\n\nIn the context of early literature, there has been growing interest in studying the relationship between the two groups. One example is \"The Journal of the World Health Organization's History: the World,\" which refers to the study of the state of",
+      "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n```\n\nThe `load_new()` function, `log` is the second-time value, and `log` is the value of the target. The `log` is the value of `num` is the number of elements to be an object that is passed to `test_new` and `test",
+      "Math": "Theorem: For any positive integer n, the sum of the first n integers is the number of rows. The n value is a random number with about 10, and a point of sum is the number of numbers. In the case of the n, the number of data points, the n is 11 and the p in each of them, is 10, and one of"
+    }
+  },
+  "RON-v5.5_30M (SmolLM2)": {
+    "tokenizer": "smollm2",
+    "mean_bpb": 2.0467,
+    "suites": {
+      "Edu_Val": 1.2345,
+      "OOD_Python": 1.8831,
+      "Math_LaTeX": 2.4846,
+      "ChatML_Think": 2.5844
+    },
+    "copy_retrieval": {
+      "nll_first": 4.8803,
+      "nll_second": 4.6984,
+      "copy_gain_nats": 0.1819
+    },
+    "samples": {
+      "English": "The scientific method relies on systematic observation and experimentation because the scientific study indicates that the results of the study appear to be \u201cthe best case of the research: there are no evidence that these studies are so important to the scientific community.\u201d\nThe study\u2019s study by the Department of the Earth, and the Institute of Technology and the National Research Council, is to learn how",
+      "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n\ndef ih(x):\n    return [h]\n\n\ndef ih_1000_1(arr, value):\n    return [h]\n\ndef ih_120_1(arr, value):\n    # if the number of nodes is a sequence\n    if int(",
+      "Math": "Theorem: For any positive integer n, the sum of the first n integers is 10. The sum of the first n number is 10.\n\nThe following parameters (p, v) provide the same parameters as the `p` function:\n\n```python\nq, v = np.array([[i] for x inq[i,i])\n        for"
+    }
+  },
+  "RON-v5.6_30M (HV3 Full)": {
+    "tokenizer": "ron_hankel_v3",
+    "mean_bpb": 1.9183,
+    "suites": {
+      "Edu_Val": 1.1958,
+      "OOD_Python": 1.7538,
+      "Math_LaTeX": 2.4232,
+      "ChatML_Think": 2.3006
+    },
+    "copy_retrieval": {
+      "nll_first": 4.2342,
+      "nll_second": 3.9393,
+      "copy_gain_nats": 0.2949
+    },
+    "samples": {
+      "English": "The scientific method relies on systematic observation and experimentation because the results of a study have shown that the results showed that this researchers are not alone.\n\u201cSome studies suggest that a study has found that an individual with a high risk of developing a high risk of having a low risk of developing high risk in her blood-related areas is at risk of developing high risk from high",
+      "Python": "def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n\n    return value\n\ndef process_list_list(\n    name):\n    \"\"\"\n    Tests that we don't call to the given name.\n    \"\"\"\n    return (isinstance(name, str))\n\n# 1000, 120-2",
+      "Math": "Theorem: For any positive integer n, the sum of the first n integers is the number of variables in the second n and the current n in the second n, the current n, and the current n, so the sum of the n is the number of the n. The positive values of the n and the true value are as in the second n, the lower n and the lower R,"
+    }
+  }
+}

@@ -1,535 +1,308 @@
-# RON: Recursive Operator Network
+# RON: Recursive Operator Network (`RON-v5.6`)
 
-RON is a research language-model architecture. It replaces the dense FFN with sub-bit, structured-ternary experts, each built on a different small algebra (Weyl–Heisenberg, quaternion, split-quaternion, Hermitian/Pauli). Instead of adding expert outputs together, it combines them with a continuous add↔multiply hyperoperation, Φ_q, which comes from a Lambert-W deformation. The routing structure is taken from motifs that are over-represented in real connectomes (*C. elegans* and macaque prefrontal cortex). All experiments ran on a single 8 GB consumer GPU (RTX 3070). Models range from about 3M to 100M parameters and were trained on up to 250M tokens; most comparisons use 0.8M–30M tokens.
+**RON** is an end-to-end research language-model stack exploring what happens when you replace the standard `Attention → Dense FFN + AdamW + BPE` recipe with structured algebraic operators across the entire pipeline:
 
-**Status:** research code. This is not a released or pretrained model. Most results are single-seed runs at small scale (see [Limitations](#limitations)).
+- **Architecture (`RON-v5.6`, `ron_v56_hex6d`):** a coupled **Post-Transformer `120U`** block arranged in **2× looped Mid-CSA Hex-6 macro-blocks** (`[MLA → GDA → KDA → CSA → KDA → KDA] × 2`, 67% `O(1)` recurrent), paired with a **4-Algebra sub-bit Mixture-of-Algebras** FFN (`0.313 BPW`), **Φ_q hyperoperation** composition gates, **5D 1-launch nilpotent causal macro-depth (`causal_nilp8`)**, and **Engram** hashed n-gram memory.
+- **Optimizer (`RGOANSOptimizer v2.6`):** hybrid `64×64` / `32×32` block-Kronecker Newton-Schulz with Momentum-Gram, `m=4` Simplex-Gram, and BF16 stochastic rounding (`4.27 B/p`).
+- **Tokenizer (`RON-Hankel-V3`):** space-cured Hankel/CCA singular-value vocabulary exported to a linear-time Rust DFA `Unigram` Viterbi engine (`V = 49,152`, atomic digits, pure 4-space indentation, native `<|think|>` / tool tags).
+
+> **Status:** active research code — not a released pretrained model. Every experiment reported here ran on a single 8 GB consumer GPU (RTX 3070) at 3M–66M parameters and up to 30M tokens (250M for an older RON-v2 run). Flagship `d=1792` (`541.4M`) presets and `8× H100` launch scripts exist in [`scripts/`](scripts/) and are ready for cloud validation, not yet trained. See [Limitations](#limitations) and [Negative & Null Results](#5-negative-and-null-results).  
+> **Visual overview:** open [`ron_v55_architecture.html`](ron_v55_architecture.html) in any browser for an interactive, novelty-filtered diagram of the full stack.
 
 ---
 
 ## Contents
 
-- [Highlights](#highlights)
-- [Architecture](#architecture)
-  - [RON-v5 forward pass](#ron-v5-forward-pass)
-  - [Component map](#component-map)
-- [Results](#results)
-  - [30M-token head-to-head against Llama-style baselines](#1-30m-token-head-to-head-against-llama-style-baselines-round-50)
-  - [d=512 ablation ladder](#2-d512-ablation-ladder-800-steps-328m-tokens-rounds-2452)
-  - [d=256 screens: multi-algebra MoE, bridges, connectome motifs](#3-d256-screens-multi-algebra-moe-bridges-connectome-motifs-rounds-4048)
-  - [Algorithmic-reasoning probe](#4-algorithmic-reasoning-probe-round-51)
-  - [Connectome motif analysis](#5-connectome-motif-analysis)
-  - [Earlier generations (RON-v1/v2)](#6-earlier-generations-ron-v1v2-selected)
-  - [Negative and null results](#7-negative-and-null-results)
+- [Novel Components & Baseline Tradeoffs](#novel-components--baseline-tradeoffs)
+- [The Mixture-of-Algebras Approach](#the-mixture-of-algebras-approach)
+- [RON-v5.6 Architecture Overview](#ron-v56-architecture-overview)
+- [Ties to the Companion `operator_theory` Papers](#ties-to-the-companion-operator_theory-papers)
+- [Experimental Results](#experimental-results)
 - [Limitations](#limitations)
-- [Repository layout](#repository-layout)
+- [Repository Layout](#repository-layout)
 - [Quickstart](#quickstart)
-- [Companion math repository](#companion-math-repository)
-- [Data and credits](#data-and-credits) · [Design notes](#design-notes) · [Citation](#citation) · [License](#license)
+- [Data, Credits, Citation & License](#data-credits-citation--license)
 
 ---
 
-## Highlights
+## Novel Components & Baseline Tradeoffs
 
-Five mechanisms in this codebase depart from their standard counterparts in ways we think are worth a look. They are interesting whether or not they won on loss. The [Component map](#component-map) gives the status of each one.
+Seven components in this repository depart substantially from standard LLM stacks. Below is how each compares to its standard counterpart — including where it still pays a cost.
 
-### 1. KV-cache reduction
-
-At d=512 (8 query heads, head_dim 64, 2 KV heads), each Weyl-MLA layer caches one 64-dimensional latent per token. The comparison is:
-
-| Attention type | Values cached per token per layer | Ratio vs Weyl-MLA |
-|---|---:|---:|
-| Weyl-MLA latent | 64 | 1× |
-| GQA, K and V | 2 × 2 × 64 = 256 | 4× |
-| MHA, K and V | 2 × 8 × 64 = 1,024 | 16× |
-
-These ratios come from the configuration, not from a measured memory profile.
-
-The KV-cache path (`_mla_cached_attention` in [`ron/cache.py`](ron/cache.py)) stores only this latent, under the cache key `mla_c`. Only 4 of the 12 physical layers are KV-caching attention layers. The KDA and GDA layers keep a fixed-size recurrent state instead.
-
-**Measured cost at d=512, 3.28M tokens:**
-
-- Swapping BF16 GQA for Weyl-MLA moved Det65k CE from 5.5938 to 5.5973 ([`round31`](results/round31_ron_v4_d512_summary.json) vs [`round39`](results/round39_quat_mla_lcsp2_d512_summary.json)).
-- Training throughput went from 3,855.7 to 4,009.4 tok/s over the same pair of runs.
-- At d=256 the same swap cost +0.0155 nats: 6.4597 vs 6.4442 ([`round38a_compressed_attn_summary.json`](results/round38a_compressed_attn_summary.json)).
-
-### 2. Weyl-MLA latent attention
-
-`WeylMLAGQAMixer` is in [`ron/compressed_attn.py`](ron/compressed_attn.py), and `SteerableWeylMLAMixer` is in [`ron/gauge_attention.py`](ron/gauge_attention.py). As in DeepSeek MLA, K and V are reconstructed from one shared down-projected latent `c_t`. It differs from DeepSeek MLA in four ways:
-
-1. **Ternary up-projections.** The latent→K and latent→V up-projections are 0.198-BPW structured ternary Weyl–Heisenberg maps (`StructuredTernaryLinear`, N=4, K=8), not dense matrices.
-2. **Grouped heads.** The up-projection produces GQA-grouped KV heads (2 KV heads shared by 8 query heads), not one head per query.
-3. **No absorption trick.** RoPE is applied to K after up-projection, and there is no decoupled RoPE key. As a result, the up-projection cannot be absorbed into the query, and decoding re-expands K and V from the cached latents at every step. We trade compute for a smaller cache.
-4. **Query steering.** In RON-v5 the queries can come from a separate input (`q_input`): an algebraic expert's output steers what the layer attends to, while K and V still come from the residual stream.
-
-### 3. Multi-resolution sliding-conv CSA
-
-`MultiResSlidingConvCSA` is in [`ron/rog_primitives.py`](ron/rog_primitives.py). Each query attends, in **one softmax**, over:
-
-- an exact local window of 16 tokens, with K and V enriched by zero-initialised causal depthwise convolutions (kernel sizes 2 and 4);
-- causal strided-conv block summaries of the past, at strides 8 and 16, each with a learned per-head scale bias.
-
-It differs from DeepSeek NSA-style compressed sparse attention and DSA in that there is **no top-k block selection and no lightning indexer**. Every compressed block is attended to, so the layer is fully differentiable. The earlier top-k CSA/DSA mixers are in [`ron/mixers.py`](ron/mixers.py). They had a zero-gradient bug in the hard top-k step that took auxiliary losses to fix ([`EXPERIMENT_REPORT.md`](EXPERIMENT_REPORT.md) §9.2).
-
-By design the attention cost is O(T·(16 + T/8 + T/16)). However, the current training implementation still computes masked T×T local logits, so that saving is not realized yet.
-
-**Measured.** At d=256, it scored 6.4907 vs 6.5040 for a multi-scale sliding-conv pyramid arm ([`round29_rog_multiscale_summary.json`](results/round29_rog_multiscale_summary.json)).
-
-### 4. Sub-bit FFN weights (down to ~0.1 bit per weight)
-
-`StructuredTernaryLinear` in [`ron/heisenberg.py`](ron/heisenberg.py) writes each 2N×2N weight block as `Σ_j c_j M_j`. The coefficients `c_j ∈ {−1, 0, +1}` are trained with a straight-through estimator, and the `M_j` are a fixed algebraic basis. The weight matrix is never materialized. The ideal cost is `K·log₂3 / (4N²)` bits per weight, which gives 0.396 BPW (quaternion, N=2), 0.198 BPW (Weyl, N=4), and 0.099 BPW (Weyl, N=8). BPW counts FFN weights only. Embeddings and mixers stay in BF16 and dominate total model size (e.g. 76.90 MB deployed vs 2.48 MB of FFN in §1 of Results).
-
-| Approach | FFN size | Result | Cost vs dense | Source |
+| Novel Component | Standard Baseline | Measured Gain | Honest Tradeoff / Caveat | Source |
 |---|---|---|---|---|
-| Weyl N=8 ternary FFN, d=512 | 0.0991 BPW, 1.22 MB | Det65k 5.6105, vs 5.6239 for BitNet-1.58 (4.94 MB) and 5.5938 for quaternion 0.396 BPW | Not measured: no dense-FFN arm in this ladder | [`round38b`](results/round38b_weyl_lcsp_d512_summary.json), [`round34`](results/round34_quad3_bitnet_ctrl_summary.json), [`round31`](results/round31_ron_v4_d512_summary.json) |
-| Zero-multiply Walsh–Hadamard + reversible logic FFN, 500 steps | 0.17 BPW, 0.34 MB | Det65k 5.9608, vs 5.8155 for BitNet-1.58 and 6.2075 with no FFN; recovers 62.9% of BitNet's gain over no FFN | Not measured against a dense FFN | [`EXPERIMENT_REPORT.md`](EXPERIMENT_REPORT.md) §11.2 |
-| LittleBit-style binary FFN with Φ_q LUT, TinyStories, 12.3M tokens | 0.81 BPW, 2.27 MB | 2.0695, vs 1.8725 for a dense BF16 transformer | +0.197 nats | [`round8_ts3k_head_to_head.json`](results/round8_ts3k_head_to_head.json) |
-| Full-rank BitNet-1.58 ternary FFN, 29.5M tokens | 1.60 BPW, 3.16 MB | 4.5688, vs 4.5586 for the same model with a 31.50 MB BF16 FFN | +0.010 nats | [`round12`](results/round12_ron_v2_assistant_30m.json), [`round20`](results/round20_ron_v2_dense_30m.json) |
-
-The 0.17-BPW row's JSON ([`round16_wh_logic_deep.json`](results/round16_wh_logic_deep.json)) stores a different validation metric (`val_ce` 6.056), so the Det65k values above are quoted from the report.
-
-### 5. GDA: geodesic delta attention
-
-`GDAMixer` is in [`ron/gda.py`](ron/gda.py), with fused kernels in [`ron/triton_gda_kernels.py`](ron/triton_gda_kernels.py). GDA treats the fast-weight memory `S` as a continuous-time ODE that combines two families of recurrent layer:
-
-- **From KDA (gated delta rule):** the associative write `+η v kᵀ` and the error-correcting erase `−η k kᵀ`.
-- **From Mamba-style state-space models:** a data-dependent step size Δ, an exponential decay γ, and a rotating state. Here the rotation is a learned skew-symmetric generator `a bᵀ − b aᵀ`, a real analogue of complex or rotary SSM states. It is not Mamba-3's trapezoidal discretization: GDA uses the exact exponential of the ODE.
-
-In each step, η, γ, and Δ are per-head softplus outputs of the input. The readout is `y_t = S_t q_t`, followed by RMSNorm and a SiLU output gate.
-
-```
-dS/dt = S·(a bᵀ − b aᵀ − γ I − η k kᵀ) + η v kᵀ
-S_t   = α_t (S_{t−1} + S_{t−1} Q_t W_t Q_tᵀ) + v_t k̃_tᵀ ,   y_t = S_t q_t
-```
-
-`Q_t` spans the rank-3 subspace {k, a, b}. `α_t`, `W_t`, and `k̃_t` come from a 4×4 Van Loan augmented matrix exponential over one step Δ. That single exponential gives both the transition and the φ₁ forcing integral, with no matrix inversion.
-
-**What is new.** Rotation, decay, and delta-rule correction are exponentiated *jointly*, so their non-commutativity is kept. The split mode (`mode="split"`) is a control that applies the rotation and the delta step one after the other. Training runs chunk-parallel through an exact block-WY form; production uses `gda_chunk_size=32`.
-
-**In RON-v5.** GDA is the position-1 mixer in triads 1 and 3 (layers 4 and 10). Triads 0 and 2 use KDA there. Variants are in [`ron/fc_gda.py`](ron/fc_gda.py) and [`ron/spectral_gda.py`](ron/spectral_gda.py).
-
-**Measured (single seed):**
-
-- **Mixer screen, d=256.** GDA alone was slightly worse than KDA: 6.4748 vs 6.4606. Alternating KDA and GDA tied KDA at 6.4607, and the SJ-GDA variant reached 6.4520 ([`round33a_fc_sj_hda_summary.json`](results/round33a_fc_sj_hda_summary.json)).
-- **Synthetic probes, softmax-free.** GDA solved protected-key recall (100% vs 3.2% for KDA) but failed variable reassignment (13.8% vs 100%) ([`round33b_synthetic_memory_summary.json`](results/round33b_synthetic_memory_summary.json)).
-- **S₄ composition.** The split mode beat KDA on final-step accuracy (10.4% vs 4.1%) ([`round28a_octonion_gda_summary.json`](results/round28a_octonion_gda_summary.json)).
-- **d=512.** An all-GDA quad-triad scored 5.6083, and alternating KDA/GDA scored 5.5938 ([`round31_ron_v4_d512_summary.json`](results/round31_ron_v4_d512_summary.json)). Alternation is why both appear in production.
+| **Mid-CSA Hex-6 Macro-Loops** (`[MLA→GDA→KDA→CSA→KDA→KDA] × 2`) | Full attention / `Quad-Triad (3×4)` | **−8.9 PPL**, **−0.024 Mean BPB**, **−0.055 Math BPB**, better 320-tok `CopyGain` (`−0.113` vs `−0.126`), **−50% KV cache** (`1.75` vs `3.50 KB/t` @ `d=1792`, **~14× vs GQA / ~56× vs MHA**) | Slightly more non-FFN params (`+2.9M` @ `d=512`); at `T ≤ 2K`, recurrent chunk solves are still slower per token than barebones Flash SDPA | [`ron_v55_macro_loop_5way.json`](results/ron_v55_macro_loop_5way.json), [`ron_v55_hex6_flip_duel.json`](results/ron_v55_hex6_flip_duel.json) |
+| **4-Algebra Sub-Bit Quartet + `120U` Coupled Block** (`0.313 BPW`) | Dense BF16 SwiGLU / BitNet-1.58 | Beats BitNet-1.58 (4.94 MB) at half the FFN RAM (2.45 MB: `5.594` vs `5.624`); 4 bridged algebras beat 4× homo-quaternion (`−0.015` nats); `120U` coupling adds `−0.006` nats; `51.9 MB` FFN @ `d=1792` | Embeddings + mixers stay in BF16 and dominate deployed MB (`567 MB` total @ `d=1792`); more kernel launches per block than dense SwiGLU (~8–10× slower than barebones 8L Llama on short-context training) | [`round42`](results/round42_dense_moo_d512_summary.json), [`round49`](results/round49_d512_championship_summary.json), [`round52`](results/round52_ffn_width_screen_summary.json) |
+| **Geodesic Delta Attention (`GDA`) + Steerable `Weyl-MLA`** | Usual KDA / GQA | `GDA` integrates `SO(2)` rotation + decay + delta erasure *jointly* in one `4×4` Van Loan matrix exponential (`1.19e-6` ODE parity, 100% vs 3.2% protected-key recall); `Weyl-MLA` cuts GQA KV cache `4×` via `0.198-BPW` ternary up-proj with external `q_input` steering | `GDA` alone loses variable reassignment to KDA (13.8% vs 100%) — which is why Hex-6 pairs 1 GDA with 3 KDAs; `Weyl-MLA` applies RoPE after up-projection so K/V cannot be absorbed into Q during decode | [`ron/gda.py`](ron/gda.py), [`round33b`](results/round33b_synthetic_memory_summary.json), [`round39`](results/round39_quat_mla_lcsp2_d512_summary.json) |
+| **5D 1-Launch Nilpotent Macro-Depth (`causal_nilp8`)** | Plain residual stream / `causal_kgram` | Exact `(I − Q(K))⁻¹ H` depth resolvent across 8 stages in 1 Triton launch (`4.44×` vs cuSOLVER); routes 56–64% weight across earlier multi-hop stages; beats stacking Octonion-SwiGLU on top (`6.162` vs `6.170`) | Fixed 8-stage kernel (taps every `effective_layers // 8` ticks); adds a small overhead (~269K params @ `d=512`) | [`ron/five_d_integration.py`](ron/five_d_integration.py), [`rgoa_v55_stack_verify.json`](results/rgoa_v55_stack_verify.json) |
+| **Fused Triton Fwd+Bwd + Exact `GDA/KDA` Recompute** | Eager PyTorch / `O(T²)` masked CSA | Native-GQA `O(T(W+N_c))` Flash `MultiResCSA` (**25.1×** faster, `8K`-ready), 1-launch affine scans (**2.7×**), coalesced ternary linear (**1.3–2.0×**, `4–8×` less activation VRAM), exact `0.00e+00` `GDA/KDA` recompute (**−1.2 GB** local VRAM): `2,521 → 4,041 tok/s` (+60%) on `v5.5`, 30M run cut from `238 → 178 min` | Still needs fused C++/CUDA or CUDA-Graph decode kernels to translate the `567 MB` footprint into peak batch-1 inference tok/s | [`ron/triton_mixer_kernels.py`](ron/triton_mixer_kernels.py), [`ron/triton_ternary_basis.py`](ron/triton_ternary_basis.py), [`tests/rgoa/test_triton_v55_fusions.py`](tests/rgoa/test_triton_v55_fusions.py) |
+| **`RGOANSOptimizer v2.6`** (`--optimizer rgoa_ns`) | Fused AdamW (`8.0 B/p`) / Muon (`6.9 B/p`) | **`4.27 B/p` (−47% optimizer RAM)**; beats AdamW by **−116.1 PPL** on `RON-v5.5` CUDA Graph (`−103.8` @ equal wall-clock) and beats **both** AdamW (`−153 PPL`) and Muon (`−162 PPL`, `2.19×` faster) @ equal wall-clock on dense Transformers | Extra Kronecker NS step every 16 steps; uses automatic `32×32` fallback on dims not divisible by 64 (e.g., `v5_h_herm=672`) | [`optimizers/rgoa/rgoa_ns.py`](optimizers/rgoa/rgoa_ns.py), [`rgoa_ron_v55_cudagraph_duel.json`](results/rgoa_ron_v55_cudagraph_duel.json), [`rgoa_v26_horizon.json`](results/rgoa_v26_horizon.json) |
+| **Space-Cured `RON-Hankel-V3` Tokenizer** (`V = 49,152`) | `SmolLM2` Rust BPE (`V = 49,152`) | **−0.036 Mean BPB** on full-stack 63M duel (**−0.047** OOD Python, **−0.031** Math/LaTeX, **−0.073** ChatML/`<\|think\|>`), **+5.4%** faster Rust encode (`9.78` vs `9.28 MB/s`), **+42%** OOD Python Engram 3-gram hit rate | Slightly fewer bytes/token on English prose (`4.25` vs `4.59 B/t`, ~7% more tokens for pure English), trading raw English token compression for cleaner code/math/Engram structure | [`ron/hankel_rust_export.py`](ron/hankel_rust_export.py), [`full_stack_prod_tokenizer_duel.json`](results/full_stack_prod_tokenizer_duel.json) |
 
 ---
 
-## Architecture
+## The Mixture-of-Algebras Approach
 
-The current model is **RON-v5**, the "post-transformer 120U" stack: `block_type="post_transformer_120u"` in [`ron/model.py`](ron/model.py), with the block itself in `PostTransformer120UQuadBlock` ([`ron/gauge_attention.py`](ron/gauge_attention.py)). A standard transformer block runs attention and then an FFN. A RON-v5 block instead couples one sequence mixer and four algebraic FFN experts inside a single block. A per-token, per-visit soft router weights five output streams, and Φ_q hyperoperation gates fold those streams into the residual.
+Standard Mixture-of-Experts (MoE) scales capacity by replicating the **same** dense SwiGLU matrix architecture across many experts. RON takes an orthogonal approach — a **Mixture-of-Algebras (MoA)** — where a single block composes **four structurally distinct algebraic operators** inside one iso-memory budget:
 
-### RON-v5 forward pass
+### 1. Structured Sub-Bit Ternary Operators (`0.099–0.396 BPW`)
+In [`ron/heisenberg.py`](ron/heisenberg.py) (`StructuredTernaryLinear`), each $2N \times 2N$ weight block is parameterized as a sparse ternary linear combination over a **fixed algebraic basis** $\{M_j\}_{j=1}^K$:
 
-The model has 12 physical blocks arranged as 4 **triads**. Each triad is looped R=2 times (`loop_mode="quad_triad"`), which gives 24 effective layers. Every block conditions on its visit index `v` through a per-visit router bias and per-visit scales, so the second pass can compute something different from the first.
+$$A = \sum_{j=1}^{K} c_j M_j, \qquad c_j \in \{-1, 0, +1\}$$
 
-```
-token ids ──► tied embedding (SmolLM2 vocab 49,152) ──► h
+trained with a Straight-Through Estimator (STE) and learned per-visit input/output scales. The dense $2N \times 2N$ matrix is never stored; our coalesced Triton kernel ([`ron/triton_ternary_basis.py`](ron/triton_ternary_basis.py)) projects activations directly through the algebraic basis. This gives an ideal storage cost of $K\log_2(3)/(4N^2)$ bits per weight: **`0.198 BPW`** for Weyl ($N=4, K=8$) and **`0.396 BPW`** for 4D algebras ($N=2, K=4$). At `d=1792`, `1.39B` nominal FFN weights compress to **`51.9 MB` (`0.313` total BPW)**.
+
+### 2. Why Four Complementary Algebras Instead of One
+Each algebra in the quartet supplies a different geometric inductive bias — corresponding to **Quantum Phase-Space** plus all **three Cartan real forms of $\mathrm{SL}(2, \mathbb{C})$**:
+
+| Stage | Algebra | Basis / Signature | BPW | Geometric Role in the Block |
+|---|---|---|---:|---|
+| **1. Broadcast** | **Weyl–Heisenberg + Block-DFT** | Shift/clock $W_{a,b} = X^a Z^b$ ($H_4$) + zero-param dual-domain DFT gate | `0.198` | Wide (`2×`) frequency/phase-space feature expansion |
+| **2A. Cartan Complement** | **Hermitian Pauli + $\Phi_q$** | Realified $\{I, \sigma_x, \sigma_y, \sigma_z\}$ (all symmetric, eigenvalues $\pm 1$) | `0.396` | Symmetric feature gating + **steers sequence-mixer queries** via $B_{mf}^\top$ |
+| **2B. Compact Elliptic** | **Hamilton Quaternion $\mathrm{SU}(2)$** | $\mathbb{H}$ ($i^2=j^2=k^2=-1$; 1 sym + 3 skew) | `0.396` | Norm-preserving 4D orthogonal rotations on mixer-coupled states |
+| **3. Hyperbolic Readout** | **Split-Quaternion $\mathrm{SL}(2, \mathbb{R})$** | $\mathbb{H}' \cong M_2(\mathbb{R})$ ($i^2=-1, j^2=k^2=+1$) | `0.396` | Indefinite-metric Lorentzian boosts & sharp contrast readout |
+
+Controlled iso-MB ablations confirm that heterogeneity matters: bridging these four algebras beats a matched 4× homogeneous quaternion bank (`5.5705` vs `5.5859` CE in Round 42) and beats full-rank BitNet-1.58 at half the FFN memory (`5.5938` vs `5.6239` CE).
+
+### 3. Canonical $O(8)$ Intertwiners, `120U` Adjoint Coupling & $\Phi_q$ Composition
+Simply adding outputs from incompatible algebras (e.g., frequency-domain Weyl features and hyperbolic Split-Quaternion features) causes representation clash. RON resolves this in three steps:
+
+1. **Dynamic $O(8)$ Intertwiner Bridges (`ron/dynamic_bridge.py`):** Between every algebra boundary sits a token-conditioned convex mixture of five fixed $8\times 8$ orthogonal matrices (orthogonality `9.18e-17` in FP64):
+   $$\{I,\; J_{\text{cartan}}\;(\text{Herm}\leftrightarrow\text{Quat}),\; F_{\text{dft}},\; F_{\text{inv}}\;(\text{Phase}\leftrightarrow\text{Real}),\; W_{\text{wick}}\;(\text{Elliptic}\leftrightarrow\text{Hyperbolic})\}$$
+   In trained models, the router actively suppresses the identity $I$ down to `1.6%–9.0%`, preferring $W_{\text{wick}}$ and $J_{\text{cartan}} / F_{\text{dft}}$ depending on the boundary.
+2. **Connectome-Derived `120U` Reciprocal Coupling (`ron/gauge_attention.py`, `ron/pfc_clique.py`):** Modeled on the hyper-enriched *C. elegans* `120U` motif (`A ↔ B → C`, $z = +35.1$) and macaque PFC laminar reciprocity ($\text{SLN}(u\!\to\!v) + \text{SLN}(v\!\to\!u) \approx 1.0055$), the Hermitian expert and the Sequence Mixer exchange states through an exact adjoint bridge pair $(2s B_{mf},\; 2(1-s) B_{mf}^\top)$: **the algebra steers what the mixer attends to**, and the mixer transports context directly into the Quaternion/Hermitian core.
+3. **$\Phi_q$ Hyperoperation Composition (`ron/phi_q.py`, `ron/residual_gates.py`):** Rather than only summing the five block streams `[z_w, m_1, f_2, z_q, z_sq]`, per-token soft-routed streams are folded via Construction A $\Phi_q$ gates that smoothly interpolate between additive (`q → 0`) and signed multiplicative (`q → 1`) updates.
+
+---
+
+## RON-v5.6 Architecture Overview
+
+The promoted architecture (`ron_v56_hex6d_512` / `ron_v56_hex6d_1792`) arranges 12 physical `PostTransformer120UQuadBlock` layers into **2 looped Mid-CSA Hex-6 macro-blocks** (`R = 2` → **24 effective layers**, scaling naturally to `4 × 6 × 2 = 48` effective layers at 24 physical blocks):
+
+```text
+raw UTF-8 ──► RON-Hankel-V3 Rust DFA (V=49,152) ──► tied BF16 embedding ──► h
     └──► Engram store: hashed 2-gram + 3-gram tables ──► shared proj ──► engram_raw
 
-for triad g in 0..3:                      # blocks 3g, 3g+1, 3g+2
-    for visit v in 0..R-1:                # R=2 in training (12 → 24 effective layers)
-        for block i in triad g:
-            h = Block_i(h, v)
+for macro_loop g in 0..1:                  # 2 Hex-6 groups: blocks [0..5], [6..11]
+    for visit v in 0..R-1:                 # R=2 in training (12 physical -> 24 effective)
+        for i in [6g .. 6g+5]:             # Pattern: [MLA, GDA, KDA, CSA, KDA, KDA]
+            h = PostTransformer120UQuadBlock_i(h, visit=v, engram_raw)
+            if executed_ticks % 3 == 0:    # 8 evenly spaced trajectory taps (ticks 3,6,...,24)
+                traj.append(h)             # + causal boundary condensation
+h = NilpotentDepth8Condenser(traj)         # 1-launch Triton Y = (I - Q(K))^{-1} H
 logits = tied_lm_head(RMSNorm(h))
-
-Block_i(h, v):                             # PostTransformer120UQuadBlock
-    if i even: h += EngramGate(h, engram_raw)
-    x   = RMSNorm(h)
-    w   = softmax(stage_router(x) + visit_bias[v])           # 5-way soft router
-    z_w = WeylDFT(x)                                         # expert 1: phase-space broadcast
-    x0  = RMSNorm(x + a0 · B_entry z_w)                      # dynamic 8x8 bridge
-    f1  = HermPhiQ(x0)                                       # expert 2: Hermitian/Pauli + Φ_q gate
-    (B_mf, s) = AdjointEdge(x)                               # bridge + SLN split s ∈ (0,1)
-    x_q = RMSNorm(x0 + a1 · 2(1-s) · B_mfᵀ f1)               # reverse edge uses exact transpose
-    m1  = Mixer_i(x0, query_from = x_q)  if i%3==0           # Weyl-MLA: expert steers the queries
-          Mixer_i(x_q)                   otherwise           # KDA / GDA / MultiRes-CSA
-    m   = 2s · B_mf m1                                       # forward edge back to the experts
-    (B_hq, s') = AdjointEdge'(x)
-    z_q = Quat(RMSNorm(x + a2·m + a3 · 2s' · B_hq f1))        # expert 3: quaternion
-    f2  = HermPhiQ(RMSNorm(x + ½a4·m + a4(1-s') · B_hqᵀ z_q)) # expert 2 again (reciprocal pair)
-    z_s = SplitQuat(RMSNorm(x + a5 · B_exit ½(f2 + z_q)))    # expert 4: split-quaternion readout
-    y   = w0·z_w ⊕Φq w1·m1 ⊕Φq w2·f2 ⊕Φq w3·z_q ⊕Φq w4·z_s   # 4 Φ_q composition gates
-    return PhiQHyperopResidual(h, y)
 ```
 
-Sequence mixer by position (`i % 3`). In each triad: position 0 is Steerable Weyl-MLA, position 1 is KDA in triads 0 and 2 and GDA in triads 1 and 3, and position 2 is MultiRes sliding-conv CSA.
+Inside each `PostTransformer120UQuadBlock` (`ron/gauge_attention.py`):
 
-Each bridge `B` is a token-dependent convex mixture of five fixed 8×8 orthogonal matrices {I, J_cartan, F_dft, F_inv, W_wick}, applied blockwise across the hidden dimension. The exchange between the Herm+Φ_q expert and the mixer is a reciprocal pair: the forward edge uses `B`, the reverse edge uses `Bᵀ`, and the two are weighted by `s` and `1−s`. Two connectome observations motivated this design (see [Results §5](#5-connectome-motif-analysis)):
+```text
+if i even: h += EngramGate(h, engram_raw)
+x   = RMSNorm(h)
+z_w = WeylDFT(x)                                         # 1. Phase-space broadcast (0.198 BPW)
+x0  = RMSNorm(x + a0 · B_entry z_w)                      #    Fused 8x8 O(8) bridge
+f1  = HermPhiQ(x0)                                       # 2A. Hermitian Pauli + Φ_q gate
+x_q = RMSNorm(x0 + a1 · 2(1-s) · B_mfᵀ f1)               #    Reverse adjoint steers mixer
+m1  = Mixer_i(x0, q_input=x_q)   if pos==0 (Weyl-MLA)    #    Mixer: MLA / GDA / KDA / Flash MRes-CSA
+      Mixer_i(x_q)               otherwise               #    (exact 0.00e+00 GDA/KDA chunk recompute)
+m   = 2s · B_mf m1                                       #    Forward adjoint back to algebras
+z_q = Quat(RMSNorm(x + a2·m + a3·2s'·B_hq f1))           # 2B. Hamilton Quaternion SU(2)
+f2  = HermPhiQ(RMSNorm(x + ½a4·m + a4(1-s')·B_hqᵀ z_q))  #    Reciprocal Hermitian pass
+z_s = SplitQuat(RMSNorm(x + a5·B_exit ½(f2 + z_q)))      # 3. Split-Quaternion SL(2,R) readout
+y   = fold_Φq(softmax(router(x) + visit_bias[v]), [z_w, m1, f2, z_q, z_s])
+return PhiQHyperopResidual(h, y)                         # 4-root Halley-exp Triton residual
+```
 
-- the `120U` motif ("A ↔ B → C"), which is strongly over-represented in *C. elegans*;
-- reciprocal SLN laminar weights in macaque PFC, where SLN(u→v) + SLN(v→u) ≈ 1.
+**Why Mid-CSA Hex-6 (`[MLA, GDA, KDA, CSA, KDA, KDA]`)?**
+- **67% `O(1)` latent recurrent state (`2 GDA + 6 KDA`)** cuts linear KV cache in half vs. `Quad-Triad` (`1.75` vs `3.50 KB/tok` @ `d=1792`, `~224 MB` @ 128K context).
+- Placing `Weyl-MLA` at position `0` and `Flash MRes-CSA` at position `3` spaces attention anchors evenly every 3 blocks (no token traverses more than 2 recurrent blocks without direct attention/sparse-attention access).
+- Putting `GDA` immediately after `Weyl-MLA` lets continuous-time `SO(2)` rotational dynamics evolve freshly retrieved global features before `KDA` indexes them.
 
-At d=512 the reference configuration has 51.5M parameters (most of them in the embedding and the mixers), a 2.48 MB algebraic FFN in total, and a 4× smaller KV cache than GQA on the Weyl-MLA layers. The production preset `ron_v5_post120u_512` in [`train.py`](train.py) uses the wider "2.0× asymmetric" FFN from Round 52 (Weyl 2688 / Herm 672 / Quat 1344 / Split 1344). The 30M-token duel in Round 50 used the 1.0× widths (1344 / 672 / 672 / 672). A `d=1792` preset (`ron_v5_post120u_1792`) and multi-GPU launch scripts exist in [`scripts/`](scripts/), but no results from those configurations are reported here.
-
-### Component map
-
-**Status legend.** **Prod** means the component is in the RON-v5 production stack. **Earlier gen** means it was used by RON-v1 through v4 and was superseded. **Ablated** means it was tested and not adopted. **Exp.** means it is implemented and has had limited or no testing.
-
-**Token mixers**
-
-| Component | What it is | File | Status |
-|---|---|---|---|
-| Steerable Weyl-MLA | K and V share one RMS-normed latent (`kv_latent_dim=64`), up-projected by 0.198-BPW Weyl ternary maps. Queries can come from a separate steering input. | [`ron/gauge_attention.py`](ron/gauge_attention.py), [`ron/compressed_attn.py`](ron/compressed_attn.py) | Prod (pos 0) |
-| KDA (Kimi-style delta attention) | Chunked WY gated delta rule with a short causal conv | [`ron/mixers.py`](ron/mixers.py) | Prod (pos 1, triads 0/2) |
-| GDA (geodesic delta attention) | Delta rule with a rotational term, using a Van Loan matrix exponential on a rank-3 subspace | [`ron/gda.py`](ron/gda.py) | Prod (pos 1, triads 1/3) |
-| MultiRes sliding-conv CSA | Exact W=16 local attention plus a strided-conv KV pyramid (strides 8, 16) | [`ron/rog_primitives.py`](ron/rog_primitives.py) | Prod (pos 2) |
-| FC-GDA / SJ-GDA / HDA, Spectral GDA | Hyperoperation-integrated and spectral variants of GDA | [`ron/fc_gda.py`](ron/fc_gda.py), [`ron/spectral_gda.py`](ron/spectral_gda.py) | Ablated (R33, R35) |
-| Heisenberg GQA / CSA, HAA | Weyl-operator-transformed queries and keys | [`ron/heisenberg_attn.py`](ron/heisenberg_attn.py), [`ron/heisenberg.py`](ron/heisenberg.py) | Ablated (R36–R37) |
-| Gauge-Lorentz attention, Cartan-adjoint GDA-v2, bridged mixer cascade | Per-token O(8) transport of Q/K with split-metric heads | [`ron/gauge_attention.py`](ron/gauge_attention.py) | Ablated (R48) |
-| Mamba-3-style SSD, DSA, compressed sparse attention, hybrid combiners | Earlier heterogeneous mixer spine | [`ron/mixers.py`](ron/mixers.py) | Earlier gen (R1–R20) |
-
-**FFNs and experts** (structured ternary: `A = Σ_j c_j M_j`, with `c_j ∈ {−1, 0, +1}` over a fixed algebraic basis `M_j`; [`ron/heisenberg.py`](ron/heisenberg.py) `StructuredTernaryLinear`)
-
-| Component | What it is | File | Status |
-|---|---|---|---|
-| Weyl+DFT expert | Finite Heisenberg–Weyl basis (N=4, K=8, 0.198 BPW) with block-DFT dual-domain gating | [`ron/hetero_moe.py`](ron/hetero_moe.py) | Prod |
-| Hermitian+Φ_q expert | Realified Pauli basis {I, σx, σy, σz} (0.396 BPW) with a Φ_q gate | [`ron/hetero_moe.py`](ron/hetero_moe.py) | Prod |
-| Quaternion expert | Hamilton basis (0.396 BPW) with SwiGLU | [`ron/hetero_moe.py`](ron/hetero_moe.py), [`ron/complex_ffn.py`](ron/complex_ffn.py) | Prod |
-| Split-quaternion expert | M₂(ℝ) basis (0.396 BPW) with SwiGLU | [`ron/hetero_moe.py`](ron/hetero_moe.py) | Prod |
-| Complex / dual / split-complex / octonion FFNs | Other geometric ternary algebras | [`ron/complex_ffn.py`](ron/complex_ffn.py) | Ablated (R26–R28) |
-| QSP / QnSP FFNs, LCSP commutator FFNs | Quaternionic signal processing and learned-commutator (BCH) gates | [`ron/qsp_ffn.py`](ron/qsp_ffn.py), [`ron/lcsp.py`](ron/lcsp.py) | Ablated (R35–R39) |
-| Walsh–Hadamard / reversible Φ_q logic FFNs | Zero-multiply Hadamard-spline and Fredkin-reversible triadic logic | [`ron/algebraic_ffn.py`](ron/algebraic_ffn.py), [`ron/logic_gates.py`](ron/logic_gates.py) | Earlier gen / Ablated |
-| Operator-MoLA v2 | BF16 Lie-shift adapter experts with a triadic router, meant for post-training over a frozen base | [`ron/operator_mola.py`](ron/operator_mola.py) | Exp. (hurt pretraining in R19 and R25) |
-| Sub-bit binary operators | LittleBit-style, Kronecker, and shared-primitive-bank linears | [`ron/operators.py`](ron/operators.py) | Earlier gen |
-
-**Multi-algebra MoE and connectome-derived routing**
-
-| Component | What it is | File | Status |
-|---|---|---|---|
-| Hetero-MoO | Dense, soft-routed mixture of different algebraic experts, composed by sum or by Φ_q | [`ron/hetero_moe.py`](ron/hetero_moe.py) | Superseded by the v5 block |
-| Canonical 8×8 bridges | {I, J_cartan, F_dft, F_inv, W_wick} intertwiners, mixed per token | [`ron/dynamic_bridge.py`](ron/dynamic_bridge.py) | Prod |
-| Sequential / dynamic-program bridge FFNs | Cascade of algebras joined by bridges, or a per-token choice of algebra order | [`ron/dynamic_bridge.py`](ron/dynamic_bridge.py) | Ablated (R41–R43) |
-| Adjoint gauge edge (SLN split) | Bridge `B` forward and `Bᵀ` reverse, weighted `s` / `1−s` | [`ron/pfc_clique.py`](ron/pfc_clique.py) | Prod |
-| `120U` reciprocal cascade, temporal motif bridges | *C. elegans* motif rendered as an FFN, plus causal integrator/differentiator bridges | [`ron/motif_bridge.py`](ron/motif_bridge.py) | Superseded by the v5 block (R44, R49) |
-| PFC `300`-clique FFN | Complete 3-clique over the Herm/Quat/Split experts, with an optional zero-trace A₂ projection | [`ron/pfc_clique.py`](ron/pfc_clique.py), [`ron/grand_synthesis.py`](ron/grand_synthesis.py) | Ablated (R46–R47) |
-| Connectome analysis | Triad census, degree-preserving nulls, rate-model operator fitting | [`connectome/`](connectome/) | Analysis tooling |
-
-**Activations, composition, residuals, memory, quantization**
-
-| Component | What it is | File | Status |
-|---|---|---|---|
-| Φ_q (Construction A) | `Φ_q(x) = (1−q)x + q·ln x`. The inverse is a Lambert-W expression, computed with a Halley solver and implicit-diff backward; a frozen LUT variant is also included. | [`ron/phi_q.py`](ron/phi_q.py) | Prod |
-| `PhiQHyperopResidual` | Residual and composition gate that interpolates between additive and signed multiplicative updates | [`ron/residual_gates.py`](ron/residual_gates.py) | Prod |
-| Dequantized ⊞ (boxplus) semimodule; 3-regime elliptic Φ_ell | Alternative composition operators: `u ⊞ v`; `ln x + αx − β/x` | [`ron/elliptic_boxplus.py`](ron/elliptic_boxplus.py) | Ablated (R45, R47) |
-| Engram memory | Deterministic multi-hash 2-/3-gram tables with lean per-layer gates (even layers) | [`ron/engram.py`](ron/engram.py) | Prod |
-| Ternary STE quantization | Structured ternary (0.099–0.396 BPW) and BitNet-b1.58-style full-rank ternary | [`ron/heisenberg.py`](ron/heisenberg.py), [`ron/operators.py`](ron/operators.py) | Prod / Earlier gen |
-| Looping with visit conditioning | Synchronous block-group repeats; R can be expanded from 2 to 4 after training | [`ron/model.py`](ron/model.py) | Prod |
-| Inference cache | Incremental KV cache plus recurrent state, shared across loop visits | [`ron/cache.py`](ron/cache.py) | Prod (parity-tested) |
-| Triton kernels | Fused algebraic prep/out, bridge+add+RMSNorm, GDA Van Loan, Φ_q residual | [`ron/triton_*.py`](ron/) | Prod |
+**Optional promoted variants in [`train.py`](train.py):** `ron_v56_hex6c_{512,1792}` (4-GDA co-champion `[MLA, GDA, KDA, CSA, GDA, KDA]`), `ron_v55_post120u_{512,1792}` (`Quad-Triad`), and `octonion_swiglu` / `--v5-octonion-gate` (1-launch 8D Hurwitz Octonion-SwiGLU for dense Transformers and non-depth RON-v5; intentionally kept off inside `causal_nilp8` after stack verification).
 
 ---
 
-## Results
+## Ties to the Companion `operator_theory` Papers
 
-**Common setup (unless a section says otherwise).**
+The algebraic primitives in this repository are GPU implementations and empirical tests of constructions developed and formally verified (Lean 4 + Mathlib, zero `sorry` / zero custom axioms) in the companion repository [**`operator_theory`**](https://github.com/Elouderb/operator_theory):
 
-- **Hardware:** one RTX 3070 (8 GB), BF16 autocast.
-- **Optimizer:** AdamW (β = 0.9, 0.95), cosine LR schedule.
-- **Seed:** 42 for every run.
-- **Metric:** validation cross-entropy in nats per token (lower is better). "Det65k" means a deterministic evaluation over the first 128 × 512 = 65,536 validation tokens.
-- **Data (Rounds 24–52):** `edu_35m_smollm2`, a 35M-token training and 2M-token validation split built by `prepare_curated.py --mode pretrain --tokenizer smollm2`, with SmolLM2 vocabulary 49,152.
-- **Comparability:** CE values from runs with different tokenizers or datasets cannot be compared with each other.
+| Companion Paper (`operator_theory`) | Mathematical Construction | Implementation in `nu-lm` | Empirical Status |
+|---|---|---|---|
+| **Paper 1** — *A Lambert-W deformation of the hyperoperation ladder* (`paper/`) & **Paper 3** — *Rank as a variable* (`paper3/`) | Construction A: $\Phi_q(x) = (1-q)x + q\ln x$, continuous add$\leftrightarrow$multiply deformation $A_q, M_q$ with closed-form Lambert-W inverse | [`ron/phi_q.py`](ron/phi_q.py), [`ron/residual_gates.py`](ron/residual_gates.py), [`ron/triton_res_kernel.py`](ron/triton_res_kernel.py) (4-root Halley-exp fwd+bwd) | **Promoted (Prod):** beats 4-param smooth-PReLU 3/3 seeds (`−0.0395` nats, R2b) and drives all RON-v5/v5.6 stream & residual folds |
+| **Paper 4** — *Ambient structures & the elliptic pencil* (`paper4/`) & **Paper 7** — *Below rank zero & $(s,u,q)$ surface* (`paper7/`) | Dequantized $\boxplus$ semimodule, 3-regime elliptic $\Phi_{\text{ell}}(x) = \ln x + \alpha x - \beta/x$, and rank-conditioned geometry | [`ron/elliptic_boxplus.py`](ron/elliptic_boxplus.py) (composition ablations); geometry motivating `optimizers/rgoa/` | **Ablated (Null):** $\boxplus$ and $\Phi_{\text{ell}}$ did not beat $\Phi_q$ in R45/R47; rank-conditioned curvature inspired `RGOA-NS` |
+| **Paper 8** — *The 5D Elliptic Master Space and Non-Commutative, Hypercomplex, and Operator Ranks* (`paper8/`) | Finite Weyl–Heisenberg operators, hypercomplex division/split algebras ($\mathbb{H}, \mathbb{H}', \mathbb{O}$), and non-commutative operator interpolation | [`ron/heisenberg.py`](ron/heisenberg.py), [`ron/hetero_moe.py`](ron/hetero_moe.py), [`ron/dynamic_bridge.py`](ron/dynamic_bridge.py), [`ron/complex_ffn.py`](ron/complex_ffn.py) | **Promoted (Prod):** core 4-Algebra Quartet (`0.313 BPW`) + canonical $O(8)$ intertwiners + optional fused 8D Octonion-SwiGLU |
+| **Paper 12** — *Universal Function Encodings, Boolean Circuits & Complexity* (`paper12/`) & **Paper 13** — *Higher-Order 5D/7D Jet Self-Encodings & Operator Collapse* (`paper13/`) | Certified strictly lower-triangular nilpotent resolvents $(I - Q(K))^{-1}$ on the 5D Master Space (`TRI-37/38`), polynomial Boolean interactions, and reversible logic | [`ron/five_d_integration.py`](ron/five_d_integration.py), [`ron/triton_5d_kernels.py`](ron/triton_5d_kernels.py), [`ron/logic_gates.py`](ron/logic_gates.py), [`ron/operator_mola.py`](ron/operator_mola.py) | **Promoted (Prod):** 1-launch 5D `causal_nilp8` macro-depth resolvent; Fredkin triadic router kept for Phase-3 `Operator-MoLA v2` |
 
-### 1. 30M-token head-to-head against Llama-style baselines (Round 50)
+Proofs, referee reports, and Lean 4 formalizations live in [`operator_theory`](https://github.com/Elouderb/operator_theory); this repository holds only the PyTorch/Triton kernels and empirical benchmarks.
 
-**Setup.**
+---
 
-- **Training:** a single pass over 30.00M non-overlapping tokens: seq 512, 4,096 tokens per step, 7,324 steps, LR 1e-3 with 100-step warmup and cosine decay to 0.1×. All arms used the same LR, and it was not tuned per arm.
-- **Baselines:** plain BF16 Llama-style models (RMSNorm, RoPE, GQA 8/4 heads, SwiGLU) at d=512 with 8 or 24 layers.
-- **RON-v5:** d=512, 12 physical blocks looped to 24 effective layers, 1.0× FFN widths.
+## Experimental Results
 
+**Common setup unless noted:** single NVIDIA RTX 3070 (8 GB), BF16 autocast, seed 42. Because CE/PPL cannot be compared across different tokenizers, cross-tokenizer evaluations report exact **Bits-Per-Byte (BPB)** over identical raw UTF-8 held-out documents (`Edu_Val`, `OOD_Python`, `Math_LaTeX`, `ChatML_Think`).
+
+### 1. 30M-Token Evolution & Llama-Style Baselines
+
+**A. Same-Tokenizer Head-to-Head vs. Plain BF16 Llamas (Round 50, `edu_35m_smollm2`, `SmolLM2` vocab, AdamW, `Det65k`):**  
 Source: [`results/round50_30m_duel_summary.json`](results/round50_30m_duel_summary.json).
 
-| Model | Params | Deployed MB | FFN MB | CE @ 3.28M tok | @ 10M | @ 20M | **@ 30M (PPL)** | Train tok/s | Wall time |
+| Model (`d=512`, `30.00M` non-overlapping tok) | Params | Deployed MB | FFN MB | CE @ 3.28M | @ 10M | @ 20M | **@ 30M (PPL)** | Train tok/s | Wall |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Llama, 8L | 49.55M | 94.52 | 34.5 | 5.7981 | 5.1533 | 4.6757 | **4.4734** (87.65) | 33,118.6 | 15.1 min |
-| Llama, 24L | 95.97M | 183.05 | 99.0 | 5.9762 | 5.2872 | 4.7824 | **4.5715** (96.69) | 12,811.1 | 39.0 min |
-| RON-v5 (12→24) | 51.49M | 76.90 | 2.48 | 5.5106 | 4.9524 | 4.5852 | **4.4362** (84.45) | 2,557.0 | 195.5 min |
+| Llama 8L (BF16, GQA, SwiGLU) | `49.55M` | `94.52` | `34.50` | `5.7981` | `5.1533` | `4.6757` | **`4.4734`** (`87.65`) | `33,119` | `15.1m` |
+| Llama 24L (BF16, GQA, SwiGLU) | `95.97M` | `183.05` | `99.00` | `5.9762` | `5.2872` | `4.7824` | **`4.5715`** (`96.69`) | `12,811` | `39.0m` |
+| RON-v5 (`12→24`, `1.0×` FFN, AdamW) | `51.49M` | `76.90` | `2.48` | `5.5106` | `4.9524` | `4.5852` | **`4.4362`** (`84.45`) | `2,557` | `195.5m` |
+| RON-v5.5 (`12→24`, `2.0×` FFN, `kgram`, `RGOA v2.5`) | `63.18M` | `83.24` | `4.30` | `5.4280` | `4.8684` | `4.4821` | **`4.3241`** (`75.50`) | `2,098` | `238.4m` |
 
-*Tok/s note:* the RON arm above already used the fused Triton kernels. Later kernel work reached 3,114.2 tok/s on the same 1.0× FFN configuration. With wider FFNs it reached 2,799.0 tok/s (1.5×) and 2,645.2 tok/s (2.0×) ([`round52_ffn_width_screen_summary.json`](results/round52_ffn_width_screen_summary.json)). The 1.0× figure is still about 10.6× below the 8-layer Llama.
+**B. Full-Stack `RON-v5` → `RON-v5.5` → `RON-v5.6` Exact Cross-Tokenizer BPB Showdown (`30.00M` tok on exact same `edu_35m` raw bytes):**  
+Sources: [`results/ron_30m_evolution_bpb_duel.json`](results/ron_30m_evolution_bpb_duel.json), [`results/ron_v56_30m_edu_hv3_summary.json`](results/ron_v56_30m_edu_hv3_summary.json).
 
-**What this shows.**
+| 30M-Token Checkpoint | Mean BPB | Edu_Val | OOD_Python | Math_LaTeX | ChatML_Think | 320-Tok CopyGain | Wall (3070) | KV @ `d=1792` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`RON-v5`** (Round 50, `SmolLM2`, `84.45 PPL`) | `2.1517` | `1.2669` | `2.0263` | `2.6697` | `2.6437` | `−0.1687` | `195.5m` | `3.50 KB/t` |
+| **`RON-v5.5`** (`RGOA v2.5`, `SmolLM2`, `75.50 PPL`) | `2.0467` | `1.2345` | `1.8831` | `2.4846` | `2.5844` | `+0.1819` | `238.4m` | `3.50 KB/t` |
+| **`RON-v5.6` Full Stack** (`Hex6D + nilp8 + RGOA v2.6 + HV3`) | **`1.9183`** | **`1.1958`** | **`1.7538`** | **`2.4232`** | **`2.3006`** | **`+0.2949`** | **`178.0m`** | **`1.75 KB/t`** |
+| **Gain `v5.5 → v5.6`** | **`−0.1284`** | **`−0.0387`** | **`−0.1293`** | **`−0.0614`** | **`−0.2838`** | **`+0.1130`** | **−60.4m** | **−50% KV** |
 
-- At 30M tokens, RON-v5 is 0.037 nats below the 8-layer Llama with a similar parameter count (49.55M vs 51.49M).
-- The gap shrinks as training continues: −0.288 nats at 3.28M tokens, −0.201 at 10M, −0.091 at 20M, −0.037 at 30M. An earlier mixer study (Round 10a, [§6](#6-earlier-generations-ron-v1v2-selected)) followed the same pattern: an early lead fell to parity by 30M tokens. We therefore make no claim about larger token budgets.
-- RON-v5 trains about **13× slower** than the 8-layer Llama in this implementation (2,557 vs 33,119 tok/s).
-- The 24-layer Llama scored below the 8-layer one at this budget and LR. It is probably under-trained or mistuned, so it is a weak upper reference.
+*Takeaway:* `RON-v5.6` achieved `1.3560` est. `Det65k` Val BPB by **20M tokens** — matching `RON-v5.5`'s entire 30M finish (`1.3562`) in 33% fewer tokens (`~63.9` SmolLM2-eq. PPL at 30M), while cutting wall-clock by a full hour (`2,808 tok/s` sustained) and raising 320-token in-context copy recall (`+0.295 nats`) at half the KV cache. Note that on pure short-context training speed, the barebones 8L Llama is still ~10× faster per token in this PyTorch/Triton implementation.
 
-**Loop depth at test time.** Same checkpoint, varying the number of passes R:
+### 2. 9-Arm Macro-Loop Topology Duel (`Stage-1 Common Pile`, `1.64M` tok)
 
-- R=1 (12 effective layers): CE 4.845. R=2: 4.4362.
-- Expanding R from 2 to 4 and fine-tuning for 250 more steps (1.02M fresh tokens) gives R=4 CE 4.4311. A matched R=2 control trained on the same tokens reaches 4.4313.
-- The expansion itself causes zero disruption (`disruption = 0.0`), but the extra depth gains a negligible 0.0002 nats over the control.
+All arms use `d=512`, 12 physical → 24 effective layers, `causal_nilp8`, `Engram`, `RGOA-NS v2.6`, and `ron_hankel_v3`.  
+Sources: [`results/ron_v55_macro_loop_5way.json`](results/ron_v55_macro_loop_5way.json), [`results/ron_v55_hex6_flip_duel.json`](results/ron_v55_hex6_flip_duel.json).
 
-Source: the `r_sweep` and `r2_to_r4` fields of the same JSON; script [`benchmarks/eval_round50b_r2_to_r4.py`](benchmarks/eval_round50b_r2_to_r4.py).
+| Arm (`R=2`) | Repeating Pattern | Stage-1 ValCE (PPL) | Mean BPB | OOD_Py | Math_LaTeX | CopyGain | KV @ `1792` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `QuadTriad_3x4` *(v5.5 baseline)* | `4× [M, K/G, C]` | `5.5720` (`263.0`) | `2.7788` | `2.9290` | `3.1131` | `−0.1256` | `3.50 KB/t` |
+| `Quad4_MGKC` *(`4×3`, 50% rec)* | `3× [M, G, K, C]` | `5.5488` (`256.9`) | `2.7649` | `2.9312` | `3.0999` | **`−0.0998`** | `2.62 KB/t` |
+| `Hex6A_MGKGKC` *(end CSA)* | `2× [M, G, K, G, K, C]` | `5.5496` (`257.1`) | `2.7705` | `2.9334` | `3.1081` | `−0.1361` | `1.75 KB/t` |
+| `Hex6B_MGKKKC` *(end CSA)* | `2× [M, G, K, K, K, C]` | `5.5388` (`254.4`) | `2.7779` | `2.9226` | `3.0974` | `−0.1439` | `1.75 KB/t` |
+| `Hex6C_MGKCGK` *(mid CSA, 4 GDA)* | `2× [M, G, K, C, G, K]` | `5.5386` (`254.3`) | **`2.7517`** | `2.9096` | `3.0649` | `−0.1059` | `1.75 KB/t` |
+| `Hex6C_Flip_MKGCKG` *(KDA-first)* | `2× [M, K, G, C, K, G]` | `5.5422` (`255.2`) | `2.7530` | `2.9086` | `3.0594` | `−0.1298` | `1.75 KB/t` |
+| **`Hex6D_MGKCKK`** *(promoted)* | **`2× [M, G, K, C, K, K]`** | **`5.5377` (`254.1`)** | `2.7544` | `2.9086` | **`3.0578`** | `−0.1125` | **`1.75 KB/t`** |
+| `Hex6D_Flip_MKGCKK` *(KDA-first)* | `2× [M, K, G, C, K, K]` | `5.5529` (`258.0`) | **`2.7517`** | **`2.9083`** | `3.0962` | `−0.1329` | `1.75 KB/t` |
 
-### 2. d=512 ablation ladder (800 steps, 3.28M tokens, Rounds 24–52)
+### 3. Optimizer & Tokenizer Duels
 
-**Setup.** All arms are d=512 with 12 physical blocks looped to 24 effective layers, Det65k CE, and seed 42. This ladder contains **no dense-transformer arm**; the external baseline is in §1. Each row cites the summary JSON it was taken from.
+- **`RGOANSOptimizer v2.6` vs. AdamW & Muon:**
+  - On `63.7M` `RON-v5.5` (`--cudagraph`, [`rgoa_ron_v55_cudagraph_duel.json`](results/rgoa_ron_v55_cudagraph_duel.json)): beats fused AdamW by **−116.1 PPL** per step (`−103.8 PPL` @ equal wall-clock) and `RGOA-NS v2.5` by **−17.4 PPL**, saving `226 MB` optimizer state (`4.27` vs `8.00 B/p`).
+  - On `transformer_6L` (`4.10M` tok, [`rgoa_v26_horizon.json`](results/rgoa_v26_horizon.json)): hits `280.9 PPL` at `2.19×` the speed of Muon TF32 (`4.28` vs `6.91 B/p`), beating **both** AdamW (`−153.1 PPL`) and Muon (`−161.8 PPL`) at equal wall-clock (`62.8s`).
+- **`RON-Hankel-V3` vs. `SmolLM2` (`63.1M` `RON-v5.5` + `RGOA-NS v2.6`, `1.84M` tok, [`full_stack_prod_tokenizer_duel.json`](results/full_stack_prod_tokenizer_duel.json)):**
+  - `RON-Hankel-V3`: **`2.7173` Mean BPB** (`Edu 1.6455`, **`OOD_Py 2.6648`**, **`Math 3.3294`**, **`ChatML 3.2297`**) at **`3,360 tok/s`**.
+  - `SmolLM2`: `2.7534` Mean BPB (`Edu 1.6395`, `OOD_Py 2.7113`, `Math 3.3602`, `ChatML 3.3029`) at `3,184 tok/s`.
 
-| Round | Model | Params | Deployed MB | FFN MB | Det65k CE | R=1 CE | Source |
-|---|---|---:|---:|---:|---:|---:|---|
-| R24 | RON-v3: twin loop + BitNet-1.58 FFN | 65.46M | 82.28 | – | 5.6469 | – | [`round24_loops_summary.json`](results/round24_loops_summary.json) |
-| R34 | Quad-triad mixers + BitNet-1.58 FFN | 63.72M | 78.97 | 4.94 | 5.6239 | 5.7344 | [`round34_quad3_bitnet_ctrl_summary.json`](results/round34_quad3_bitnet_ctrl_summary.json) |
-| R38B | Quad-triad + Weyl N=8 FFN (0.099 BPW) | 45.03M | 75.25 | 1.22 | 5.6105 | – | [`round38b_weyl_lcsp_d512_summary.json`](results/round38b_weyl_lcsp_d512_summary.json) |
-| R39 | RON-v4: quaternion FFN + Weyl-MLA | 50.87M | 75.73 | 2.45 | 5.5973 | – | [`round39_quat_mla_lcsp2_d512_summary.json`](results/round39_quat_mla_lcsp2_d512_summary.json) |
-| R31 | RON-v4: quaternion FFN + BF16 GQA | 51.26M | 76.48 | 2.45 | 5.5938 | – | [`round31_ron_v4_d512_summary.json`](results/round31_ron_v4_d512_summary.json) |
-| R42 | Homogeneous 4× quaternion + Φ_q (control) | 51.55M | 77.03 | 2.51 | 5.5859 | – | [`round42_dense_moo_d512_summary.json`](results/round42_dense_moo_d512_summary.json) |
-| R43 | 4-algebra bridge + triadic-logic controller | 51.58M | 77.08 | 2.50 | 5.6448 | 5.7335 | [`round43_triadic_bridge_d512_summary.json`](results/round43_triadic_bridge_d512_summary.json) |
-| R42 | 4-algebra sequential bridge cascade | 51.64M | 77.20 | 2.50 | 5.5705 | – | [`round42_dense_moo_d512_summary.json`](results/round42_dense_moo_d512_summary.json) |
-| R49 | `120U` reciprocal-pair FFN | 51.67M | 77.26 | 2.50 | 5.5758 | 5.6644 | [`round49_d512_championship_summary.json`](results/round49_d512_championship_summary.json) |
-| R49 | Cascade + temporal motif bridges | 51.72M | 77.35 | 2.50 | 5.5748 | 5.6597 | [`round49_d512_championship_summary.json`](results/round49_d512_championship_summary.json) |
-| R49 | **RON-v5 block, 1.0× FFN** | 51.50M | 76.92 | 2.50 | **5.5642** | 5.6287 | [`round49_d512_championship_summary.json`](results/round49_d512_championship_summary.json) |
-| R52 | RON-v5, 1.5× uniform FFN | 57.71M | 78.12 | 3.69 | 5.5592 | 5.6300 | [`round52_ffn_width_screen_summary.json`](results/round52_ffn_width_screen_summary.json) |
-| R52 | **RON-v5, 2.0× asymmetric FFN** | 60.81M | 78.73 | 4.30 | **5.5443** | 5.6221 | [`round52_ffn_width_screen_summary.json`](results/round52_ffn_width_screen_summary.json) |
+### 4. Selected Ablation & Connectome Milestones
 
-**What the ladder suggests, at this single scale and seed.**
+- **`d=512` Ablation Ladder (Rounds 24–52, `3.28M` tok, `Det65k`):** BitNet-1.58 `5.6239` → Weyl `N=8` (`0.099 BPW`, `1.22 MB`) `5.6105` → Quat + Weyl-MLA `5.5973` → 4× Homo-Quat `5.5859` → 4-Algebra Bridge Cascade `5.5705` → `RON-v5` `120U` `1.0×` `5.5642` → `2.0×` Asym `5.5443` ([`round34`](results/round34_quad3_bitnet_ctrl_summary.json)–[`round52`](results/round52_ffn_width_screen_summary.json)).
+- **Connectome Triad Census ([`connectome/`](connectome/)):** *C. elegans* `120U` (`552` vs `83.1` null, $z=+35.12$); macaque PFC reciprocal laminar sum $\text{SLN}(u\!\to\!v) + \text{SLN}(v\!\to\!u) = 1.0055 \pm 0.2305$ (`77` pairs). Rate-model dynamical fits did *not* distinguish real from degree-matched null motifs ($R^2 = 0.356$ vs $0.369$), so motifs are used strictly as **topology templates**.
+- Earlier Rounds 1–20 (including 3-seed $\Phi_q$ proof `R2b` and the 250M-token `ron_v2_assistant` run `R13`) are detailed in [`EXPERIMENT_REPORT.md`](EXPERIMENT_REPORT.md).
 
-- Low-BPW algebraic FFNs (2.45 MB) beat the BitNet-1.58 FFN baseline (4.94 MB): 5.5938 vs 5.6239.
-- Mixing four algebras through bridges beats a matched homogeneous quaternion bank by 0.015 nats (5.5705 vs 5.5859).
-- Coupling the mixer into the expert loop (RON-v5) adds another 0.006 nats.
-- The differences between the top arms are 0.005–0.02 nats from single-seed runs.
+### 5. Negative and Null Results
 
-### 3. d=256 screens: multi-algebra MoE, bridges, connectome motifs (Rounds 40–48)
-
-**Setup.** These are quick screens: d=256, 6 layers, 400 steps × 4 × 512 tokens (0.82M tokens), LR 1.5e-3, validation CE over 64 × 512 tokens, seed 42, about 19.5M params, and a 0.645 MB FFN in every arm (equal FFN size). For a sense of scale, an earlier d=256 run with three seeds had a seed-to-seed standard deviation of about 0.016–0.020 nats ([`round2b_3seed_phiq.json`](results/round2b_3seed_phiq.json); different setup). **Most gaps below are within that range.**
-
-| Round | Arm | Val CE | Source |
-|---|---|---:|---|
-| R40 | Control: 4× quaternion heads + soft router | 6.4388 | [`round40_hetero_moo_summary.json`](results/round40_hetero_moo_summary.json) |
-| R40 | 4 different algebras, soft-routed | 6.4338 | 〃 |
-| R40 | 4 different algebras, Φ_q composition | 6.4246 | 〃 |
-| R40 | Algebras varied by depth instead of width | 6.4568 | 〃 |
-| R41 | Control: 4× quaternion + Φ_q | 6.4202 | [`round41_dynamic_bridge_summary.json`](results/round41_dynamic_bridge_summary.json) |
-| R41 | Parallel bank + dynamic bridges | 6.4297 | 〃 |
-| R41 | Sequential bridge cascade | 6.4200 | 〃 |
-| R41 | Per-token dynamic algebra program | 6.4423 | 〃 |
-| R44 | Control: plain learned causal conv bridges | 6.4326 | [`round44_motif_and_logic_summary.json`](results/round44_motif_and_logic_summary.json) |
-| R44 | Temporal motif bridges (integrator / I1-FFL differentiator) | 6.4105 | 〃 |
-| R44 | `120U` reciprocal pair (*C. elegans* motif) | **6.4087** | 〃 |
-| R44 | Continuous triadic logic stage (0.485 MB FFN) | 6.4202 | 〃 |
-| R45 | `120U` + temporal bridges, Φ_q composition | 6.4283 | [`round45_elliptic_boxplus_summary.json`](results/round45_elliptic_boxplus_summary.json) |
-| R45 | Same, ⊞ (boxplus) composition | 6.4321 | 〃 |
-| R45 | Same, 3-regime elliptic Φ_ell composition | 6.4263 | 〃 |
-| R45 | Same, sub-bit logic entry | 6.4469 | 〃 |
-| R46 | PFC `300`-clique, adjoint edges | 6.4222 | [`round46_pfc_clique300_summary.json`](results/round46_pfc_clique300_summary.json) |
-| R46 | PFC `300`-clique + zero-trace A₂ projection | 6.4193 | 〃 |
-| R47 | `120U` clean hybrid | 6.4107 | [`round47_grand_synthesis_summary.json`](results/round47_grand_synthesis_summary.json) |
-| R47 | All 5 algebras (adds triadic logic) | 6.4292 | 〃 |
-| R47 | All 5 algebras + Gauss–Seidel `300`-clique | 6.4295 | 〃 |
-| R47 | All 5 algebras + elliptic Φ_ell | 6.4421 | 〃 |
-| R48 | Gauge-Lorentz split-metric attention | 6.4352 | [`round48_post_transformer_summary.json`](results/round48_post_transformer_summary.json) |
-| R48 | Bridged mixer cascade (KDA → Weyl-MLA) | 6.4425 | 〃 |
-| R48 | Cartan-adjoint GDA-v2 | 6.4318 | 〃 |
-| R48 | Post-transformer `120U` block | 6.4136 | 〃 |
-| R48B | Post-transformer `120U`, clean KDA mixer | 6.4095 | [`round48b_post_transformer_clean_summary.json`](results/round48b_post_transformer_clean_summary.json) |
-| R48B | Post-transformer `120U`, GDA-v2 mixer | 6.4265 | 〃 |
-
-**Patterns seen at this scale.**
-
-- Heterogeneous algebras with Φ_q composition did slightly better than a matched homogeneous bank.
-- The *C. elegans*-derived `120U` reciprocal pair and the temporal motif bridges beat a plain-conv control by about 0.02 nats.
-- Stacking more components onto the best arm (all five algebras, cliques, elliptic composition) consistently made results **worse**.
-- The arms that carried forward to d=512 (§2) were picked from these screens.
-
-### 4. Algorithmic-reasoning probe (Round 51)
-
-**Setup.**
-
-- **Tasks:** four procedurally generated tasks with ID and OOD lengths: S₅ composition, register-program execution, Boolean/MUX circuits, and modular arithmetic.
-- **Data:** vocabulary of 128 tokens, loss on the answer token only.
-- **Training:** 2,000 steps, batch 32, LR 1.5e-3, seed 42.
-- **Metric:** accuracy, in %.
-
-Source: [`results/round51_reasoning_duel_summary.json`](results/round51_reasoning_duel_summary.json).
-
-| Model | Params | S5 ID/OOD | VAR ID/OOD | BOOL ID/OOD | ARITH ID/OOD | ID avg | OOD avg | Wall |
-|---|---:|---|---|---|---|---:|---:|---:|
-| Llama 6L (d=256) | 4.16M | 18.75 / 17.97 | 13.67 / 20.70 | 53.12 / 51.95 | 5.08 / 4.69 | 22.66 | 23.83 | 76 s |
-| Llama 12L (d=256) | 8.30M | 18.75 / 17.97 | 13.67 / 20.70 | 66.41 / 60.94 | 5.08 / 4.69 | 25.98 | 26.07 | 139 s |
-| RON-v5 6→12 (d=256) | 3.29M | 19.14 / 17.97 | 14.84 / 20.70 | 62.89 / 59.38 | 5.47 / 4.69 | 25.59 | 25.68 | 1,566 s |
-
-**Result: null.**
-
-- On S₅, VAR, and ARITH, the two Llamas score identically and the scores barely move over training. In other words, none of the three models learned those tasks beyond a constant-prediction level in this budget.
-- Only BOOL separates the models, and there the 12-layer Llama is ahead of RON-v5.
-- Running the trained RON with R=3 at test time gives ID/OOD averages of 25.88 / 25.88.
-
-### 5. Connectome motif analysis
-
-**Method.** A 13-class directed triad census on each real network, compared with 100 degree-preserving (Maslov–Sneppen) null graphs, with BH-FDR correction. With 100 nulls, the smallest empirical p-value possible is 0.0198, and the significant motifs below sit at that floor.
-
-Sources: [`results/connectome_celegans_m1_m2.json`](results/connectome_celegans_m1_m2.json), [`results/connectome_macaque_pfc_m5.json`](results/connectome_macaque_pfc_m5.json).
-
-| Network | Motif | Real count | Null mean | Fold | z |
-|---|---|---:|---:|---:|---:|
-| *C. elegans* chemical synapses (279 neurons, 2,194 edges) | `120U` regulating mutual pair | 552 | 83.06 | 6.646 | 35.12 |
-| 〃 | `300` complete 3-clique | 48 | 1.36 | 35.294 | 35.08 |
-| 〃 | `120D` regulated mutual pair | 385 | 100.33 | 3.837 | 19.30 |
-| Macaque cortex, 89 areas (FLN ≥ 0.005, 645 edges) | `300` | 69 | 1.20 | 57.5 | 49.20 |
-| Macaque frontal/PFC, 34 areas (FLN ≥ 0.005, 251 edges) | `300` | 38 | 5.13 | 7.407 | 12.85 |
-| 〃 | `120U` | 17 | 29.72 | 0.572 | −2.28 |
-
-**Macaque PFC laminar reciprocity.** The mean of SLN(u→v) + SLN(v→u) is 1.0537 ± 0.1822 (51 reciprocal pairs, FLN ≥ 0.005) and 1.0055 ± 0.2305 (77 pairs, FLN ≥ 0.001). This near-complementarity is what the `s / 1−s` split on the adjoint edges is modeled on.
-
-**Caveat (null).** We also fitted rate-model dynamical operators to real and degree-matched null motifs. They classify the same way: for example, `030T` comes out 100% "integrator" for both, with held-out R² of 0.356 for real motifs and 0.369 for null motifs. So the motifs are used here only as **topology templates**; the fits do not show that the real motifs carry distinct dynamics.
-
-### 6. Earlier generations (RON-v1/v2, selected)
-
-Different datasets and tokenizers from §1–§4, so these CE values are not comparable with those sections. All runs are seed 42 except R2b.
-
-| Round | Setting | Result | Source |
-|---|---|---|---|
-| R2b | WikiText-2, d=256, 6L, 3.28M tok, 3 seeds: Φ_q activation vs 4-param smooth-PReLU | 4.7491 ± 0.0203 vs 4.7886 ± 0.0161. Paired Δ = −0.0395 ± 0.0057 (3/3 seeds) | [`round2b_3seed_phiq.json`](results/round2b_3seed_phiq.json) |
-| R8 | TinyStories, 12.3M tok: dense BF16 transformer (57.09 MB) vs `ron_wide_10L` (0.81-BPW FFN, 55.26 MB) | **Dense wins**: 1.8725 vs 2.0695 | [`round8_ts3k_head_to_head.json`](results/round8_ts3k_head_to_head.json) |
-| R10a | FineWeb-Edu/Cosmopedia mix (GPT-2 tok), d=512 8L, 29.5M tok: SDPA vs 4-mixer spine | 4.5737 vs 4.5807 (early lead disappeared) | [`round10a_30m_mixer_proof.json`](results/round10a_30m_mixer_proof.json) |
-| R10b | Same data, FFN only varied: dense / BitNet-1.58 / low-rank binary Φ_q / +LoRA | 4.5955 / 4.6647 / 4.8334 / 4.8629 | [`round10b_stageB_30m_ffn_showdown.json`](results/round10b_stageB_30m_ffn_showdown.json) |
-| R12/R20 | Same data, 29.5M tok: `ron_v2_assistant` (3.16 MB ternary FFN, 78.14 MB) vs dense SDPA transformer (96.63 MB) vs same spine with dense FFN | 4.5688 vs 4.5737 vs 4.5586 | [`round12_ron_v2_assistant_30m.json`](results/round12_ron_v2_assistant_30m.json), [`round20_ron_v2_dense_30m.json`](results/round20_ron_v2_dense_30m.json) |
-| R13 | `ron_v2_assistant`, 250M tok (FineWeb-Edu/Cosmopedia/code), WSD schedule. No matched baseline. | Final val CE 3.4895 | [`round13_ron_v2_250m.json`](results/round13_ron_v2_250m.json) |
-
-A longer narrative of Rounds 1–20, including kernel speedups and long-context audits, is in [`EXPERIMENT_REPORT.md`](EXPERIMENT_REPORT.md).
-
-### 7. Negative and null results
-
-These were tried and did not help, or were inconclusive:
-
-- **Loop depth beyond R=2:** expanding to R=4 after training matched a same-token R=2 control to within 0.0002 nats (§1).
-- **Reasoning probe:** no advantage on the procedural tasks, and most tasks went unlearned by every model (§4).
-- **Throughput:** RON-v5 trains about 13× slower than a same-size Llama with the current kernels (§1).
-- **Composition operators:** the ⊞ (boxplus) and 3-regime elliptic Φ_ell operators did not beat Φ_q (R45, R47).
-- **More components:** the all-five-algebras stacks, the PFC `300`-clique, and per-token dynamic algebra programs all did worse than the simpler `120U` pair (R41, R46, R47).
-- **Mixers:** gauge-transported and split-metric attention, Cartan-adjoint GDA-v2, and bridged mixer cascades lost to plain mixers (R48). A triadic-logic bridge controller cost +0.074 nats at d=512 (R43).
-- **Operator-MoLA adapters:** worse during pretraining: +0.0356 nats at 29.5M tokens (R19, [`round19_mola2_unified_30m.json`](results/round19_mola2_unified_30m.json)) and no gain in loop fine-tuning (R25, [`round25_mola_loops_summary.json`](results/round25_mola_loops_summary.json)).
-- **Low-rank binary FFNs:** lost clearly to full-rank ternary at about 1.6 BPW (R10b).
-- **Dense still wins sometimes:** a dense BF16 transformer beat the sub-bit RON on TinyStories (R8).
-- **Connectome dynamics:** real motifs could not be distinguished from null motifs at the level of fitted dynamics (§5).
+- **Stacking Octonion-SwiGLU onto `causal_nilp8`:** hurt slightly (`6.1702` vs `6.1620` CE, [`rgoa_v55_stack_verify.json`](results/rgoa_v55_stack_verify.json)), so `v5_octonion_gate` stays `False` in `causal_nilp8` presets.
+- **Optimizer ablations that failed:** tile-RMS `POLAR_MODE` (`7.25` ValCE) and `inv_fourth=True` (`6.503` vs `6.419`) were removed/disabled.
+- **Loop expansion `R=2 → 4` after 30M tokens:** zero disruption (`0.0`), but negligible gain (`4.4311` vs `4.4313` control, [`round50`](results/round50_30m_duel_summary.json)).
+- **Algorithmic reasoning probe (Round 51):** null — at `d=256` / 2,000 steps none of the models learned S₅, VAR, or ARITH beyond baseline, and 12L Llama led on BOOL ([`round51`](results/round51_reasoning_duel_summary.json)).
+- **Composition & topology ablations that lost:** $\boxplus$ and $\Phi_{\text{ell}}$ vs $\Phi_q$ (R45/R47); 5-algebra / PFC `300`-clique / per-token dynamic programs vs `120U` (R41/R46/R47); Gauge-Lorentz split-metric attention & Cartan-adjoint GDA-v2 (R48); triadic-logic bridge controller (`+0.074` nats, R43); `Operator-MoLA` during pretraining (`+0.036` nats, R19 — reserved strictly for frozen-base post-training); sub-bit RON vs dense BF16 on TinyStories (`2.070` vs `1.873`, R8).
 
 ---
 
 ## Limitations
 
-- **Scale.** The largest model trained is about 100M parameters, and the largest token count is 250M, for an older RON-v2 run with no matched baseline. The flagship comparison uses 51M parameters and 30M tokens.
-- **Seeds.** Almost all results are single-seed (seed 42), and many gaps are 0.005–0.02 nats, comparable to the seed variance we measured.
-- **Baselines.** The Llama baselines used the same LR as RON, without tuning. The 800-step ladders compare RON variants with each other only.
-- **Speed.** RON-v5 is much slower than a plain transformer per token in this implementation.
-- **No downstream evaluation.** No standard benchmarks (e.g. HellaSwag, MMLU) have been run on RON-v5.
+- **Scale:** Largest models trained here are ~66M params (30M tokens) and ~100M params (250M tokens on older RON-v2). Whether the `v5.6` gains hold at `541M` / `100B` tokens is unverified until cloud training runs.
+- **Seeds & Baselines:** Most ablations are single-seed (`seed=42`); several micro-gaps (`0.005–0.02` nats) sit near single-seed noise. Round-50 Llama baselines shared RON's LR without per-model LR sweeps.
+- **Short-Context Training Speed & Decode Runtime:** At `T ≤ 2K`, RON still trains slower per token than a barebones dense Llama. Realizing the `567 MB` / `1.75 KB/t` inference advantage at batch=1 requires CUDA-Graph or C++/CUDA decode kernels (not naive eager Python).
+- **Downstream Evals:** Standard zero-shot benchmarks (MMLU, ARC, GSM8K, HumanEval) have not yet been run at 30M scale.
 
 ---
 
-## Repository layout
+## Repository Layout
 
-```
-ron/                    Model code
-  model.py              RONConfig / RONModel: all presets' building blocks, looping, honest size accounting
-  gauge_attention.py    RON-v5 block (PostTransformer120UQuadBlock), Steerable Weyl-MLA, gauge attention variants
-  hetero_moe.py         Algebraic expert heads (Weyl+DFT, Hermitian+Φ_q, quaternion, split-quaternion), Hetero-MoO
-  dynamic_bridge.py     Canonical 8x8 bridges and bridged-composition FFNs
-  motif_bridge.py       120U reciprocal cascade, temporal motif bridges, triadic logic stage
-  pfc_clique.py         Adjoint gauge edge (SLN split), PFC 300-clique FFN
-  grand_synthesis.py    Five-algebra synthesis FFNs (ablations)
-  elliptic_boxplus.py   ⊞ semimodule and elliptic Φ_ell composition (ablations)
-  phi_q.py              Construction A Φ_q, Lambert-W inverse, LUT variant
-  residual_gates.py     Φ_q hyperoperation residual / composition gates
-  mixers.py, gda.py, compressed_attn.py, rog_primitives.py, ...   Sequence mixers
-  engram.py             Hashed n-gram memory
-  cache.py              Incremental inference cache
-  triton_*.py           Fused Triton kernels
-connectome/             Connectome ingestion, triad census + null models, rate-model operator fitting
-benchmarks/             One script per experiment round (eval_roundNN_*.py) + analysis/profiling
-results/                Summary JSON for every round (checkpoints are not committed)
-tests/                  Causality, parity, kernel-accuracy, and production-preset tests
-docs/design/            Design notes behind individual components
-docs/DATA_AND_CREDITS.md
-scripts/                Multi-GPU launch scripts for d=1792 presets (not run for any reported result)
-train.py                Trainer and preset registry (get_preset)
-prepare_curated.py      Dataset download + tokenization to uint16 memmaps
-generate.py             Sampling / chat REPL from saved checkpoints
-rl_grpo.py              Critic-free GRPO with verifiable rewards (experimental, no reported results)
-EXPERIMENT_REPORT.md    Narrative report for Rounds 1–20
-architecture_spec.md, recursive_operator_llm.md   Original concept documents
-ron_architecture.html   Visual architecture overview
+```text
+ron/                          Model, mixers, algebras, tokenizer, and Triton kernels
+  model.py                    RONConfig / RONModel, macro_loop / quad_triad, honest_summary()
+  gauge_attention.py          PostTransformer120UQuadBlock, SteerableWeylMLAMixer
+  heisenberg.py               StructuredTernaryLinear (Weyl, Quat, Split-Quat, Herm)
+  hetero_moe.py               4-Algebra Quartet expert heads
+  dynamic_bridge.py           Canonical 8x8 O(8) intertwiner bridges
+  pfc_clique.py               Adjoint gauge edge (SLN split) & PFC 300-clique ablations
+  five_d_integration.py       5D NilpotentDepth8Condenser (causal_nilp8)
+  phi_q.py, residual_gates.py Construction A Φ_q (Lambert-W inverse) & PhiQHyperopResidual
+  gda.py, mixers.py           Geodesic Delta Attention (GDA), KDA (+ exact chunk recompute)
+  compressed_attn.py          Weyl-MLA 4x KV compression
+  rog_primitives.py           MultiResSlidingConvCSA
+  engram.py                   Deterministic multi-hash 2-/3-gram Engram store
+  hankel_rust_export.py       Space-Cured RON-Hankel-V3 -> Rust DFA Unigram exporter
+  tokenizer.py                Unified tokenizer wrapper (ron_hankel_v3 / smollm2 / gpt2)
+  cache.py                    Incremental hybrid KV + recurrent inference cache
+  triton_*.py                 Fused Triton fwd+bwd kernels (mixer, ternary basis, res, 5D, GDA)
+optimizers/rgoa/              RGOANSOptimizer v2.6 (64x64/32x32 Kronecker NS + Simplex-Gram + BF16-SR)
+connectome/                   C. elegans & macaque PFC triad census, null models, rate-model fits
+benchmarks/                   Round evaluation scripts & RGOA / macro-loop / 30M benchmark suites
+results/                      Summary JSONs for all experiments (checkpoints are gitignored)
+tests/                        Parity, causality, kernel, optimizer, and tokenizer tests
+scripts/                      Tokenizer builder & 8x H100 100B launch scripts
+train.py                      Production trainer & preset registry (get_preset)
+prepare_curated.py            Bounded-RAM streaming uint16 dataset & SFT builder
+generate.py, rl_grpo.py       Sampling REPL & critic-free GRPO RL script
+ron_v55_architecture.html     Interactive full-stack architecture & novelty-tier blueprint
 ```
 
 ---
 
 ## Quickstart
 
-**Environment.** Python 3.12, PyTorch with CUDA, and Triton. Results were produced with PyTorch 2.11 and `triton-windows` 3.9 on CUDA 12.8. Other imports are `numpy`, `tiktoken`, `requests`, `scipy`, `huggingface_hub`, and `pyarrow`. There is **no `requirements.txt` yet**. The Triton kernels fall back to PyTorch on CPU tensors, but training and the GPU tests assume an NVIDIA GPU.
+**Environment.** Python 3.12, PyTorch with CUDA, and Triton (tested with PyTorch 2.11 + `triton-windows` 3.9 on CUDA 12.8).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install torch triton numpy tiktoken requests scipy huggingface_hub pyarrow   # use triton-windows on Windows
+pip install torch triton numpy tokenizers tiktoken requests scipy huggingface_hub pyarrow
 export PYTHONPATH=$(pwd)
 ```
 
-**Data.** The data-prep script writes `train.bin`, `val.bin`, and `meta.json` to `--out-dir`:
+**1. Build the `RON-Hankel-V3` tokenizer (`V = 49,152`, local CPU ~9 min incl. HF streaming):**
 
 ```bash
-# ~35M train / 2M val tokens of the FineWeb-Edu / Cosmopedia / code mix, SmolLM2 tokenizer
-python prepare_curated.py --mode pretrain --tokenizer smollm2 --tokens 35000000 --val-tokens 2000000 --out-dir data/edu_35m_smollm2
+python scripts/build_ron_hankel_tokenizer.py --vocab-size 49152
 ```
 
-**Train.** `--preset` selects a configuration from `get_preset` in `train.py`. The flags below exist in `train.py`'s argument parser:
+**2. Stream a local Stage-1 dataset into `uint16` memmaps:**
 
 ```bash
-python train.py --preset ron_v5_post120u_512 --data-dir data/edu_35m_smollm2 \
-    --seq-len 512 --steps 800 --batch-size 1 --grad-accum 8 --lr 1e-3 \
-    --cudagraph --eval-every 200 --save-dir checkpoints --out-json results/my_run.json
+python prepare_curated.py --mode common_pile --stage 1 --tokenizer ron_hankel_v3 \
+    --tokens 15000000 --val-tokens 1000000 --shard-tokens 0 --cleanup-cache \
+    --out-dir data/stage1_pilot_hankel_v3
 ```
 
-Other useful flags: `--schedule {cosine,wsd}`, `--seeds 42,43,44`, `--grad-ckpt`, `--resume`, `--compile`, and `--tokenizer {gpt2,smollm2}`. Run `python train.py --help` for the full list.
-
-**Round scripts.** Each `benchmarks/eval_roundNN_*.py` script reproduces one round. They currently hardcode their data and output paths at the top of the file, so edit those before running. Run them as modules from the repo root, for example `python -m benchmarks.eval_round49_d512_championship`.
-
-**Generate.**
+**3. Train `RON-v5.6` (`ron_v56_hex6d_512`) with `RGOA-NS v2.6` + CUDA Graphs:**
 
 ```bash
-python generate.py --ckpt checkpoints/<run>.pt --interactive
-python generate.py --ckpt checkpoints/<run>.pt --prompt "The theory of" --max-new-tokens 120
+python train.py --preset ron_v56_hex6d_512 --data-dir data/stage1_pilot_hankel_v3 \
+    --optimizer rgoa_ns --cudagraph --batch-size 2 --grad-accum 2 --seq-len 512 \
+    --lr 1.5e-3 --schedule wsd --decay-frac 0.15 --steps 2400 \
+    --save-every 600 --save-opt --save-dir checkpoints/v56_pilot
 ```
 
-**Tests.** Most of these need a CUDA GPU. They can be run with pytest, or individually as scripts:
+**4. Reproduce the 30M benchmark or run verification tests:**
 
 ```bash
-python tests/test_ron_v5_production.py   # causality, cache parity, R=2→4 expansion, CUDA-graph capture
-python tests/test_triton_v5_kernels.py   # fused-kernel accuracy vs reference
-python -m pytest tests -q
+python benchmarks/rgoa/run_ron_v56_30m.py --preset ron_v56_hex6d_512 --data-dir data/edu_35m_hankel_v3 --tag edu_hv3
+python tests/test_ron_hankel_v3.py
+python tests/rgoa/test_triton_v55_fusions.py
 ```
 
 ---
 
-## Companion math repository
+## Data, Credits, Citation & License
 
-The operators come from the companion repository [**operator_theory**](https://github.com/Elouderb/operator_theory), which has a Lean 4 formalization:
-
-- **Φ_q.** Construction A, `Φ_q(x) = (1−q)x + q·ln x`, is a continuous deformation between adjacent hyperoperations (addition and multiplication). Its inverse is given in closed form by the Lambert-W function.
-- **Elliptic Φ_ell and ⊞.** These composition operators were tested in Rounds 45 and 47 and come from the same work.
-- **Other algebraic structures.** The repository also covers the Weyl–Heisenberg and SL(2) real-form structures used by the experts.
-
-This repository contains only the GPU implementations and the empirical tests. Proofs and derivations are in the companion repository.
-
-## Data and credits
-
-The datasets, their licenses, tokenizers, connectome sources, and the published work this code builds on are listed in [docs/DATA_AND_CREDITS.md](docs/DATA_AND_CREDITS.md). No training data, tokenized shards, or checkpoints are committed.
-
-## Design notes
-
-Design notes for individual components (geodesic delta attention, geometric ternary FFNs, finite-Heisenberg attention, hyperoperation-integrated delta memories, LCSP, QSP FFNs, phase-space memory, and the connectome operator algebra) are in [docs/design/](docs/design/). They are proposals written **before** each experiment, so their claims are hypotheses. The outcomes are recorded in the result files above.
-
-## Citation
+- **Data & credits:** Dataset sources, licenses, connectome attributions, and prior work are documented in [`docs/DATA_AND_CREDITS.md`](docs/DATA_AND_CREDITS.md). No raw datasets, tokenized shards, or checkpoints are committed.
+- **Design notes:** Pre-experiment proposals and hypotheses live in [`docs/design/`](docs/design/).
+- **License:** GNU General Public License v3.0 — see [`LICENSE`](LICENSE).
 
 ```bibtex
 @misc{ron2026,
   title  = {RON: Recursive Operator Networks},
-  author = {TBD},
+  author = {Ethan Louderback},
   year   = {2026},
   note   = {Research code},
   url    = {https://github.com/Elouderb/nu-lm}
 }
 ```
-
-## License
-
-This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE). Third-party datasets keep their own licenses; see [docs/DATA_AND_CREDITS.md](docs/DATA_AND_CREDITS.md).

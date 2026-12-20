@@ -1,0 +1,185 @@
+{
+  "arm": "ron_v56_hex6d_512_edu_hv3_rgoa_v26",
+  "preset": "ron_v56_hex6d_512",
+  "tokenizer": "ron_hankel_v3",
+  "data_dir": "edu_35m_hankel_v3",
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "params_m": 65.99,
+  "deployed_mb": 88.61,
+  "ffn_mb": 4.3,
+  "opt_mb": 0.0,
+  "opt_bpp": 0.0,
+  "param_breakdown": {
+    "tok_emb_lm_head": 25165824,
+    "engram_tables_gates": 4233222,
+    "mixers_mla_kda_gda_csa": 13172000,
+    "ffn_4algebra_subbit": 21786240,
+    "intertwiner_bridges_routers": 166680,
+    "phiq_comp_and_out_res": 1241208,
+    "causal_macro_depth": 223913,
+    "other": 0
+  },
+  "final_ce": 3.863,
+  "final_ppl": 47.61,
+  "final_bpb_est": 1.3037,
+  "curve": [
+    {
+      "step": 800,
+      "tokens_m": 3.28,
+      "val_ce": 5.0129,
+      "val_ppl": 150.34,
+      "val_bpb_est": 1.6918,
+      "tok_s": 3672.8,
+      "elapsed_min": 14.87,
+      "peak_vram_mb": 1871.5,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.1619,
+        "w7": 0.3952
+      }
+    },
+    {
+      "step": 1600,
+      "tokens_m": 6.55,
+      "val_ce": 4.6304,
+      "val_ppl": 102.56,
+      "val_bpb_est": 1.5627,
+      "tok_s": 3226.3,
+      "elapsed_min": 33.86,
+      "peak_vram_mb": 1872.8,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.2253,
+        "w7": 0.3949
+      }
+    },
+    {
+      "step": 2441,
+      "tokens_m": 10.0,
+      "val_ce": 4.4214,
+      "val_ppl": 83.21,
+      "val_bpb_est": 1.4922,
+      "tok_s": 3051.7,
+      "elapsed_min": 54.61,
+      "peak_vram_mb": 1873.0,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.251,
+        "w7": 0.3879
+      }
+    },
+    {
+      "step": 3662,
+      "tokens_m": 15.0,
+      "val_ce": 4.1757,
+      "val_ppl": 65.09,
+      "val_bpb_est": 1.4093,
+      "tok_s": 2802.4,
+      "elapsed_min": 89.21,
+      "peak_vram_mb": 1873.0,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.2677,
+        "w7": 0.3612
+      }
+    },
+    {
+      "step": 4883,
+      "tokens_m": 20.0,
+      "val_ce": 4.0178,
+      "val_ppl": 55.58,
+      "val_bpb_est": 1.356,
+      "tok_s": 2796.4,
+      "elapsed_min": 119.21,
+      "peak_vram_mb": 1873.0,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.2745,
+        "w7": 0.3577
+      }
+    },
+    {
+      "step": 6104,
+      "tokens_m": 25.0,
+      "val_ce": 3.9097,
+      "val_ppl": 49.88,
+      "val_bpb_est": 1.3195,
+      "tok_s": 2803.8,
+      "elapsed_min": 148.62,
+      "peak_vram_mb": 1873.0,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.2775,
+        "w7": 0.4108
+      }
+    },
+    {
+      "step": 7324,
+      "tokens_m": 30.0,
+      "val_ce": 3.863,
+      "val_ppl": 47.61,
+      "val_bpb_est": 1.3037,
+      "tok_s": 2808.4,
+      "elapsed_min": 178.03,
+      "peak_vram_mb": 1873.0,
+      "depth_nilp8": {
+        "q_inf_norm": 0.45,
+        "alpha": 0.2813,
+        "w7": 0.4389
+      }
+    }
+  ],
+  "v55_ref_ppl": {
+    "800": 227.69,
+    "1600": 161.0,
+    "2441": 130.11,
+    "3662": 104.88,
+    "4883": 88.42,
+    "6104": 80.06,
+    "7324": 75.5
+  },
+  "r50_ref": {
+    "800": {
+      "llama8": 329.67,
+      "ron_r50": 247.3
+    },
+    "1600": {
+      "llama8": 216.55,
+      "ron_r50": 173.04
+    },
+    "2441": {
+      "llama8": 173.0,
+      "ron_r50": 141.51
+    },
+    "3662": {
+      "llama8": 131.58,
+      "ron_r50": 114.34
+    },
+    "4883": {
+      "llama8": 107.31,
+      "ron_r50": 98.02
+    },
+    "6104": {
+      "llama8": 93.51,
+      "ron_r50": 88.78
+    },
+    "7324": {
+      "llama8": 87.65,
+      "ron_r50": 84.45
+    }
+  },
+  "final_exact_bpb": {
+    "mean_bpb": 1.9183,
+    "suites": {
+      "Edu_Val": 1.1958,
+      "OOD_Python": 1.7538,
+      "Math_LaTeX": 2.4232,
+      "ChatML_Think": 2.3006
+    }
+  },
+  "copy_retrieval": {
+    "nll_first": 4.2342,
+    "nll_second": 3.9393,
+    "copy_gain_nats": 0.2949
+  }
+}
